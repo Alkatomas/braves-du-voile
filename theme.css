@@ -1,0 +1,183 @@
+/* ===== Thème « Holo-industriel » : futur usé + hologrammes =====
+   acier sombre, coins chanfreinés, lignes holo cyan, ambre pour l'action, trame de scanner */
+:root{--bg:#06080d;--bg2:#0b1018;--card:#0e1520;--card2:#121c2a;--line:#1f3346;--line2:#2c4a63;--ink:#e6f1ff;--mute:#8aa3b8;--gold:#ffb547;--cyan:#4fe3ff;--red:#ff4f5e;--rust:#b4562a;
+  --ch:10px;--chs:6px}
+html,body{background:var(--bg);font-family:Barlow,system-ui,sans-serif}
+.mono,.sec,.prog,.lvb,.bx-tag{font-family:"Share Tech Mono","Chakra Petch",monospace!important;letter-spacing:.04em}
+#app{background:
+  radial-gradient(90% 50% at 85% -5%,#0f3a52aa 0%,transparent 60%),
+  radial-gradient(70% 40% at 0% 100%,#3a1a0c66 0%,transparent 60%),
+  linear-gradient(#ffffff05 1px,transparent 1px) 0 0/100% 32px,
+  linear-gradient(90deg,#ffffff04 1px,transparent 1px) 0 0/32px 100%,
+  var(--bg)}
+#app::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:40;max-width:560px;margin:0 auto;
+  background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+/* ---- barre du haut ---- */
+#top{background:linear-gradient(#0a1119f2,#070b11e6);border-bottom:1px solid var(--line2);box-shadow:0 1px 0 #4fe3ff22,0 6px 18px #0008;position:relative}
+#top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.55}
+.res{background:#0b141e;border:1px solid var(--line2);border-radius:0;clip-path:polygon(var(--chs) 0,100% 0,100% calc(100% - var(--chs)),calc(100% - var(--chs)) 100%,0 100%,0 var(--chs))}
+.xpbar{background:#13202c;border-radius:0;height:4px}.xpbar i{background:linear-gradient(90deg,#1f8fb0,var(--cyan));box-shadow:0 0 6px var(--cyan)}
+/* ---- barre d'onglets ---- */
+#nav{background:linear-gradient(#080d14,#05080c);border-top:1px solid var(--line2);position:relative}
+#nav::before{content:"";position:absolute;top:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#4fe3ff88,transparent)}
+#nav button{position:relative;font-family:"Chakra Petch";letter-spacing:.03em;text-transform:uppercase;font-size:10px}
+#nav button.on{color:var(--cyan);background:linear-gradient(#4fe3ff14,transparent 70%)}
+#nav button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:2px;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+#nav button.on svg{filter:drop-shadow(0 0 4px #4fe3ffaa)}
+/* ---- boutons ---- */
+button{border-radius:0;background:linear-gradient(#18273a,#0f1926);border:1px solid var(--line2);color:var(--ink);
+  clip-path:polygon(var(--ch) 0,100% 0,100% calc(100% - var(--ch)),calc(100% - var(--ch)) 100%,0 100%,0 var(--ch));letter-spacing:.02em;transition:filter .15s,transform .1s}
+button:active{transform:translateY(1px);filter:brightness(1.2)}
+button.gold{background:linear-gradient(#ffc45e,#e0861a);color:#1d0f00;border-color:#ffd99a;text-transform:uppercase;font-weight:700}
+button.ghost{background:#0a1018aa;border-color:var(--line)}
+#nav button,.gear{clip-path:none}
+/* ---- titres de section : étiquettes de terminal ---- */
+.sec{display:flex;align-items:center;gap:8px;text-transform:uppercase;font-size:12px!important;color:var(--cyan)!important;opacity:.9}
+.sec::before{content:"//";color:var(--gold)}
+.sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+/* ---- panneaux ---- */
+.panel,.world,.zone,.skill,.bld,.soon,.stat div,.mbar{border-radius:0!important;
+  clip-path:polygon(var(--ch) 0,100% 0,100% calc(100% - var(--ch)),calc(100% - var(--ch)) 100%,0 100%,0 var(--ch))}
+.panel,.skill{background:linear-gradient(160deg,var(--card2),var(--card));border-color:var(--line2)}
+.world{background:linear-gradient(100deg,#101b28,#0b121b);border-color:var(--line2);position:relative}
+.world:not(.lock)::after{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.world .ball{box-shadow:inset -8px -8px 14px #000a,0 0 0 1px #4fe3ff44,0 0 16px #4fe3ff33}
+.zone{background:linear-gradient(100deg,#101b28,#0b121b);border-color:var(--line2)}
+.zone .ok{color:var(--cyan)}
+.bld{background:linear-gradient(160deg,#121e2c,#0a1118);border-color:var(--line2)}
+.bld.ruin{background:repeating-linear-gradient(135deg,#14120e,#14120e 10px,#1b170f 10px,#1b170f 20px);border-color:#5a3a1a}
+.soon{border:1px dashed var(--line2);background:#4fe3ff06}
+.lvb{background:var(--cyan);border-radius:0;color:#03141a}
+.story{border-left:2px solid var(--gold);background:linear-gradient(90deg,#ffb54712,transparent);border-radius:0;color:#b9cadb}
+.story::before{content:"JOURNAL DE BORD — ";font:700 11px "Share Tech Mono",monospace;color:var(--gold);font-style:normal;letter-spacing:.06em}
+.hero,.artw{border-radius:0;border-color:var(--line2);clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(var(--cyan),var(--cyan)) 10px 10px/18px 2px no-repeat,linear-gradient(var(--cyan),var(--cyan)) 10px 10px/2px 18px no-repeat,
+  linear-gradient(var(--cyan),var(--cyan)) calc(100% - 10px) calc(100% - 10px)/18px 2px no-repeat,linear-gradient(var(--cyan),var(--cyan)) calc(100% - 10px) calc(100% - 10px)/2px 18px no-repeat,
+  repeating-linear-gradient(0deg,#0000 0 2px,#00000022 2px 3px);opacity:.8}
+.hero h1{color:var(--ink);text-transform:uppercase;letter-spacing:.04em;text-shadow:0 0 18px #4fe3ff66,0 2px 6px #000}
+.hero p{font-family:"Share Tech Mono",monospace;color:var(--cyan)}
+/* ---- cartes d'unités : dossiers chanfreinés ---- */
+.uc{border-radius:0;border-width:1px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.uc .rb{border-radius:0}
+.uc .lv{border-radius:0;background:#000b;font-family:"Share Tech Mono",monospace}
+.squad .slot{border-radius:0;border:1px dashed var(--line2);clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.tools button.on{border-color:var(--cyan);color:var(--cyan)}
+/* ---- fiches (modale) ---- */
+#modal{background:#02040899;backdrop-filter:blur(4px)}
+#modal .sheet{background:linear-gradient(#0d1520,#080d14);border:1px solid var(--line2);border-bottom:0;border-radius:0;
+  clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%,0 18px);box-shadow:0 -1px 0 var(--cyan)}
+.det .por{border-radius:0;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.stat div{background:#0f1925}
+.toast{border-radius:0;background:#050a10ee;border:1px solid var(--cyan);font-family:"Share Tech Mono",monospace;box-shadow:0 0 18px #4fe3ff33}
+.evt{border-radius:0}
+/* ---- portail d'invocation (aperçu) ---- */
+.portal{border-radius:0!important;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+
+/* ===== Brèche du Voile (invocation plein écran) ===== */
+#breach{position:fixed;inset:0;z-index:200;background:#04050a;animation:bxin .25s ease;touch-action:manipulation;cursor:pointer}
+#breach.out{animation:bxout .26s ease forwards}
+@keyframes bxin{from{opacity:0}}@keyframes bxout{to{opacity:0}}
+#breach canvas{position:absolute;inset:0;width:100%;height:100%}
+.bx-hud{position:absolute;left:14px;right:14px;top:calc(14px + env(safe-area-inset-top));display:flex;justify-content:space-between;font:12px "Share Tech Mono",monospace;color:#7fd8ff;text-shadow:0 0 6px #000}
+.bx-sig{font-weight:700;text-transform:uppercase;letter-spacing:.08em;transition:color .3s}
+.bx-skip{position:absolute;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));min-height:40px;font-size:13px;background:#0a121bcc;border-color:#2c4a63}
+#breach.rv .bx-skip{display:none}
+.bx-rev[hidden]{display:none}.bx-rev{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;animation:bxrev .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bxrev{from{transform:scale(.85);opacity:0}}
+.bx-card{width:min(86vw,360px);background:linear-gradient(170deg,#0e1724f2,#070b12f2);border:1px solid var(--rc);box-shadow:0 0 30px color-mix(in srgb,var(--rc) 45%,transparent);
+  clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+.bx-art{height:min(52vh,380px);display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(60% 55% at 50% 60%,color-mix(in srgb,var(--rc) 40%,transparent),transparent 70%);border-bottom:1px solid color-mix(in srgb,var(--rc) 50%,transparent)}
+.bx-art img{max-height:94%;max-width:92%;object-fit:contain;filter:drop-shadow(0 6px 12px #000a)}
+.bx-art img.pix{image-rendering:pixelated;height:70%}
+.bx-meta{padding:12px 16px 16px;text-align:center}
+.bx-meta h2{font:700 22px "Chakra Petch";text-transform:uppercase;letter-spacing:.03em}
+.bx-meta p{margin:4px 0 8px;color:var(--mute);font:13px "Share Tech Mono",monospace}
+.bx-st{color:var(--rc);font-size:20px;letter-spacing:2px;text-shadow:0 0 10px var(--rc)}
+.bx-new,.bx-dup{display:inline-block;font:700 11px "Share Tech Mono",monospace;padding:3px 10px;letter-spacing:.08em}
+.bx-new{background:var(--rc);color:#05080c}.bx-dup{border:1px solid var(--line2);color:var(--mute)}
+.bx-more{margin:0;color:#b9cadb;font:13px "Share Tech Mono",monospace}
+.bx-tap{margin:0;color:var(--mute);font:12px "Share Tech Mono",monospace;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.35}}
+
+/* ===== Ergonomie : fusion et fiches ===== */
+.fbar{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:12px -14px calc(-18px - env(safe-area-inset-bottom));padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#0b1119f2,#070b11);border-top:1px solid var(--cyan);box-shadow:0 -8px 18px #000a;z-index:3}
+.fslots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.fslot{height:48px;min-height:0;padding:0;border:1px dashed var(--line2);background:#0a121b;display:flex;align-items:center;justify-content:center;position:relative}
+.fslot.on{border:1px solid var(--cyan);background:#0e2230}
+.fslot img{height:42px;max-width:90%;object-fit:contain;image-rendering:pixelated}
+.fslot i{position:absolute;top:0;right:3px;font-style:normal;font-weight:700;font-size:12px;color:var(--red)}
+.ubtns{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:12px -14px calc(-18px - env(safe-area-inset-bottom))!important;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#0b1119f2,#070b11);border-top:1px solid var(--line2);z-index:3}
+.sellrow{display:flex;justify-content:flex-end;margin:-4px 0 6px}
+button.sm{min-height:32px;font-size:12px;padding:4px 12px}
+.mbar{z-index:5}
+
+/* ===== Écran d'évolution ===== */
+#breach.evo{background:#04050a;overflow:hidden}
+.ev-bg{position:fixed;inset:-20px;background-size:cover;background-position:center 30%;filter:blur(6px) brightness(.35) saturate(1.2);transform:scale(1.08);animation:evbg 14s ease-in-out infinite alternate}
+.ev-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 40%,color-mix(in srgb,var(--rc) 28%,transparent),#04050ae6 80%)}
+@keyframes evbg{to{transform:scale(1.16) translateY(-10px)}}
+.ev-motes{position:fixed;inset:0;pointer-events:none}.ev-motes b{position:absolute;bottom:-10px;width:3px;height:3px;background:var(--rc);box-shadow:0 0 6px var(--rc);animation:evmote linear infinite;opacity:0}
+@keyframes evmote{10%{opacity:.9}100%{transform:translateY(-105vh) translateX(20px);opacity:0}}
+.ev-rays{position:fixed;inset:-50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 10%,transparent) 0 5deg,transparent 5deg 18deg);animation:evspin 30s linear infinite;pointer-events:none;mask:radial-gradient(closest-side,#000,transparent)}
+@keyframes evspin{to{transform:rotate(360deg)}}
+.ev-in{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));text-align:center}
+.ev-tag{font:12px "Share Tech Mono",monospace;color:var(--rc);letter-spacing:.1em;animation:evup .5s .2s both}
+.ev-art{--sz:min(86vw,44vh,420px);position:relative;flex:none;width:var(--sz);height:var(--sz);min-height:0;display:flex;align-items:flex-end;justify-content:center;animation:evpop .9s cubic-bezier(.2,1.4,.4,1) both}
+.ev-art img{position:relative;z-index:2;width:100%;height:100%;max-height:100%;min-height:0;object-fit:contain;object-position:bottom;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--rc) 50%,transparent)) drop-shadow(0 10px 14px #000c);animation:evfloat 4s 1s ease-in-out infinite}
+.ev-art img.pix{image-rendering:pixelated;width:60%;height:60%;margin:auto}
+.ev-ped{position:absolute;bottom:-6px;left:15%;right:15%;height:18%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--rc) 60%,transparent),transparent);z-index:1}
+.ev-burst{position:absolute;left:50%;top:55%;width:20%;aspect-ratio:1;border-radius:50%;border:3px solid var(--rc);transform:translate(-50%,-50%);animation:evburst 1.1s .1s ease-out both;z-index:1}
+@keyframes evburst{from{opacity:1;width:10%}to{opacity:0;width:140%;border-width:1px}}
+@keyframes evpop{from{transform:scale(.6);opacity:0;filter:brightness(4)}}
+@keyframes evfloat{50%{transform:translateY(-6px)}}
+@keyframes evshine{0%{background-position:150% 0}60%,100%{background-position:-50% 0}}
+@keyframes evup{from{transform:translateY(14px);opacity:0}}
+.ev-st{font-size:22px;letter-spacing:3px;color:#ffffff40}.ev-st i{font-style:normal;color:var(--rc);text-shadow:0 0 10px var(--rc);display:inline-block;animation:evstar .5s both cubic-bezier(.2,1.8,.4,1)}.ev-st i.nw{font-size:1.3em;animation-name:evstar2}
+@keyframes evstar{from{transform:scale(2.4);opacity:0}}@keyframes evstar2{0%{transform:scale(4) rotate(-90deg);opacity:0}100%{transform:none}}
+.evo h2{font:700 22px "Chakra Petch";text-transform:uppercase;letter-spacing:.03em;animation:evup .5s 1.2s both;text-shadow:0 0 16px color-mix(in srgb,var(--rc) 50%,transparent)}
+.ev-was{margin:0;color:var(--mute);font:12px "Share Tech Mono",monospace;animation:evup .5s 1.35s both}
+.ev-spr{display:flex;align-items:center;gap:14px;margin:4px 0;animation:evup .5s 1.5s both}.ev-spr span{display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.55}.ev-spr span.on{opacity:1}
+.ev-spr img{height:54px;image-rendering:pixelated}.ev-spr small{font:11px "Share Tech Mono",monospace;color:var(--mute)}.ev-spr i{font-style:normal;color:var(--rc);font-size:22px}
+.evo .bx-tap{animation:evup .5s 1.8s both,blink 1.4s 2.3s infinite}
+/* phase 1 : les ressources fusionnent dans l'unité */
+.ev-fuse{position:fixed;inset:0;display:none;align-items:center;justify-content:center}
+#breach.fuse .ev-fuse{display:flex}#breach.fuse .ev-in,#breach.fuse .ev-rays{display:none}
+.ev-core{--sz:min(62vw,40vh,260px);position:relative;flex:none;width:var(--sz);height:var(--sz);display:flex;align-items:flex-end;justify-content:center;animation:evcore 3s ease-in forwards}
+.ev-core img{max-width:92%;max-height:100%;object-fit:contain}.ev-core img.pix{image-rendering:pixelated;height:60%}
+@keyframes evcore{0%{filter:brightness(1)}60%{filter:brightness(1.5) drop-shadow(0 0 16px var(--rc))}100%{filter:brightness(7) drop-shadow(0 0 60px #fff);transform:scale(1.06)}}
+.ev-ring{position:absolute;width:min(80vw,52vh,340px);aspect-ratio:1;border-radius:50%;border:1px dashed color-mix(in srgb,var(--rc) 70%,transparent);animation:evspin 6s linear infinite,evring 3s ease-in forwards}
+@keyframes evring{to{width:40px;opacity:0;border-width:3px}}
+.ev-tok{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:5px;padding:6px 10px;font:700 14px "Chakra Petch";color:var(--tc);background:#0b121bdd;border:1px solid var(--tc);box-shadow:0 0 14px var(--tc);
+  transform:translate(-50%,-50%) rotate(var(--a)) translateX(min(36vw,25vh,170px)) rotate(calc(-1 * var(--a)));animation:evtokin .4s calc(var(--dl) - .4s) both,evtok .8s var(--dl) cubic-bezier(.6,0,.9,.5) forwards}
+.ev-tok img{height:34px;image-rendering:pixelated}
+@keyframes evtokin{from{opacity:0;filter:brightness(3)}}
+@keyframes evtok{to{transform:translate(-50%,-50%) rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a))) scale(.15);opacity:0}}
+.ev-gem{width:14px;height:14px;transform:rotate(45deg);background:var(--tc);box-shadow:0 0 8px var(--tc)}.ev-gem.la{border-radius:50% 0 50% 50%}
+.ev-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;animation:evfl .5s ease-out forwards}
+@keyframes evfl{0%{opacity:0}40%{opacity:1}100%{opacity:1}}
+/* invocation : apparition des étoiles une à une */
+.bx-st i{font-style:normal;display:inline-block;animation:evstar .45s both cubic-bezier(.2,1.8,.4,1)}
+.bx-art{height:min(46vh,380px)}
+/* ---- Raid ---- */
+.world.raidb{border-color:#a45cff88;background:linear-gradient(100deg,#2a0f3acc,#120a20cc)}
+.world.raidb h3{color:#e0b0ff}
+.hero.raidh .raidimg{position:absolute;right:-22px;bottom:-6px;height:106%;image-rendering:pixelated;filter:drop-shadow(0 0 14px #a45cff88);pointer-events:none}
+.hero.raidh .t{right:44%}.hero.raidh h1{font-size:19px!important;line-height:1.15}
+.raidst{gap:8px;margin:0 0 10px}.raidst .panel{margin:0;text-align:center;padding:8px}
+.raidst small{display:block;font:400 11px "Share Tech Mono",monospace;color:var(--mute);text-transform:uppercase}
+.raidst b{font:700 20px "Chakra Petch";color:#e0b0ff}
+button.raidgo{width:100%;padding:14px;font-size:16px;margin:0 0 6px}
+.rtop{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #ffffff12}
+.rtop:last-child{border-bottom:0}.rtop .rk{width:26px;text-align:center;font:700 15px "Chakra Petch";color:var(--mute)}
+.rtop .sc{font:700 15px "Share Tech Mono",monospace;color:#e0b0ff}.rtop.me{background:#a45cff1c;border-radius:6px}
+.rpal{gap:8px;padding:5px 0;border-bottom:1px solid #ffffff10;font-size:14px}.rpal:last-child{border-bottom:0}
+.rpal .mat{margin:0;padding:2px 6px;font-size:12px}.rpal .ck{width:16px;color:#5ee6d0;font-weight:700}.rpal.ok{opacity:.55}
+.raidscore{text-align:center;font:700 38px "Chakra Petch";color:#e0b0ff;text-shadow:0 0 18px #a45cff99;line-height:1.1}
+.raidscore small{display:block;font:400 12px "Share Tech Mono",monospace;color:var(--mute);text-transform:uppercase}
+input.txtin{width:100%;box-sizing:border-box;padding:10px 12px;margin:6px 0 12px;background:#0a0818;border:1px solid var(--line);color:var(--ink);font:500 16px Barlow;border-radius:6px}
+input.txtin:focus{outline:none;border-color:var(--cyan)}
+/* tri par personnage */
+.pgrp{display:flex;align-items:center;gap:8px;margin:12px 2px 6px;padding-bottom:4px;border-bottom:1px solid var(--line);font:600 14px "Chakra Petch"}
+.pgrp .pdup{font:700 12px "Share Tech Mono",monospace;color:#071018;background:var(--cyan);padding:1px 6px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.pgrp .pst{margin-left:auto;font:400 11px "Share Tech Mono",monospace;color:var(--mute)}

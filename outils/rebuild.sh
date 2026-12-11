@@ -1,0 +1,10 @@
+cd /home/claude/prompts && python3 build.py >/dev/null && python3 - <<'PY'
+import json
+p='/home/claude/prompts/sheets.json'; s=json.load(open(p))
+s+=[{"n":901,"ids":[[13,0]],"grid":"1x1"},{"n":902,"ids":[[99,2],[99,3],[99,4],[99,5],[99,6]],"grid":"1x5"},{"n":903,"ids":[["E:Colosse de la ruelle",0],["E:Brute aux chaînes",0],["E:Égorgeur à la vibrolame",0],["E:Sorn",0]],"grid":"2x2"},{"n":904,"ids":[[11,0]],"grid":"1x1"},{"n":907,"ids":[[110,0],[111,0],[112,0],[113,0]],"grid":"2x2"},{"n":910,"ids":[[110,0]],"grid":"1x1"},{"n":911,"ids":[[111,0]],"grid":"1x1"},{"n":912,"ids":[[112,0]],"grid":"1x1"},{"n":913,"ids":[[113,0]],"grid":"1x1"},{"n":914,"ids":[[110,5],[110,6]],"grid":"1x2"},{"n":915,"ids":[[111,5],[111,6]],"grid":"1x2"},{"n":916,"ids":[[112,4],[112,5],[112,6]],"grid":"1x3"},{"n":917,"ids":[[113,3],[113,4]],"grid":"1x2"},{"n":908,"ids":[[115,0]],"grid":"1x1"},{"n":918,"ids":[[115,3],[115,4]],"grid":"1x2"},{"n":919,"ids":[[117,3],[117,4],[117,5],[117,6]],"grid":"2x2"},{"n":909,"ids":[[5,4],[5,5],[5,6]],"grid":"1x3"},{"n":950,"ids":[[21,4],[21,5],[21,6]],"grid":"1x3"},{"n":951,"ids":[[116,5],[116,6]],"grid":"1x2"},{"n":952,"ids":[[120,2],[120,3],[120,4],[120,5],[120,6]],"grid":"1x5"},{"n":953,"ids":[[118,2],[118,3],[118,4],[118,5],[118,6]],"grid":"1x5"},{"n":956,"ids":[[121,2],[121,3],[121,4],[121,5],[121,6]],"grid":"1x5"},{"n":957,"ids":[[122,2],[122,3],[122,4],[122,5],[122,6]],"grid":"1x5"},{"n":958,"ids":[[123,2],[123,3],[123,4],[123,5],[123,6]],"grid":"1x5"},{"n":955,"ids":[[118,5],[118,6]],"grid":"1x2"},{"n":954,"ids":[[119,2],[119,3],[119,4],[119,5],[119,6]],"grid":"1x5"},{"n":944,"ids":[["E:Destructeur ranimé par le Râle",0],["E:Destructeur, phase 2",0],["E:Destructeur, phase 3",0]],"grid":"1x3"},{"n":906,"ids":[[66,0]],"grid":"1x1"},{"n":905,"ids":[[100,2],[100,3],[100,4],[100,5],[100,6]],"grid":"1x5"}]
+import sys; sys.path.insert(0,"/home/claude/prompts"); from lin4 import L4
+s+=[{"n":1001+k,"ids":[[i,5],[i,6]],"grid":"1x2"} for k,i in enumerate(L4)]
+s+=json.load(open('/home/claude/prompts/esheets.json'))
+json.dump(s,open(p,'w'),ensure_ascii=False)
+PY
+grep -o "Intégrée ✓" index.html | wc -l
