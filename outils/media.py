@@ -144,3 +144,18 @@ BOSSHD=[
  ("Noctis massacreur","O","a huge war hybrid, a muscular organic body fused with black mechanical armor plates and cables, one arm replaced by a giant chain blade, a second scythe arm, a cracked helmet showing one tired human eye, tragic and terrifying"),
  ("Noyau dur du Cartel","F","the brutal enforcer at the head of a crime cartel, a huge reptilian humanoid with dark green scales, heavy orange armor covered in gang graffiti, a smoking rotary cannon, gold chains, a cigar"),
 ]
+
+# Donjons : une vignette ronde par donjon, 4 par image (même intégration que les planètes)
+DJT=("Pixel art round emblem vignettes for the dungeon menu of a science fiction JRPG, HD-2D style.\n"
+"FOUR different round vignettes arranged in a 2x2 grid, clearly separated by white space, each one a full circular scene (fully visible, not cropped) with a thin ornate metal rim, like a porthole looking into the place, plain flat pure white background around them, no text, no labels.\n"
+"Crisp detailed pixel art, rich colors, soft rim light, no blur.\n")
+DJS=[
+ ("Donjons 1",[("dj-xp","Salle des mékhans","a high-tech training hall full of chubby grey training robots lined up on glowing floor tiles, holographic targets, cyan lights"),
+   ("dj-or","Chambre forte de Corvin","a gangster's vault overflowing with gold coins and credit chips, a huge round vault door ajar, a golden robot peeking out, warm gold light"),
+   ("dj-eclats","Forge des Éclats","a forge where glowing crystal shards of six colors (red, blue, green, yellow, white, violet) are hammered on an anvil, sparks flying"),
+   ("dj-larmes","Salle des Larmes","a silent sanctuary where glowing teardrop-shaped crystals of pure cyan energy float above a still pool, soft mist, sacred atmosphere")]),
+ ("Donjons 2",[("dj-faille","Faille du Voile","a torn rift in reality floating in darkness, crystalline shards drifting out of it, swirling colorful energy"),
+   ("dj-parade","Parade dorée","a festive parade of shiny golden robots marching under confetti and fireworks, gold and white"),
+   ("dj-raid","Raid","a gigantic ruined war robot looming in violet smoke, cracked armor with glowing violet crystals, one burning eye, ominous"),
+   ("dj-noel","Noël à Morn'zaar","a snowy Christmas market on metal docks, a Christmas tree made of scrap metal with colorful lights, falling snow, cozy warm glow")]),
+]
