@@ -1194,7 +1194,7 @@ function friendSheet(wid, zi) {
 }
 
 // ================= Démarrage =================
-const STARTERS = [1, 5, 13, 7, 2, 8];
+const STARTERS = [1, 5, 13, 7, 2, 28];
 function starterSheet() {
   modal(`<h2 class="f" style="color:var(--gold)">Bienvenue, Chef</h2><p>Le Souffle est blessé, le Voile se déchire, et quelqu'un doit rassembler une équipe. Choisis le héros qui t'accompagnera dès le départ :</p>
   <div class="ugrid stgrid">${STARTERS.map(id => { const d = DEF[id]; return `<div class="uc r4" data-a="starter" data-x="${id}">${chip(d.el)}<img class="pix" src="${unitURL(id)}" alt=""><span class="lv">${esc(d.n)}</span></div>`; }).join("")}</div>
