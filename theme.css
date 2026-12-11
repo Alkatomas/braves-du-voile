@@ -182,3 +182,4 @@ input.txtin:focus{outline:none;border-color:var(--cyan)}
 .pgrp .pdup{font:700 12px "Share Tech Mono",monospace;color:#071018;background:var(--cyan);padding:1px 6px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
 .pgrp .pst{margin-left:auto;font:400 11px "Share Tech Mono",monospace;color:var(--mute)}
 .ugrid.stgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.ugrid.stgrid .uc{width:calc((100% - 40px) / 6);min-width:72px;max-width:110px}
+@media (min-width:700px){#modal{align-items:center;padding:20px 0}#modal .sheet{border-bottom:1px solid var(--line2);max-height:88vh;padding-bottom:18px}}
