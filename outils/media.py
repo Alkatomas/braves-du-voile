@@ -95,3 +95,52 @@ BG2=[
  ("voile","Au-delà du Voile · la déchirure",None),
  ("voile-b","Au-delà du Voile · le trône de Xethir","the throne of a cosmic tyrant beyond reality: a colossal floating throne of black crystal, streams of violet and gold energy being sucked into it from every direction, shattered ashkaari ruins orbiting, an immense void rift behind."),
 ]
+
+# Variantes de décors en milieu de monde (mondes à 8 et 10 zones)
+BG3=[
+ ("fyrath-m","Fyrath · les forges éteintes","a ruined volcanic forge complex: giant cold anvils and broken smelting cauldrons, chains hanging from a collapsed roof, a lava river glowing below through the cracked floor, a mass grave of black armors in the background, red ash in the air."),
+ ("nyssara-m","Nyssara · les jardins suspendus","hanging gardens on the inner rim of a ring-shaped planet: white terraces overflowing with flowers and lemon trees, glowing cables of the giant solar web passing overhead, the far side of the ring rising into the sky like a bridge, two suns."),
+ ("aurora-m","Aurora · le quartier du triumvirat","the government quarter of a utopian space station: a long observation gallery with huge curved windows, three tall empty seats of power on a dais, banners of three factions, the shattered dead planet outside, calm and tense."),
+ ("irkan-m","L'Irkan · le lac de foudre","a black lake in a green jungle planet where lightning bolts stand frozen motionless above the water like glass sculptures, their reflections shimmering, giant ferns on the shore, sunken pillars breaking the surface."),
+ ("irkan-n","L'Irkan · les installations d'Irkan","an abandoned secret research installation hidden in a jungle planet: cracked containment chambers leaking violet light, warning stripes, overgrown vines, a broken observation window, a sinister experiment gone wrong."),
+ ("coeur-m","Cœur de l'Irkan · le Réacteur figé","inside a colossal dormant alien reactor under a jungle: enormous rings frozen mid-rotation, cooling conduits as wide as streets, a faint violet heartbeat of light at the core, dust and silence."),
+ ("coeur-n","Cœur de l'Irkan · les cages des Noctis","a hidden prison in an alien jungle base: rows of broken cages and operating tables where war hybrids were forged, cables hanging, dim red lights, empty black armor shells, oppressive and tragic."),
+ ("s82-m","Secteur 82 · le marché fermé","a shut-down night market in an industrial district of a smuggler moon: metal shutters riddled with bullet holes, overturned stalls, flickering neon signs, rain, a burning car in the background."),
+ ("s82-n","Secteur 82 · le repaire du Cartel","the lair of a brutal gang inside a warehouse: crates of weapons, a throne made of car parts, gang graffiti in orange, hanging lamps, cages, smoke, menacing."),
+ ("voile-m","Au-delà du Voile · le pont des spectres","a bridge of pale light crossing a cosmic void beyond reality, translucent ghostly figures of an ancient people frozen along it, floating ruins, violet and gold energy currents below."),
+ ("voile-n","Au-delà du Voile · les marches du Râle","a gigantic staircase of black crystal climbing into a violet void, the stone corrupted by dark veins, shattered statues on each side, a choking violet mist rising, an immense rift at the top."),
+]
+# Planètes : une illustration par monde (vue de l'espace), 4 par image
+PLT=("Pixel art illustrations of planets seen from space, HD-2D style, for the world map of a science fiction JRPG.\n"
+"FOUR different planets arranged in a 2x2 grid, clearly separated by white space, each one a full round planet (fully visible, not cropped) with its own small atmosphere glow, plain flat pure white background, no stars, no text, no labels.\n"
+"Crisp detailed pixel art, rich colors, soft rim light, no blur.\n")
+PLANETS=[
+ ("Planètes 1",[("morn","Morn'zaar","a grey-violet industrial moon completely covered by a stacked city of metal strata, millions of tiny neon lights in pink and blue, smog, a busy spaceport ring"),
+   ("strates","Morn'zaar · les strates","the same city moon seen closer at night, the upper strata shining gold around a giant casino tower, two small suns on the horizon line"),
+   ("vydos","Vydos","an empty white and pale blue ice planet, almost featureless, wind streaks of snow, one tiny dark dot of a lonely installation"),
+   ("velaris","Velaris","a scorching orange desert planet with darker dune bands, white-hot glare, almost no water, a thin dusty atmosphere")]),
+ ("Planètes 2",[("eralith","Eralith","a rocky beige and white mountainous planet with a few gold glints of monasteries, crisp clouds, serene"),
+   ("fyrath","Fyrath","a black volcanic planet cracked by glowing rivers of lava, red smoke, dark crystal shards on the surface"),
+   ("nyssara","Nyssara","a ring-shaped world (a giant habitable ring, not a sphere) with blue seas and white cities on its inner surface, a shimmering golden web stretched across it, two suns"),
+   ("aurora","Aurora","a shattered dead planet broken in large chunks, with a glowing white and blue space station with glass domes of forest orbiting it")]),
+ ("Planètes 3",[("irkan","L'Irkan","a lush green jungle planet with frozen lightning bolts visible in its storm clouds, a faint violet scar on its surface"),
+   ("coeur","Cœur de l'Irkan","the same jungle planet seen from very close, a huge slash-like canyon glowing violet, an ancient reactor ring buried in it"),
+   ("s82","Secteur 82","a night side of the smuggler city moon where one district is on fire, orange glow and smoke plumes, gunfire sparks"),
+   ("voile","Au-delà du Voile","not a planet but a cosmic tear: a round void of violet and gold energy with floating rock islands and threads of light, an immense dark throne silhouette at its center")]),
+]
+# Boss de planète en haute qualité, un par image (combat unique)
+BHT=("Pixel art boss sprite, HD-2D style like Octopath Traveler, same art style as the attached reference image (but a different character).\n"
+"ONE single big boss monster, full body, three-quarter view, body AND head facing LEFT (it faces the heroes), plain flat pure white background, no text.\n"
+"It is the final boss of a whole planet in a science fiction JRPG: huge, imposing, highly detailed, in a dynamic menacing pose that shows its power (never a stiff idle stance).\n"
+"Crisp pixel art, limited palette with hue-shifted shading, soft rim light, colored dark outlines (no pure black), no blur.\nBoss: ")
+BOSSHD=[
+ ("Colosse de la ruelle","F","the Colossus of the alley, a gigantic human brute of the smuggler moon's low districts, bare scarred torso, rusty mechanical arm bigger than his body with a hydraulic fist, a chain wrapped around his other fist, soaked by rain, neon reflecting on his skin"),
+ ("Le Gardien du vide","E","a towering abstract creature from the frozen planet Vydos, a body of dark blue ice shards orbiting a black empty core, no face, just one cold white light where a head should be, long icicle claws, frost spreading on the ground"),
+ ("Krynn alpha","L","the Krynn alpha, pack leader of the white hounds of Velaris, an enormous white beast crossed with old scars and glowing cracks of energy, a mane of bone spikes, three burning red eyes, howling, sand swirling"),
+ ("Haut-Inquisiteur Caldren","L","the High Inquisitor of an order of light, an old stern man in heavy white and gold ceremonial armor, a long gold staff ending in a blinding sun raised to pass judgment, cold judging eyes, a book of law chained to his belt"),
+ ("Colosse du RAG","D","a colossal ancient war machine, rusted dark metal hull covered in alien circuits, a single huge purple eye lens, enormous arms ending in charged energy cannons, pipes leaking violet light, crushing the ground"),
+ ("Le Simulacre parfait","L","a perfect holographic copy of a human soldier made of shimmering white and gold light, smooth faceless mirror visor, glitching pixels at the edges, two elegant light blades crossed, unnervingly calm"),
+ ("Protocole du Seuil","D","a living security protocol of an ancient alien complex, a floating monolith of grey engraved metal with glowing runes, four mechanical arms unfolding with blades and lasers, a wide red scanning eye"),
+ ("Noctis massacreur","O","a huge war hybrid, a muscular organic body fused with black mechanical armor plates and cables, one arm replaced by a giant chain blade, a second scythe arm, a cracked helmet showing one tired human eye, tragic and terrifying"),
+ ("Noyau dur du Cartel","F","the brutal enforcer at the head of a crime cartel, a huge reptilian humanoid with dark green scales, heavy orange armor covered in gang graffiti, a smoking rotary cannon, gold chains, a cigar"),
+]

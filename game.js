@@ -660,7 +660,8 @@ function suns(x, W, H, t, sky) {
 const BGIMG = {}; for (const k in (window.BGART || {})) { const im = new Image(); im.src = window.BGART[k]; BGIMG[k] = im; }
 const bgOk = im => im && im.complete && im.naturalWidth ? im : null;
 // décor : variante « -b » pour la seconde moitié des zones (et le boss) quand elle existe
-const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w => w.id === wid); const v = W && zi >= Math.ceil(W.zones.length / 2) ? bgOk(BGIMG[wid + "-b"]) : null; return v || bgOk(BGIMG[wid] || (isDj(wid) && BGIMG.donjon)); };
+// décors : base, puis variantes « -m », « -n » (milieu) et « -b » (fin et boss) si elles existent, réparties sur les zones
+const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w => w.id === wid); if (W) { const vs = [wid, wid + "-m", wid + "-n", wid + "-b"].map(k => bgOk(BGIMG[k])).filter(Boolean); if (vs.length) return vs[Math.min(vs.length - 1, Math.floor(zi * vs.length / W.zones.length))]; } return bgOk(BGIMG[wid] || (isDj(wid) && BGIMG.donjon)); };
 function drawCover(x, im, W, H, t, ay = 0.6) { const s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.04, w = im.naturalWidth * s, h = im.naturalHeight * s; x.imageSmoothingEnabled = false; x.drawImage(im, (W - w) / 2 + Math.sin(t * 0.0002) * W * 0.01, (H - h) * ay, w, h); }
 const ATKIMG = {}; for (const k in (window.ATKART || {})) { const im = new Image(); im.src = window.ATKART[k]; ATKIMG[k] = im; }
 let MUS = null, MUSK = "";
