@@ -11,9 +11,12 @@ for k, wid in enumerate(ids):
     c = A[y0:y0 + H // 2, x0:x0 + W // 2]
     white = (c.astype(int).min(2) > 238)
     lab, n = nd.label(white); edge = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])) - {0}
-    bg = np.isin(lab, list(edge)); fg = ~bg
+    bg = np.isin(lab, list(edge))
+    if wid in os.environ.get("HOLES", "").split(","):  # anneau : le blanc intérieur devient transparent
+        szw = nd.sum(white, lab, range(1, n + 1)); bg |= np.isin(lab, [i + 1 for i, v in enumerate(szw) if v > float(os.environ.get("HOLEMIN", "0.01")) * white.size])
+    fg = ~bg
     fg = nd.binary_opening(fg, iterations=2)
-    lab2, n2 = nd.label(fg); sz = nd.sum(fg, lab2, range(1, n2 + 1)); fg = np.isin(lab2, [i + 1 for i, v in enumerate(sz) if v >= 0.05 * sz.max()])  # retire les débris des planètes voisines
+    lab2, n2 = nd.label(fg); sz = nd.sum(fg, lab2, range(1, n2 + 1)); fg = np.isin(lab2, [i + 1 for i, v in enumerate(sz) if v >= float(os.environ.get("MINFRAG", "0.05")) * sz.max()])  # retire les débris des planètes voisines
     from scipy.spatial import ConvexHull
     from PIL import ImageDraw
     ys, xs = np.where(fg); pts = np.c_[xs, ys]; hull = pts[ConvexHull(pts).vertices]
