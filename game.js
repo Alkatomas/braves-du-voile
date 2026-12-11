@@ -673,12 +673,18 @@ const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w
 function drawCover(x, im, W, H, t, ay = 0.6) { const s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.04, w = im.naturalWidth * s, h = im.naturalHeight * s; x.imageSmoothingEnabled = false; x.drawImage(im, (W - w) / 2 + Math.sin(t * 0.0002) * W * 0.01, (H - h) * ay, w, h); }
 const ATKIMG = {}; for (const k in (window.ATKART || {})) { const im = new Image(); im.src = window.ATKART[k]; ATKIMG[k] = im; }
 let MUS = null, MUSK = "";
+let MUSPEND = "";
 function music(key) {
   const M = window.MUSIC || {}, bt = M.battle2 && Math.random() < 0.5 ? M.battle2 : M.battle, bs = M.boss2 && Math.random() < 0.5 ? M.boss2 : M.boss; // deux versions, tirées au hasard
   const src = (key === "boss" ? bs : M[key]) || (key === "battle" || key.startsWith("battle-") || key === "boss" ? bt : null);
   if ((key === "battle" || key.startsWith("battle-")) && (MUSK === M.battle || MUSK === M.battle2) && S.mus) return; if (key === "boss" && (MUSK === M.boss || MUSK === M.boss2) && S.mus) return; // on ne coupe pas le combat en cours
+  // la fanfare de victoire va jusqu'au bout : la musique des menus attend sa fin (un nouveau combat, lui, la coupe)
+  const fight = key === "battle" || key.startsWith("battle-") || key === "boss" || key === "noel" || key === "defeat";
+  if (S.mus && M.victory && MUSK === M.victory && MUS && !MUS.ended && !MUS.paused && !fight && key !== "victory") { MUSPEND = key; return; }
+  MUSPEND = "";
   if (!S.mus || !src) { if (MUS) { MUS.pause(); MUSK = ""; } return; }
   if (MUSK === src) return; MUSK = src; if (MUS) MUS.pause(); MUS = new Audio(src); MUS.loop = key !== "victory"; MUS.volume = 0.45; MUS.play().catch(() => {});
+  if (key === "victory") MUS.onended = () => { if (MUSK === M.victory) { MUSK = ""; music(MUSPEND || "menu"); } };
 }
 function sky(x, W, H, t, s) {
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, s[0]); g.addColorStop(1, s[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
