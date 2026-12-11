@@ -20,6 +20,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-11f", d: "11 décembre 2026", t: "Le jeu a sa musique !", l: [
+    "Premiers morceaux : « Rising Motif » pour les menus, « Base Camp Warmth » dans la Tanière, et deux versions de « Blade of Dawn » en combat, tirées au hasard.",
+    "Les mondes ont désormais leur planète dans l'onglet Histoire, les donjons leur vignette, et Morn'zaar et les strates leurs décors en haute définition.",
+    "Le Caillou 6★ a enfin les deux yeux devant sa galaxie.",
+    "Pas de son ? Vérifie Réglages → Musique."] },
   { v: "2026-12-11e", d: "11 décembre 2026", t: "Un état par élément", l: [
     "Chaque élément a maintenant son propre état : Brasier brûle, Sylve corrompt, Foudre paralyse, Marée gèle (le gelé passe son tour), Lucens aveugle (30 % de coups ratés), Umbrens fragilise (+25 % de dégâts subis).",
     "Valable pour tes héros comme pour les ennemis : méfie-toi des Umbrens et des Lucens d'en face.",
@@ -667,7 +672,9 @@ function drawCover(x, im, W, H, t, ay = 0.6) { const s = Math.max(W / im.natural
 const ATKIMG = {}; for (const k in (window.ATKART || {})) { const im = new Image(); im.src = window.ATKART[k]; ATKIMG[k] = im; }
 let MUS = null, MUSK = "";
 function music(key) {
-  const M = window.MUSIC || {}, src = M[key] || (key.startsWith("battle-") ? M.battle : null) || (key === "boss" ? M.battle : null);
+  const M = window.MUSIC || {}, bt = M.battle2 && Math.random() < 0.5 ? M.battle2 : M.battle; // deux versions de la musique de combat, tirées au hasard
+  const src = M[key] || (key === "battle" || key.startsWith("battle-") || key === "boss" ? bt : null);
+  if ((key === "battle" || key.startsWith("battle-") || key === "boss") && (MUSK === M.battle || MUSK === M.battle2) && S.mus) return; // on ne coupe pas le combat en cours
   if (!S.mus || !src) { if (MUS) { MUS.pause(); MUSK = ""; } return; }
   if (MUSK === src) return; MUSK = src; if (MUS) MUS.pause(); MUS = new Audio(src); MUS.loop = key !== "victory"; MUS.volume = 0.45; MUS.play().catch(() => {});
 }
