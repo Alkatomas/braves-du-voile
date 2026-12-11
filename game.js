@@ -20,6 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-11e", d: "11 décembre 2026", t: "Un état par élément", l: [
+    "Chaque élément a maintenant son propre état : Brasier brûle, Sylve corrompt, Foudre paralyse, Marée gèle (le gelé passe son tour), Lucens aveugle (30 % de coups ratés), Umbrens fragilise (+25 % de dégâts subis).",
+    "Valable pour tes héros comme pour les ennemis : méfie-toi des Umbrens et des Lucens d'en face.",
+    "Les boss résistent une fois sur deux au gel et à la paralysie."] },
   { v: "2026-12-11d", d: "11 décembre 2026", t: "Des versions vraiment différentes", l: [
     "Kael, Mira, Alesha et Grelot de Noël, ainsi que Rhein le pantin, ont désormais leurs propres effets de BB et SBB, distincts de leur version de base.",
     "Kael de Noël soigne et recharge les jauges, Mira de Noël paralyse, Alesha de Noël galvanise l'équipe, Grelot de Noël partage sa bûche, Rhein le pantin corrompt et affaiblit.",
@@ -64,9 +68,9 @@ const DEF = {}; UNITS.forEach(u => DEF[u.id] = u); FODDER.forEach(u => DEF[u.id]
 const SM = [0, 1, 1.3, 1.7, 2.2, 2.9, 3.8], CAP = [0, 20, 30, 40, 60, 80, 100];
 const TIER = ["", "Éveil", "Ferveur", "Ascension", "Zénith", "Héritage", "Dernier Soleil"];
 const ADV = { F: "T", T: "D", D: "E", E: "F", L: "O", O: "L" };
-const STN = { burn: "Brûlure", pois: "Corruption", para: "Paralysie", atkd: "Affaibli" };
-const STS = { burn: "BRÛ", pois: "COR", para: "PAR", atkd: "AFF" };
-const STEL = { F: "burn", T: "pois", D: "para", E: "atkd", L: "atkd", O: "pois" };
+const STN = { burn: "Brûlure", pois: "Corruption", para: "Paralysie", atkd: "Affaibli", gel: "Gel", blind: "Aveuglement", frag: "Fragilité" };
+const STS = { burn: "BRÛ", pois: "COR", para: "PAR", atkd: "AFF", gel: "GEL", blind: "AVG", frag: "FRA" };
+const STEL = { F: "burn", T: "pois", D: "para", E: "gel", L: "blind", O: "frag" }; // un état par élément
 const GEM_LV = 113;
 const SPR_RES = 2; // les sprites illustrés sont stockés en double résolution // niveau ennemi du dernier stage
 const EVO_SH = [0, 1, 2, 4, 6, 10], EVO_LA = [0, 0, 0, 0, 1, 3], EVO_Z = [0, 300, 1200, 4000, 10000, 25000];
@@ -837,7 +841,8 @@ function elMod(a, t) { if ((a === "L" && t === "O") || (a === "O" && t === "L"))
 function dmgCalc(att, tgt, mult) {
   const atk = att.atk * (1 + bufv(att, "atk")) * (att.st.atkd ? 0.6 : 1);
   const def = tgt.def * Math.max(0.2, 1 + bufv(tgt, "def") - (tgt.deb.defd ? tgt.deb.defd.v : 0));
-  return Math.max(atk * 0.12, atk - def / 3) * mult * elMod(att.el, tgt.el) * rnd(0.93, 1.07);
+  if (att.st && att.st.blind && Math.random() < 0.3) { pop(tgt, "Raté", "#c8c8d8"); return 0; } // aveuglé : 30 % de coups ratés
+  return Math.max(atk * 0.12, atk - def / 3) * mult * elMod(att.el, tgt.el) * rnd(0.93, 1.07) * (tgt.st && tgt.st.frag ? 1.25 : 1); // fragilité : +25 % de dégâts subis
 }
 function pop(e, txt, c, big) { B.pops.push({ x: e.x + rnd(-26, 26), y: e.y - e.h * 0.7 + rnd(-14, 10), txt, c, t0: now(), big }); }
 function burst(x, y, c, n, home) { for (let i = 0; i < n; i++) B.parts.push({ x, y, vx: rnd(-2.6, 2.6), vy: rnd(-3.4, -0.6), c, t0: now(), life: rnd(400, 800), home }); }
@@ -899,7 +904,7 @@ function hitEnemy(a, e, mult, isBB, deb) {
   const bc = (isBB ? 0.5 : 1.1 * ROLES[a.d.role].hits * mult) * (spark ? 2 : 1) * rnd(0.8, 1.3);
   gainBC(a, bc); B.parts.push({ x: e.x, y: e.y - e.h / 2, vx: 0, vy: 0, c: "#5ee6d0", t0: now(), life: 600, home: a });
   sfx(spark ? "spark" : "hit");
-  if (deb) for (const k in deb) { const [v, tt] = deb[k]; if (k === "defd") e.deb.defd = { v, t: tt }; else if (Math.random() < v && !(e.boss && k === "para" && Math.random() < 0.5)) { e.st[k] = tt; pop(e, STN[k], "#d9b8ff"); } }
+  if (deb) for (const k in deb) { const [v, tt] = deb[k]; if (k === "defd") e.deb.defd = { v, t: tt }; else if (Math.random() < v && !(e.boss && (k === "para" || k === "gel") && Math.random() < 0.5)) { e.st[k] = tt; pop(e, STN[k], "#d9b8ff"); } }
   if (e.raid) return raidTick(e);
   if (e.flee && !e.dead && e.hp <= e.max * e.flee) return flee(e);
   if (e.hp <= 0) kill(e);
@@ -977,7 +982,7 @@ function waveClear() {
   later(1300, () => {
     B.wave++; B.enemies = B.waves[B.wave]; B.tgt = null; $("#bw").textContent = `Vague ${B.wave + 1}/${B.waves.length}`;
     const boss = B.enemies.find(e => e.boss); bannerTxt(boss ? "Boss : " + boss.name : "Vague " + (B.wave + 1), boss ? "#ff5a6a" : "#f5b642");
-    B.allies.forEach(a => { a.acted = !!a.st.para && !a.dead; a.guard = false; });
+    B.allies.forEach(a => { a.acted = !!(a.st.para || a.st.gel) && !a.dead; a.guard = false; });
     B.phase = "player"; if (B.auto) autoPlay(); updCards();
   });
 }
@@ -988,7 +993,7 @@ function enemyPhase() {
 }
 function enemyAct(e) {
   if (e.dead || !B) return;
-  if (e.st.para) { pop(e, "Paralysé", "#ffd93d"); return; }
+  if (e.st.para || e.st.gel) { pop(e, e.st.gel ? "Gelé" : "Paralysé", e.st.gel ? "#9fe0ff" : "#ffd93d"); return; }
   const team = alive(B.allies); if (!team.length) return;
   e.ai++;
   const aoe = e.boss && e.ai % (e.feral ? 2 : 3) === 0;
@@ -1000,7 +1005,7 @@ function enemyAct(e) {
       if (a.dead) continue;
       let d = dmgCalc(e, a, (aoe ? 0.8 : 1) / hits); if (a.guard) d *= 0.5; d *= 1 - bufv(a, "mit");
       d = Math.round(d); a.hp -= d; a.sh = 1; a.fl = 1; pop(a, fmt(d), "#ff7a8a"); gainBC(a, 0.8); sfx("hit");
-      if (Math.random() < (e.boss ? 0.2 : 0.07) && !a.st[STEL[e.el]]) { const k = STEL[e.el]; a.st[k] = k === "para" ? 1 : 2; pop(a, STN[k], "#d9b8ff"); }
+      if (Math.random() < (e.boss ? 0.2 : 0.07) && !a.st[STEL[e.el]]) { const k = STEL[e.el]; a.st[k] = k === "para" || k === "gel" ? 1 : 2; pop(a, STN[k], "#d9b8ff"); }
       if (a.hp <= 0) { a.hp = 0; a.dead = true; a.bb = 0; pop(a, "KO", "#ff3d4f", true); }
     }
     updCards();
@@ -1019,8 +1024,8 @@ function endTurn() {
     if (a.dead) continue;
     const rg = (a.buf.regen ? a.buf.regen.v : 0) + B.lsRegen; if (rg) { const h = Math.round(a.max * rg + a.rec * 0.1); a.hp = Math.min(a.max, a.hp + h); pop(a, "+" + fmt(h), "#7dff9a"); }
     if (a.buf.bcf) gainBC(a, a.buf.bcf.v);
-    const para = !!a.st.para; tickStatus(a, true); a.guard = false; a.acted = false;
-    if (para) { a.acted = true; pop(a, "Paralysé", "#ffd93d"); }
+    const para = a.st.para ? "Paralysé" : a.st.gel ? "Gelé" : ""; tickStatus(a, true); a.guard = false; a.acted = false;
+    if (para) { a.acted = true; pop(a, para, para === "Gelé" ? "#9fe0ff" : "#ffd93d"); }
   }
   for (const e of alive(B.enemies)) tickStatus(e, false);
   B.turn++;
