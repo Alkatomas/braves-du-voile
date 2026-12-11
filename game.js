@@ -20,6 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-11d", d: "11 décembre 2026", t: "Des versions vraiment différentes", l: [
+    "Kael, Mira, Alesha et Grelot de Noël, ainsi que Rhein le pantin, ont désormais leurs propres effets de BB et SBB, distincts de leur version de base.",
+    "Kael de Noël soigne et recharge les jauges, Mira de Noël paralyse, Alesha de Noël galvanise l'équipe, Grelot de Noël partage sa bûche, Rhein le pantin corrompt et affaiblit.",
+    "Invocation : l'intro montre les héros dans leur forme 4★, celle que tu reçois. Écran d'accueil et noms plus lisibles."] },
   { v: "2026-12-11c", d: "11 décembre 2026", t: "Nouveaux héros, mondes agrandis et boss", l: [
     "Six nouveaux héros : Brune, Vaer'Khan, Orvel, Écrou, et pour Noël Boulon et Frimas. Darel et Père Néon gagnent leurs formes supérieures.",
     "Les mondes s'agrandissent : 6, 8 puis 10 zones selon la difficulté. Ta progression est conservée.",
@@ -96,6 +100,14 @@ function lsOf(d, s) {
     case "BRK": return { txt: `Dégâts de Spark +${t * 2} %, gain de BC +${t} %`, spark: t * 2 / 100, bc: t / 100 };
   }
 }
+// Versions alternatives : leurs BB/SBB ne copient pas ceux du personnage de base
+const VARK = {
+  110: (f, sb, { g, V, t }) => { delete f.buf.crit; if (sb) { f.dmg.aoe = 0; f.dmg.m *= 1.5; f.dmg.h += 2; f.heal = [0.4 * g, 0.1]; f.bcGain = 6; } else { f.heal = [0.3 * g, 0.06]; f.bcGain = 3; } }, // Kael de Noël : il distribue
+  111: (f, sb, { V }) => { f.dmg.aoe = 1; f.dmg.m *= 0.85; if (f.deb) { delete f.deb.atkd; f.deb.para = [V(0.4, 0.7), 2]; } if (sb) { delete f.buf.spark; f.buf.mit = [V(0.3, 0.5), f.buf.crit ? f.buf.crit[1] : 3]; } }, // Mira de Noël : le cadeau assomme tout le monde
+  112: (f, sb, { V, t }) => { delete f.buf.regen; delete f.buf.bcf; if (sb) { f.buf.atk = [V(0.4), t]; f.buf.crit = [V(0.2, 0.4), t]; } else { f.buf.mit = [V(0.2, 0.4), t]; f.bcGain = 3; } }, // Alesha de Noël : le chant qui galvanise
+  113: (f, sb, { V, t }) => { if (sb) { delete f.buf.bcf; f.bcGain = 5; } else { delete f.buf.regen; f.buf.def = [V(0.4), t]; } }, // Grelot de Noël : la bûche partagée
+  117: (f, sb, { V, t }) => { f.dmg.aoe = 1; delete f.buf.spark; f.deb = f.deb || {}; f.deb.atkd = [V(0.35, 0.6), 2]; if (sb) f.buf.atk = [V(0.5), t]; else f.bcGain = 2; } // Rhein pantin : les fils corrompent et affaiblissent
+};
 // BB et SBB évolutifs : puissance, nombre de coups, valeurs et durées montent avec les étoiles, et de nouveaux effets se débloquent
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI"];
 const BBUNL = {
@@ -118,6 +130,7 @@ function bbFx(d, s, sb) {
   }
   f.buf = f.buf || {};
   for (const [st, , fn] of BBUNL[d.role][sb ? "sbb" : "bb"]) if (s >= st) fn(f, t);
+  if (VARK[d.id]) VARK[d.id](f, sb, { g, V, t, s });
   if (!Object.keys(f.buf).length) delete f.buf;
   f.rank = s; f.txt = fxTxt(f, t); return f;
 }
