@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-11g", d: "11 décembre 2026", t: "Réglages du son", l: [
+    "Nouveau : deux curseurs de volume dans les réglages, un pour la musique et un pour les bruitages.",
+    "La fanfare de victoire se joue maintenant jusqu'au bout avant le retour de la musique des menus."] },
   { v: "2026-12-11f", d: "11 décembre 2026", t: "Le jeu a sa musique !", l: [
     "Premiers morceaux : « Rising Motif » pour les menus, « Base Camp Warmth » dans la Tanière, deux versions de « Blade of Dawn » en combat, deux versions de « Final Stand » contre les boss, et « The Sleigh's Bright Path » pour Noël.",
     "Les mondes ont désormais leur planète dans l'onglet Histoire, les donjons leur vignette, et Morn'zaar et les strates leurs décors en haute définition.",
@@ -303,7 +306,7 @@ function sfx(type) {
     const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.connect(g); g.connect(AC.destination);
     const P = { hit: ["square", 240, 90, 0.07, 0.05], spark: ["triangle", 900, 1500, 0.09, 0.07], bb: ["sawtooth", 160, 900, 0.45, 0.06], heal: ["sine", 520, 880, 0.3, 0.07], win: ["triangle", 520, 1040, 0.6, 0.08], tap: ["square", 600, 500, 0.04, 0.03], ko: ["sawtooth", 300, 60, 0.3, 0.05], sum: ["sine", 200, 1200, 0.9, 0.06] }[type] || ["sine", 400, 400, 0.05, 0.03];
     o.type = P[0]; o.frequency.setValueAtTime(P[1], t); o.frequency.exponentialRampToValueAtTime(P[2], t + P[3]);
-    g.gain.setValueAtTime(P[4], t); g.gain.exponentialRampToValueAtTime(0.0001, t + P[3]); o.start(t); o.stop(t + P[3] + 0.02);
+    g.gain.setValueAtTime(Math.max(0.0002, P[4] * volS()), t); g.gain.exponentialRampToValueAtTime(0.0001, t + P[3]); o.start(t); o.stop(t + P[3] + 0.02);
   } catch (e) {}
 }
 
@@ -546,6 +549,7 @@ VIEWS.plus = () => {
   <p style="margin:0 0 8px"><b class="f">Éléments.</b> Brasier › Sylve › Foudre › Marée › Brasier. Lucens et Umbrens se blessent mutuellement.</p>
   <p style="margin:0"><b class="f">Progression.</b> Les unités gagnent de l'XP en combat et en fusion. Au niveau max, fais-les évoluer avec des Éclats de leur élément (et des Larmes du Souffle pour 5★ et 6★). Pour passer en 5★ puis en 6★, il faut en plus un doublon du même héros (peu importe ses étoiles) : invoque et farme ! Les héros principaux et les natifs 3★ et plus montent jusqu'à 6★ ; les plus modestes plafonnent plus tôt (leur fiche l'indique).</p></div>
   <div class="sec">Réglages</div>
+  <div class="panel vol"><label><span>Musique</span><input type="range" id="vm" min="0" max="100" step="5" value="${S.vm ?? 70}"><b id="vmo">${S.vm ?? 70} %</b></label><label><span>Bruitages</span><input type="range" id="vs" min="0" max="100" step="5" value="${S.vs ?? 70}"><b id="vso">${S.vs ?? 70} %</b></label></div>
   <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
   <div id="plusbox" style="margin-top:12px"></div>
   <p class="rates" style="margin-top:16px">Univers, personnages et lore : Héritage du Dernier Soleil, par Alkatom. Sauvegarde locale dans ce navigateur. ${S.wins} victoires · ${S.pulls} invocations.</p>`;
@@ -674,6 +678,10 @@ function drawCover(x, im, W, H, t, ay = 0.6) { const s = Math.max(W / im.natural
 const ATKIMG = {}; for (const k in (window.ATKART || {})) { const im = new Image(); im.src = window.ATKART[k]; ATKIMG[k] = im; }
 let MUS = null, MUSK = "";
 let MUSPEND = "";
+// volumes réglables (0 à 100) : musique et bruitages
+const volM = () => 0.65 * (S.vm ?? 70) / 100, volS = () => 1.4 * (S.vs ?? 70) / 100;
+document.addEventListener("input", e => { const el = e.target; if (el.id !== "vm" && el.id !== "vs") return; S[el.id] = +el.value; const o = document.getElementById(el.id + "o"); if (o) o.textContent = el.value + " %"; if (el.id === "vm" && MUS) MUS.volume = volM(); });
+document.addEventListener("change", e => { const el = e.target; if (el.id === "vm" || el.id === "vs") { save(); if (el.id === "vs") sfx("tap"); } });
 function music(key) {
   const M = window.MUSIC || {}, bt = M.battle2 && Math.random() < 0.5 ? M.battle2 : M.battle, bs = M.boss2 && Math.random() < 0.5 ? M.boss2 : M.boss; // deux versions, tirées au hasard
   const src = (key === "boss" ? bs : M[key]) || (key === "battle" || key.startsWith("battle-") || key === "boss" ? bt : null);
@@ -683,7 +691,7 @@ function music(key) {
   if (S.mus && M.victory && MUSK === M.victory && MUS && !MUS.ended && !MUS.paused && !fight && key !== "victory") { MUSPEND = key; return; }
   MUSPEND = "";
   if (!S.mus || !src) { if (MUS) { MUS.pause(); MUSK = ""; } return; }
-  if (MUSK === src) return; MUSK = src; if (MUS) MUS.pause(); MUS = new Audio(src); MUS.loop = key !== "victory"; MUS.volume = 0.45; MUS.play().catch(() => {});
+  if (MUSK === src) return; MUSK = src; if (MUS) MUS.pause(); MUS = new Audio(src); MUS.loop = key !== "victory"; MUS.volume = volM(); MUS.play().catch(() => {});
   if (key === "victory") MUS.onended = () => { if (MUSK === M.victory) { MUSK = ""; music(MUSPEND || "menu"); } };
 }
 function sky(x, W, H, t, s) {

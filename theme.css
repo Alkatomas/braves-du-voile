@@ -186,3 +186,5 @@ input.txtin:focus{outline:none;border-color:var(--cyan)}
 .ugrid.stgrid .uc .lv{font:600 12px/1.15 "Chakra Petch",Barlow,sans-serif;white-space:normal;text-align:center;padding:2px 4px;letter-spacing:0;-webkit-font-smoothing:antialiased}
 ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-height:1.4}
 .world img.planet{width:54px;height:54px;object-fit:contain;flex:none;filter:drop-shadow(0 0 6px #ffffff22)}.world.lock img.planet{filter:grayscale(.8) brightness(.6)}
+.panel.vol label{display:flex;align-items:center;gap:10px;margin:6px 0}.panel.vol span{width:84px;font-weight:600}.panel.vol b{width:46px;text-align:right;font:400 13px "Share Tech Mono",monospace;color:var(--mute)}
+.panel.vol input[type=range]{flex:1;accent-color:var(--cyan);height:28px}
