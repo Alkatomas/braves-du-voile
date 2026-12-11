@@ -181,3 +181,4 @@ input.txtin:focus{outline:none;border-color:var(--cyan)}
 .pgrp{display:flex;align-items:center;gap:8px;margin:12px 2px 6px;padding-bottom:4px;border-bottom:1px solid var(--line);font:600 14px "Chakra Petch"}
 .pgrp .pdup{font:700 12px "Share Tech Mono",monospace;color:#071018;background:var(--cyan);padding:1px 6px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
 .pgrp .pst{margin-left:auto;font:400 11px "Share Tech Mono",monospace;color:var(--mute)}
+.ugrid.stgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.ugrid.stgrid .uc{width:calc((100% - 40px) / 6);min-width:72px;max-width:110px}
