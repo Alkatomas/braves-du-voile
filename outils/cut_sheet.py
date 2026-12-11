@@ -101,3 +101,4 @@ if out=="/home/claude/hds":
     if not any(isinstance(u,str) for u,_ in S["ids"]): hd_cut.hd_cut(src,lay,[(u,(st or 1)) for u,st in S["ids"]])
     exec(open("/home/claude/prompts/write_artjs.py").read())
     exec(open("/home/claude/prompts/write_eart.py").read())
+    import subprocess as _sp; _sp.run(["python3", "/home/claude/prompts/write_sdata.py"])

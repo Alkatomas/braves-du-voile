@@ -21,7 +21,7 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
   { v: "2026-12-11f", d: "11 décembre 2026", t: "Le jeu a sa musique !", l: [
-    "Premiers morceaux : « Rising Motif » pour les menus, « Base Camp Warmth » dans la Tanière, et deux versions de « Blade of Dawn » en combat, tirées au hasard.",
+    "Premiers morceaux : « Rising Motif » pour les menus, « Base Camp Warmth » dans la Tanière, deux versions de « Blade of Dawn » en combat, deux versions de « Final Stand » contre les boss, et « The Sleigh's Bright Path » pour Noël.",
     "Les mondes ont désormais leur planète dans l'onglet Histoire, les donjons leur vignette, et Morn'zaar et les strates leurs décors en haute définition.",
     "Le Caillou 6★ a enfin les deux yeux devant sa galaxie.",
     "Pas de son ? Vérifie Réglages → Musique."] },
@@ -251,6 +251,8 @@ const SPR = {}, URLS = {};
 // sprites par étape de lignée : { id: { étoiles: fichier } } — la plus haute étape <= étoiles s'applique
 const ART = { 3: { 3: "sprites/elya-3.png", 4: "sprites/elya-4.png", 5: "sprites/elya-5.png", 6: "sprites/elya-6.png" }, 2: { 3: "sprites/mira-ap.png", 4: "sprites/mira-lt.png", 5: "sprites/mira.png", 6: "sprites/mira-fl.png" }, 1: { 1: "sprites/kael-1.png", 2: "sprites/kael-3.png", 3: "sprites/kael-2.png", 4: "sprites/kael-4.png", 5: "sprites/kael-5.png", 6: "sprites/kael-6.png" }, 8: { 2: "sprites/vekar-2.png", 3: "sprites/vekar-3.png", 4: "sprites/vekar-4.png", 5: "sprites/vekar-5.png", 6: "sprites/vekar-6.png" }, 12: { 2: "sprites/tariq-2.png", 3: "sprites/tariq-3.png", 4: "sprites/tariq-4.png", 5: "sprites/tariq-5.png", 6: "sprites/tariq-6.png" }, 14: { 2: "sprites/alesha-2.png", 3: "sprites/alesha-3.png", 4: "sprites/alesha-4.png", 5: "sprites/alesha-5.png", 6: "sprites/alesha-6.png" } }, ARTIMG = {};
 Object.entries(window.ARTX || {}).forEach(([k, v]) => { if (k !== "E") ART[k] = Object.assign(ART[k] || {}, v); });
+// sprites des héros regroupés dans sdata*.js (limite de fichiers de l'artefact) : on remplace les chemins par les images intégrées
+{ const SD = window.SDATA || {}; for (const id in ART) if (id !== "E") for (const k in ART[id]) if (SD[ART[id][k]]) ART[id][k] = SD[ART[id][k]]; }
 for (const id in ART) if (id !== "E") for (const k in ART[id]) { const im = new Image(); im.src = ART[id][k]; ARTIMG[ART[id][k]] = im; }
 const EART = (window.ARTX || {}).E || {}, EVAR = (window.ARTX || {}).EV || {}; const ED = window.EDATA || {}; for (const n in EART) { const im = new Image(); im.src = ED[EART[n]] || EART[n]; ARTIMG[EART[n]] = im; } for (const n in EVAR) for (const p of EVAR[n]) { const im = new Image(); im.src = ED[p] || p; ARTIMG[p] = im; }
 // boss recrutables : uniquement par chance en battant leur boss (jamais par invocation)
@@ -672,9 +674,9 @@ function drawCover(x, im, W, H, t, ay = 0.6) { const s = Math.max(W / im.natural
 const ATKIMG = {}; for (const k in (window.ATKART || {})) { const im = new Image(); im.src = window.ATKART[k]; ATKIMG[k] = im; }
 let MUS = null, MUSK = "";
 function music(key) {
-  const M = window.MUSIC || {}, bt = M.battle2 && Math.random() < 0.5 ? M.battle2 : M.battle; // deux versions de la musique de combat, tirées au hasard
-  const src = M[key] || (key === "battle" || key.startsWith("battle-") || key === "boss" ? bt : null);
-  if ((key === "battle" || key.startsWith("battle-") || key === "boss") && (MUSK === M.battle || MUSK === M.battle2) && S.mus) return; // on ne coupe pas le combat en cours
+  const M = window.MUSIC || {}, bt = M.battle2 && Math.random() < 0.5 ? M.battle2 : M.battle, bs = M.boss2 && Math.random() < 0.5 ? M.boss2 : M.boss; // deux versions, tirées au hasard
+  const src = (key === "boss" ? bs : M[key]) || (key === "battle" || key.startsWith("battle-") || key === "boss" ? bt : null);
+  if ((key === "battle" || key.startsWith("battle-")) && (MUSK === M.battle || MUSK === M.battle2) && S.mus) return; if (key === "boss" && (MUSK === M.boss || MUSK === M.boss2) && S.mus) return; // on ne coupe pas le combat en cours
   if (!S.mus || !src) { if (MUS) { MUS.pause(); MUSK = ""; } return; }
   if (MUSK === src) return; MUSK = src; if (MUS) MUS.pause(); MUS = new Audio(src); MUS.loop = key !== "victory"; MUS.volume = 0.45; MUS.play().catch(() => {});
 }
@@ -1493,7 +1495,7 @@ var breachShow;
     function reveal() {
       phase = 1; ov.classList.add("rv"); rev.hidden = false;
       const name = uname(top.u), stars = Array.from({ length: top.u.s }, (_, i) => `<i style="animation-delay:${0.35 + i * 0.18}s">★</i>`).join("");
-      rev.innerHTML = `<div class="bx-card r${top.u.s}" style="--rc:${c1}"><div class="bx-art"><img class="${src.includes("sprites/") ? "pix" : ""}" src="${src}" alt=""></div>
+      rev.innerHTML = `<div class="bx-card r${top.u.s}" style="--rc:${c1}"><div class="bx-art"><img class="${src.includes("sprites/") || src.startsWith("data:") ? "pix" : ""}" src="${src}" alt=""></div>
         <div class="bx-meta"><div class="bx-st">${stars}</div><h2>${esc(name)}</h2><p>${EL[d.el].n} · ${(SPECIES[d.sp] && SPECIES[d.sp].n) || ""}</p>${top.isNew ? '<span class="bx-new">NOUVEAU DOSSIER</span>' : '<span class="bx-dup">Doublon : +1 éveil</span>'}</div></div>
         ${list.length > 1 ? `<p class="bx-more">+ ${list.length - 1} autres signaux captés</p>` : ""}<p class="bx-tap">Touche pour continuer</p>`;
       try { sfx("sum"); } catch (e) {}
