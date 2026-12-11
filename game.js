@@ -18,6 +18,27 @@ const RAID_N = { 1: "Destructeur ranimé par le Râle", 2: "Destructeur, phase 2
 // paliers : [dégâts, gemmes, zel] — récompense unique
 const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 5, 30000], [500e3, 6, 50000], [800e3, 8, 80000], [1.2e6, 10, 120000], [2e6, 12, 150000], [3e6, 12, 150000], [5e6, 15, 200000], [8e6, 18, 250000], [12e6, 20, 300000], [20e6, 25, 400000]];
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
+// ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
+const PATCH = [
+  { v: "2026-12-11c", d: "11 décembre 2026", t: "Nouveaux héros, mondes agrandis et boss", l: [
+    "Six nouveaux héros : Brune, Vaer'Khan, Orvel, Écrou, et pour Noël Boulon et Frimas. Darel et Père Néon gagnent leurs formes supérieures.",
+    "Les mondes s'agrandissent : 6, 8 puis 10 zones selon la difficulté. Ta progression est conservée.",
+    "La dernière zone de chaque monde est un vrai combat de boss, en un seul round, contre un monstre bien plus costaud.",
+    "Zulech, Sorn, Vekar et Xethir ne s'invoquent plus : bats leur boss pour qu'ils rejoignent la Meute (garanti au bout de 20 victoires). Ceux qui les ont déjà les gardent.",
+    "Rééquilibrage : ennemis plus solides en milieu et fin de campagne, montée de niveau plus lente.",
+    "Raid : cinq nouveaux paliers, jusqu'à 20 millions de dégâts.",
+    "Onglet Unités : nouveau tri « Personnage » pour repérer doublons et lignées.",
+    "Corrections : sprites plus nets en combat (fin du « tearing »), amis affichés à leur vrai rang, fenêtres centrées sur grand écran.",
+    "Veyne remplace Vekar parmi les héros de départ."] },
+  { v: "2026-12-11a", d: "11 décembre 2026", t: "Le raid", l: [
+    "Nouveau raid : le Destructeur ranimé par le Râle. Il ne meurt jamais, frappe de plus en plus fort : fais un maximum de dégâts.",
+    "Classement des Braves (top 5) et paliers de récompenses."] }
+];
+function patchSheet(all) {
+  const seen = S.pv, list = all ? PATCH : PATCH.slice(0, Math.max(1, PATCH.findIndex(p => p.v === seen) < 0 ? 1 : PATCH.findIndex(p => p.v === seen)));
+  modal(`<h2 class="f">Quoi de neuf ?</h2>${list.map(p => `<div class="sec">${esc(p.d)} · ${esc(p.t)}</div><ul class="patch">${p.l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}<div class="btns"><button class="gold" data-a="close">Au combat !</button></div>`);
+  S.pv = PATCH[0].v; save();
+}
 const SCRIPTED = new Set(["morn", "strates", "fyrath"]);
 const BZ = W => W.zones.length - 1;
 const zLv = (W, zi) => { const i = WORLDS.indexOf(W), nx = WORLDS[i + 1] ? WORLDS[i + 1].lv : W.lv + 14, span = Math.max(3, nx - W.lv - 1); return W.lv + Math.round(zi * span / Math.max(1, BZ(W))); };
@@ -500,7 +521,7 @@ VIEWS.plus = () => {
   <p style="margin:0 0 8px"><b class="f">Éléments.</b> Brasier › Sylve › Foudre › Marée › Brasier. Lucens et Umbrens se blessent mutuellement.</p>
   <p style="margin:0"><b class="f">Progression.</b> Les unités gagnent de l'XP en combat et en fusion. Au niveau max, fais-les évoluer avec des Éclats de leur élément (et des Larmes du Souffle pour 5★ et 6★). Pour passer en 5★ puis en 6★, il faut en plus un doublon du même héros (peu importe ses étoiles) : invoque et farme ! Les héros principaux et les natifs 3★ et plus montent jusqu'à 6★ ; les plus modestes plafonnent plus tôt (leur fiche l'indique).</p></div>
   <div class="sec">Réglages</div>
-  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
+  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
   <div id="plusbox" style="margin-top:12px"></div>
   <p class="rates" style="margin-top:16px">Univers, personnages et lore : Héritage du Dernier Soleil, par Alkatom. Sauvegarde locale dans ce navigateur. ${S.wins} victoires · ${S.pulls} invocations.</p>`;
 };
@@ -1224,6 +1245,7 @@ const ACT = {
   world: id => go("zones", id),
   raidgo: () => { if (!raidS().nm) return raidNameSheet(true); friendSheet("dj-raid", 0); },
   raidnm: () => raidNameSheet(false),
+  patch: () => patchSheet(true),
   rnmok: x => { const v = (($("#rnm") || {}).value || "").replace(/\s+/g, " ").trim().slice(0, 16); if (!v) return toast("Choisis un nom"); raidS().nm = v; save(); closeModal(); if (raidS().best) raidPush(); if (x === "1") friendSheet("dj-raid", 0); else go("raid"); },
   zone: x => { const [w, z] = x.split("|"); if (!S.squad.length) return toast("Ton équipe est vide !"); friendSheet(w, +z); },
   fpick: x => { const [w, z, i] = x.split("|"); const f = +i >= 0 ? friendSheet.list[+i] : null; LAST_FRIEND = f; closeModal(); startBattle(w, +z, f); },
@@ -1261,7 +1283,7 @@ const ACT = {
   resetGo: () => { S = fresh(); save(); go("monde"); starterSheet(); },
   starter: id => starterPick(+id), starterBack: starterSheet,
   starterOk: id => {
-    id = +id; S = fresh(); S.started = true; S.gems = 25; S.day = today();
+    id = +id; S = fresh(); S.started = true; S.pv = PATCH[0].v; S.gems = 25; S.day = today();
     const lead = addUnit(id, Math.max(4, DEF[id].r)); const others = [id === 1 ? 91 : 1, 82, 80, 100].map(i => addUnit(i)); addUnit(81); addUnit("m1"); addUnit("m1");
     S.squad = [lead.u].concat(others.map(u => u.u)); S.mats[DEF[id].el] = 2; save(); closeModal(); go("monde");
     toast("Ton équipe est prête. Direction Morn'zaar !");
@@ -1280,6 +1302,8 @@ $("#bquit").addEventListener("click", () => { if (!B || B.phase === "done") retu
 load();
 S.maxs = S.maxs || {}; S.units.forEach(u => { if (!DEF[u.id].fodder) reach(u.id, u.s); });
 // migration : les mondes passent de 4 à 6, 8 ou 10 zones. Un monde déjà fini reste fini.
+// notes de mise à jour : affichées une fois après chaque mise à jour (pas pour un tout nouveau joueur)
+if (S.started && S.pv !== PATCH[0].v) setTimeout(() => { if ($("#modal").hidden) patchSheet(false); else S.pv = PATCH[0].v; }, 900);
 if (!S.zv) { WORLDS.forEach(w => { if (S.clr[w.id + 3] && w.zones.length > 4) for (let i = 0; i < w.zones.length; i++) S.clr[w.id + i] = S.clr[w.id + i] || 1; }); S.zv = 2; save(); }
 if (S.started && S.day !== today()) { S.day = today(); S.gems += 10; S.zel += 10000; save(); setTimeout(() => toast("Cadeau du jour : +10 gemmes et 10 000 zels"), 600); }
 go("monde");
