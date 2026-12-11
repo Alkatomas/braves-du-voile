@@ -20,6 +20,8 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-11h", d: "11 décembre 2026", t: "Morn'zaar a sa musique", l: [
+    "« Neon Rain Showdown » accompagne désormais les combats de Morn'zaar, des strates et du secteur 82 (deux versions, tirées au hasard)."] },
   { v: "2026-12-11g", d: "11 décembre 2026", t: "Réglages du son", l: [
     "Nouveau : deux curseurs de volume dans les réglages, un pour la musique et un pour les bruitages.",
     "La fanfare de victoire se joue maintenant jusqu'au bout avant le retour de la musique des menus."] },
@@ -684,8 +686,11 @@ document.addEventListener("input", e => { const el = e.target; if (el.id !== "vm
 document.addEventListener("change", e => { const el = e.target; if (el.id === "vm" || el.id === "vs") { save(); if (el.id === "vs") sfx("tap"); } });
 function music(key) {
   const M = window.MUSIC || {}, bt = M.battle2 && Math.random() < 0.5 ? M.battle2 : M.battle, bs = M.boss2 && Math.random() < 0.5 ? M.boss2 : M.boss; // deux versions, tirées au hasard
-  const src = (key === "boss" ? bs : M[key]) || (key === "battle" || key.startsWith("battle-") || key === "boss" ? bt : null);
-  if ((key === "battle" || key.startsWith("battle-")) && (MUSK === M.battle || MUSK === M.battle2) && S.mus) return; if (key === "boss" && (MUSK === M.boss || MUSK === M.boss2) && S.mus) return; // on ne coupe pas le combat en cours
+  const MALIAS = { "battle-strates": "battle-morn", "battle-s82": "battle-morn", "battle-coeur": "battle-irkan", "boss-coeur": "boss" }; // mondes qui partagent une musique
+  const pick = k => M[k + "2"] && Math.random() < 0.5 ? M[k + "2"] : M[k], wk = M[key] ? key : MALIAS[key] && M[MALIAS[key]] ? MALIAS[key] : key;
+  const src = (key === "boss" ? bs : pick(wk)) || (key === "battle" || key.startsWith("battle-") || key === "boss" ? bt : null);
+  const isB = key === "battle" || key.startsWith("battle-"), same = M[wk] ? [M[wk], M[wk + "2"]] : [M.battle, M.battle2];
+  if (S.mus && MUSK && ((isB && same.includes(MUSK)) || (key === "boss" && (MUSK === M.boss || MUSK === M.boss2)))) return; // on ne coupe pas le combat en cours
   // la fanfare de victoire va jusqu'au bout : la musique des menus attend sa fin (un nouveau combat, lui, la coupe)
   const fight = key === "battle" || key.startsWith("battle-") || key === "boss" || key === "noel" || key === "defeat";
   if (S.mus && M.victory && MUSK === M.victory && MUS && !MUS.ended && !MUS.paused && !fight && key !== "victory") { MUSPEND = key; return; }
