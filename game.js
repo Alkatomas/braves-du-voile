@@ -24,7 +24,8 @@ const PATCH = [
     "« Glacial Bell Loop » accompagne désormais les combats sur la planète gelée de Vydos.",
     "« The Sacred Stand » résonne dans les cloîtres d'Eralith.",
     "Sur Fyrath, « Magma Front » gronde en deux versions, tirées au hasard.",
-    "La station d'Aurora se défend sur « Orbal's Defense »."] },
+    "La station d'Aurora se défend sur « Orbal's Defense ».",
+    "Au-delà du Voile, « Cosmic Ostinato » accompagne la route vers le trône de Xethir."] },
   { v: "2026-12-11i", d: "11 décembre 2026", t: "Vekar et Xethir ont leur thème", l: [
     "Vekar, le Monstre chantant, mène désormais la danse sur « The Boss's Waltz ».",
     "Face à Xethir, deux thèmes peuvent retentir : « The Final Ostinato », épique, ou « The Final Omen », plus sombre."] },
