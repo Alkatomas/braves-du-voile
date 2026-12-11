@@ -392,7 +392,7 @@ const VIEWS = {};
 VIEWS.monde = () => {
   const wl = WORLDS.map((w, i) => {
     const done = w.zones.filter((_, z) => S.clr[w.id + z]).length, lock = i > 0 && !S.clr[WORLDS[i - 1].id + BZ(WORLDS[i - 1])] && !S.clr[w.id + 0];
-    return `<button class="world ${lock ? "lock" : ""}" data-a="${lock ? "locked" : "world"}" data-x="${w.id}"><span class="ball" style="background:radial-gradient(circle at 35% 35%,${w.sky[1]},${w.sky[0]})"></span><span class="grow"><h3>${esc(w.n)}</h3><small>${esc(w.sub)} · niv. ${w.lv}+</small></span><span class="prog">${lock ? "Verrouillé" : done + "/" + w.zones.length}</span></button>`;
+    return `<button class="world ${lock ? "lock" : ""}" data-a="${lock ? "locked" : "world"}" data-x="${w.id}">${(window.PLANET || {})[w.id] ? `<img class="planet" src="${PLANET[w.id]}" alt="">` : `<span class="ball" style="background:radial-gradient(circle at 35% 35%,${w.sky[1]},${w.sky[0]})"></span>`}<span class="grow"><h3>${esc(w.n)}</h3><small>${esc(w.sub)} · niv. ${w.lv}+</small></span><span class="prog">${lock ? "Verrouillé" : done + "/" + w.zones.length}</span></button>`;
   }).join("");
   $("#view").innerHTML = `<div class="hero"><canvas id="heroc"></canvas><div class="t"><h1>Braves du Voile</h1><p>Héritage du Dernier Soleil · ${cdxSeen()}/${CDX().length} héros rencontrés</p></div></div>
   <div class="soon"><b>Scènes d'histoire</b><span>Prochainement</span><p>Des dialogues entre les personnages avant et après chaque boss, tirés des tomes, façon Tales of Berseria.</p></div>
