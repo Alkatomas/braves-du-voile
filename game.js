@@ -1189,7 +1189,7 @@ function friends() {
 function friendSheet(wid, zi) {
   const fs = friends(); friendSheet.list = fs;
   modal(`<h2 class="f">Choisis un ami</h2><p style="color:var(--mute);margin:6px 0 10px">Son unité combat à tes côtés et sa compétence de Chef s'ajoute à la tienne. +25 points de Lien.</p>
-  ${fs.map((f, i) => { const d = DEF[f.id]; return `<button class="zone" data-a="fpick" data-x="${wid}|${zi}|${i}" style="text-align:left"><span class="row"><img class="pix" src="${unitURL(f.id)}" width="44" alt=""><span><b class="f">${esc(f.who)}</b><br><small style="font:400 13px Barlow">${esc((d.forms && d.forms[f.s]) || d.n)} · ${f.s}★ · niv. ${f.lvl}<br>${esc(lsOf(d, f.s).txt)}</small></span></span></button>`; }).join("")}
+  ${fs.map((f, i) => { const d = DEF[f.id]; return `<button class="zone" data-a="fpick" data-x="${wid}|${zi}|${i}" style="text-align:left"><span class="row"><img class="pix" src="${unitURL(f.id, f.s)}" width="44" alt=""><span><b class="f">${esc(f.who)}</b><br><small style="font:400 13px Barlow">${esc((d.forms && d.forms[f.s]) || d.n)} · ${f.s}★ · niv. ${f.lvl}<br>${esc(lsOf(d, f.s).txt)}</small></span></span></button>`; }).join("")}
   <div class="btns"><button class="ghost" data-a="fpick" data-x="${wid}|${zi}|-1">Sans ami</button><button class="ghost" data-a="close">Annuler</button></div>`);
 }
 
@@ -1197,7 +1197,7 @@ function friendSheet(wid, zi) {
 const STARTERS = [1, 5, 13, 7, 2, 28];
 function starterSheet() {
   modal(`<h2 class="f" style="color:var(--gold)">Bienvenue, Chef</h2><p>Le Souffle est blessé, le Voile se déchire, et quelqu'un doit rassembler une équipe. Choisis le héros qui t'accompagnera dès le départ :</p>
-  <div class="ugrid stgrid">${STARTERS.map(id => { const d = DEF[id]; return `<div class="uc r4" data-a="starter" data-x="${id}">${chip(d.el)}<img class="pix" src="${unitURL(id)}" alt=""><span class="lv">${esc(((d.forms && d.forms[d.r]) || d.n).split(",")[0])}</span></div>`; }).join("")}</div>
+  <div class="ugrid stgrid">${STARTERS.map(id => { const d = DEF[id]; return `<div class="uc r4" data-a="starter" data-x="${id}">${chip(d.el)}<img class="pix" src="${unitURL(id, Math.max(4, d.r))}" alt=""><span class="lv">${esc(((d.forms && d.forms[Math.max(4, d.r)]) || d.n).split(",")[0])}</span></div>`; }).join("")}</div>
   <p style="color:var(--mute);font-size:13px">Les gamins de la Meute (et un caillou) se joignent à toi. Tu reçois aussi 25 gemmes pour tes premières invocations.</p>`);
 }
 function starterPick(id) {
