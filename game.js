@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-11i", d: "11 décembre 2026", t: "Vekar et Xethir ont leur thème", l: [
+    "Vekar, le Monstre chantant, mène désormais la danse sur « The Boss's Waltz ».",
+    "Face à Xethir, deux thèmes peuvent retentir : « The Final Ostinato », épique, ou « The Final Omen », plus sombre."] },
   { v: "2026-12-11h", d: "11 décembre 2026", t: "Morn'zaar a sa musique", l: [
     "« Neon Rain Showdown » accompagne désormais les combats de Morn'zaar, des strates et du secteur 82 (deux versions, tirées au hasard)."] },
   { v: "2026-12-11g", d: "11 décembre 2026", t: "Réglages du son", l: [
