@@ -20,6 +20,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-12a", d: "12 décembre 2026", t: "Vanika, la banque honnête", l: [
+    "Nouveau héros de bêta-testeur : Vanika (Lumière, 3★ à 6★, défenseur).",
+    "Dans une autre réalité, Zulech n'a jamais pris son fauteuil : petit, debout et honnête, il prête, protège et tient parole.",
+    "Son histoire est à lire dans le Codex."
+  ] },
   { v: "2026-12-11k", d: "11 décembre 2026", t: "Les mondes ont leur musique", l: [
     "« Glacial Bell Loop » accompagne désormais les combats sur la planète gelée de Vydos.",
     "« The Sacred Stand » résonne dans les cloîtres d'Eralith.",
