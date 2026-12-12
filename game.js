@@ -24,7 +24,8 @@ const PATCH = [
     "Nouveau héros de bêta-testeur : Vanika (Lumière, 3★ à 6★, défenseur).",
     "Dans une autre réalité, Zulech n'a jamais pris son fauteuil : petit, debout et honnête, il prête, protège et tient parole.",
     "Son histoire est à lire dans le Codex.",
-    "Veyne, héroïne de départ, a enfin ses formes évoluées : lame du désordre (4★), la Régicide (5★) et le Chaos souriant (6★)."
+    "Veyne, héroïne de départ, a enfin ses formes évoluées : lame du désordre (4★), la Régicide (5★) et le Chaos souriant (6★).",
+    "Version GitHub : ajout d'un compteur de visites anonyme (GoatCounter), sans cookie ni donnée personnelle."
   ] },
   { v: "2026-12-11k", d: "11 décembre 2026", t: "Les mondes ont leur musique", l: [
     "« Glacial Bell Loop » accompagne désormais les combats sur la planète gelée de Vydos.",
