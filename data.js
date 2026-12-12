@@ -62,7 +62,7 @@ const RAW = [
   [25, "Thessa", "E", 3, "vashari", "ATK", "Coup de contrebande", "Cargaison perdue", "Contrebandière de Morn'zaar. Ne perd jamais une cargaison… sauf celle-là, mais elle n'en parle pas.", {}],
   [26, "Brann le Fondeur", "F", 3, "brasiard", "DEF", "Enclume", "Coulée de lave", "Forgeron brasiard. Ses armures tiennent mieux que les promesses des Lucens.", {}],
   [27, "Ysolde", "L", 3, "humain", "ATK", "Lame de l'Ordre", "Jugement", "Chevalière Lucens. Elle suit la loi, même quand la loi a tort. Surtout quand elle a tort.", {}],
-  [28, "Veyne", "O", 3, "humain", "ATK", "Lame de chaos", "Coup d'État", "Lame Umbrens. Elle a renversé un dictateur pour le plaisir du désordre. Le bien, c'était un effet secondaire.", {}],
+  [28, "Veyne", "O", 3, "humain", "ATK", "Lame de chaos", "Coup d'État", "Lame Umbrens. Elle a renversé un dictateur pour le plaisir du désordre. Le bien, c'était un effet secondaire.", { 3: "Veyne", 4: "Veyne, lame du désordre", 5: "Veyne, la Régicide", 6: "Veyne, le Chaos souriant" }],
   [29, "Docteure Orsa", "E", 3, "humain", "SOIN", "Points de suture", "Garde de nuit", "Médecin d'Orsalis. Elle soigne d'abord, pose des questions ensuite, et ne facture jamais.", {}],
   [30, "Fen'Rath", "E", 3, "cyralis", "BRK", "Piège de givre", "Traque blanche", "Chasseur des plaines gelées de Vydos. Il sait que le rien peut cacher beaucoup de choses.", {}],
   [31, "Calyx", "L", 3, "humain", "EQU", "Surcharge de la Toile", "Midi double", "Ingénieure de la Toile de Nyssara. Elle parle aux panneaux comme à des enfants.", {}],
