@@ -20,6 +20,13 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zr", d: "15 décembre 2026", t: "Qui tire les fils ?", l: [
+    "Le boss du Secteur 82 s'appelle désormais le Pantin désarticulé. En combat, il apparaît sous sa forme 3★ : tête basse, suspendu à ses fils violets.",
+    "Le héros garde le même nom, et son visage se révèle en évoluant : à 5★, on comprend enfin qui il est. On recolle les morceaux de l'histoire en faisant évoluer ses héros.",
+    "Si tu l'as déjà, rien ne change pour lui, sauf son nom et sa description.",
+    "Le Traître du conseil (Orya divisée) a sa propre deuxième phase : il arrache son masque de conseiller, frappe plus fort (+30 %) mais se protège moins, et lance une attaque de zone tous les 3 tours. Son nouveau sprite brutal arrive bientôt (en attendant, il s'assombrit).",
+    "Pareil pour le Héraut du Dominion (Dernier Soleil) : marteau et armure à terre, piques violettes dans le dos. Il frappe beaucoup plus fort (+35 %) mais encaisse mal, avec une attaque de zone tous les 2 tours. Sprite en préparation lui aussi."
+  ] },
   { v: "2026-12-15zq", d: "15 décembre 2026", t: "Les boss font face", l: [
     "Le Colosse de la ruelle, le Gardien du vide et le Protocole du Seuil (ses deux phases) regardent enfin les héros (ils fixaient le mur)."
   ] },
@@ -404,7 +411,7 @@ const VARK = {
   124: (f, sb, { V, t }) => { f.buf.mit = [V(sb ? 0.25 : 0.2, sb ? 0.4 : 0.3), t]; if (sb) { f.buf.regen = [0.05, t]; f.bcGain = 3; f.jack = 2; } }, // Vanika : le coffre-bouclier
   125: (f, sb) => { if (sb) f.encore = 6; else f.steal = 1; }, // Pomme : le chapardage, puis « encore une partie »
   126: (f) => { f.oups = 0.15; }, // Azylyss : la maladresse qui soigne
-  117: (f, sb, { V, t }) => { if (sb) f.buf.atk = [V(0.5), t]; else f.bcGain = 2; }, // Rhein pantin : les fils corrompent et affaiblissent
+  117: (f, sb, { V, t }) => { if (sb) f.buf.atk = [V(0.5), t]; else f.bcGain = 2; }, // le Pantin désarticulé (Rhein) : les fils corrompent et affaiblissent
   10: (f, sb, { g, hb }) => { f.dmg = { aoe: 1, m: (sb ? 2.6 : 1.4) * g, h: 3 + hb }; } // Rhein : l'ordre de bataille frappe aussi
 };
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI"];
@@ -588,9 +595,10 @@ const EART = (window.ARTX || {}).E || {}, EVAR = (window.ARTX || {}).EV || {}; c
 // boss recrutables : uniquement par chance en battant leur boss (jamais par invocation)
 const BOSS_REC = { strates: [[11, 0.06], [114, 0.06]], fyrath: [[8, 0.05]], s82: [[3, 0.05], [117, 0.05]], voile: [[9, 0.04]] }, BOSS_PITY = 20;
 const BOSSU = new Set([116, ...Object.values(BOSS_REC).flat().map(x => x[0])]);
-const BOSS_UNIT = { "Rhein, pantin": 117, "Xethir": 9, "Zulech": 11, "Rhein Solarn": 10, "Korrag": 20 };
+const BOSS_US = { "Pantin désarticulé": 3 }; // forme montrée en combat (le pantin, tête basse : on ne doit pas reconnaître Rhein)
+const BOSS_UNIT = { "Pantin désarticulé": 117, "Xethir": 9, "Zulech": 11, "Rhein Solarn": 10, "Korrag": 20 };
 const EALIAS = { "Homme de main de l'Éclipse": "Homme de main Bragan", "Garde de l'Éclipse": "Garde du cartel" };
-const enemyArt = name => { name = EALIAS[name] || name; if (!EART[name]) for (const k in BOSS_UNIT) if (name.startsWith(k)) return artSpr(BOSS_UNIT[k], 6); /* un boss HD dédié passe avant le sprite du héros */ let p = EART[name], key = name; if (!p) for (const k in EART) if (name.startsWith(k)) { p = EART[k]; key = k; break; } const ok = q => { const i = q && ARTIMG[q]; return i && i.complete && i.naturalWidth ? i : null; }; const vs = [p, ...(EVAR[key] || [])].map(ok).filter(Boolean); return vs.length ? vs[Math.floor(Math.random() * vs.length)] : null; };
+const enemyArt = name => { name = EALIAS[name] || name; if (!EART[name]) for (const k in BOSS_UNIT) if (name.startsWith(k)) return artSpr(BOSS_UNIT[k], BOSS_US[k] || 6); /* un boss HD dédié passe avant le sprite du héros */ let p = EART[name], key = name; if (!p) for (const k in EART) if (name.startsWith(k)) { p = EART[k]; key = k; break; } const ok = q => { const i = q && ARTIMG[q]; return i && i.complete && i.naturalWidth ? i : null; }; const vs = [p, ...(EVAR[key] || [])].map(ok).filter(Boolean); return vs.length ? vs[Math.floor(Math.random() * vs.length)] : null; };
 function artPath(id, s) { const a = ART[id]; if (!a) return null; s = s || DEF[id].r; let best = null, bk = 0; for (const k in a) { if (+k <= s && +k > bk) { bk = +k; best = a[k]; } } if (!best) { let lo = 99; for (const k in a) if (+k < lo) { lo = +k; best = a[k]; } } return best; }
 const artSpr = (id, s) => { const p = artPath(id, s), im = p && ARTIMG[p]; return im && im.complete && im.naturalWidth ? im : null; };
 const chKey = (id, s) => window.CHIBI && typeof id === "number" ? CHIBI.keyFor(id, s || DEF[id].r) : null;
@@ -1407,6 +1415,8 @@ function flee(e) {
 // et le boss est intouchable jusqu'à la fin du tour où il change de phase (pas de boss rasé en un tour).
 // art : sprite de la phase (sinon filt, une teinte en attendant l'image), atk/def : multiplicateurs, aoe : attaque de zone tous les N tours.
 const BOSS_PH = {
+  "Le Héraut du Dominion": [{ art: "Le Héraut du Dominion, phase 2", filt: "saturate(1.3) brightness(0.75) hue-rotate(-40deg)", atk: 1.35, def: 0.75, aoe: 2, t: "Le Héraut : la bête dessous", s: "Il jette son marteau et son armure. Des piques violettes lui percent le dos : le Dominion ne lui a rien laissé d'humain.", c: "#b14dff" }],
+  "Le Traître du conseil": [{ art: "Le Traître du conseil, phase 2", filt: "saturate(1.5) brightness(0.8) contrast(1.2)", atk: 1.3, def: 0.85, aoe: 3, t: "Le Traître : sans masque", s: "Il arrache sa robe de conseiller. Fini les sourires : il ne reste que la brute du Dominion.", c: "#c77dff" }],
   "Protocole du Seuil": [{ art: "Protocole du Seuil, phase 2", atk: 1.25, def: 0.85, t: "Protocole du Seuil : phase 2", s: "Les sceaux tombent. Ses lames s'allument, il frappe plus fort mais sa coque se fend.", c: "#ffcf5a" }],
   "Xethir, dans le corps de Rhein": [
     { art: "Xethir, phase 2", filt: "saturate(1.4) brightness(0.8) hue-rotate(-15deg)", atk: 1.2, def: 1.1, t: "Xethir : deuxième phase", s: "Le corps de Rhein se fissure. Le Souffle noir déborde de chaque plaie.", c: "#b77cff" },
