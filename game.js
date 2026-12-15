@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zl", d: "15 décembre 2026", t: "Le Secteur 82 en HD", l: [
+    "Nouveaux décors HD du Secteur 82 : les toits industriels sous le ciel en feu, et la cachette de Sam pour les zones finales."
+  ] },
   { v: "2026-12-15zk", d: "15 décembre 2026", t: "Nouvel espace Unités", l: [
     "L'onglet Unités a deux espaces : Équipes et Collection.",
     "Équipes : 4 équipes à composer, et « Combattre avec cette équipe » choisit celle qui part au combat (★).",
