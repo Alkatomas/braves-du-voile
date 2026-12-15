@@ -24,7 +24,11 @@ const PATCH = [
     "Nyssara passe avant Fyrath : l'acte I se termine avec Vekar. L'acte II se termine avec la mort d'Elya.",
     "L'acte III se termine avec la chute de Xethir… et l'arrivée du Rhein totalitaire. C'est la Meute qui accompagne Kael pendant cet acte.",
     "Nouvelles images HD pour le Colosse de la ruelle et le Gardien du vide.",
-    "En combat, reste appuyé sur un héros ou un ennemi pour voir ses statistiques, ses bonus et ses altérations."
+    "En combat, reste appuyé sur un héros ou un ennemi pour voir ses statistiques, ses bonus et ses altérations.",
+    "Équilibrage : comme les zones ont plus de vagues, les crédits, éclats, héros et mékhans laissés par chaque ennemi sont réduits d'autant. Un combat rapporte autant qu'avant, pas plus.",
+    "Vanika a enfin son propre kit : son BB pose un coffre-bouclier (dégâts reçus réduits, DEF en hausse), son SBB y ajoute une régénération. Et c'est le seul héros qui augmente les chances de butin : ×1,3, puis ×1,4 à 5★ et ×1,5 à 6★ (un boss à 4 % passe à 6 %).",
+    "Nouveaux sprites pour les ennemis de la bataille du Dernier Soleil : Pilote du Dominion, Drone d'abordage et Tourelle d'abordage.",
+    "Nouveaux sprites pour les ennemis d'Orya divisée : Aurens dissident, Agent du Dominion, Drone de quarantaine et Sentinelle Auralis."
   ] },
   { v: "2026-12-15c", d: "15 décembre 2026", t: "Corrections", l: [
     "Nouvelle option Réglages → Animations : « toujours » force les animations (invocation, évolution…) même si ton appareil demande moins de mouvement. C'était la cause des animations absentes chez certains.",
@@ -139,6 +143,9 @@ function migrate() { // Jared (79) fusionné dans Kael (1)
   S.units.forEach(u => { if (u.id === 79) u.id = 1; }); if (S.seen[79]) { S.seen[1] = 1; delete S.seen[79]; } if (S.maxs && S.maxs[79]) { S.maxs[1] = Math.max(S.maxs[1] || 0, S.maxs[79]); delete S.maxs[79]; }
   S.units = S.units.filter(u => DEF[u.id]); S.squad = S.squad.filter(uid => S.units.some(u => u.u === uid)); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+// Vanika, la banque honnête : le seul héros qui augmente les chances de butin (s'il est dans l'équipe)
+const VANIKA_LOOT = { 3: 1.3, 4: 1.3, 5: 1.4, 6: 1.5 };
+const lootMul = party => Math.max(1, ...party.filter(u => u && u.id === 124).map(u => VANIKA_LOOT[u.s] || 1.3));
 const animCls = () => document.documentElement.classList.toggle("forceanim", S.anim === "on");
 const MK = (t, el) => { const e = el || "FETDLO"[Math.floor(Math.random() * 6)], b = { 1: "T", 2: "D", 3: "L" }[t]; return e === b ? "m" + t : "m" + t + e; };
 function addUnit(id, s, lvl) { const d = DEF[id]; const u = { u: S.uid++, id, s: s || d.r, lvl: lvl || 1, xp: 0 }; S.units.push(u); if (!d.fodder) { S.seen[id] = 1; reach(id, u.s); } return u; }
@@ -175,6 +182,7 @@ const VARK = {
   111: (f, sb, { V }) => { f.dmg.aoe = 1; f.dmg.m *= 0.85; if (f.deb) { delete f.deb.atkd; f.deb.para = [V(0.4, 0.7), 2]; } if (sb) { delete f.buf.spark; f.buf.mit = [V(0.3, 0.5), f.buf.crit ? f.buf.crit[1] : 3]; } }, // Mira de Noël : le cadeau assomme tout le monde
   112: (f, sb, { V, t }) => { delete f.buf.regen; delete f.buf.bcf; if (sb) { f.buf.atk = [V(0.4), t]; f.buf.crit = [V(0.2, 0.4), t]; } else { f.buf.mit = [V(0.2, 0.4), t]; f.bcGain = 3; } }, // Alesha de Noël : le chant qui galvanise
   113: (f, sb, { V, t }) => { if (sb) { delete f.buf.bcf; f.bcGain = 5; } else { delete f.buf.regen; f.buf.def = [V(0.4), t]; } }, // Grelot de Noël : la bûche partagée
+  124: (f, sb, { V, t }) => { delete f.buf.atk; delete f.buf.crit; f.dmg.m *= 0.8; if (sb) { f.buf.mit = [V(0.35, 0.5), t]; f.buf.def = [V(0.4), t]; f.buf.regen = [0.05, t]; f.bcGain = 3; } else { f.buf.mit = [V(0.2, 0.35), t]; f.buf.def = [V(0.3), t]; delete f.buf.regen; } }, // Vanika : le coffre-bouclier protège l'équipe
   117: (f, sb, { V, t }) => { f.dmg.aoe = 1; delete f.buf.spark; f.deb = f.deb || {}; f.deb.atkd = [V(0.35, 0.6), 2]; if (sb) f.buf.atk = [V(0.5), t]; else f.bcGain = 2; } // Rhein pantin : les fils corrompent et affaiblissent
 };
 // BB et SBB évolutifs : puissance, nombre de coups, valeurs et durées montent avec les étoiles, et de nouveaux effets se débloquent
@@ -629,7 +637,7 @@ function unitSheet(uid) {
   ${fod ? `<p class="lore">${esc(d.lore)}</p><p>Valeur en fusion : <b>${fmt(d.xp)} XP</b> (×1,5 si même élément).</p>` : `
   <div class="stat"><div>${fmt(s.hp)}<small>PV</small></div><div>${fmt(s.atk)}<small>ATK</small></div><div>${fmt(s.def)}<small>DEF</small></div><div>${fmt(s.rec)}<small>REC</small></div></div>
   <div class="skill"><span class="k">RYTHME</span><p><b>${comboOf(u.id, u.s).n}</b> · ${comboOf(u.id, u.s).x} · <b>${rangeOf(u.id, u.s).n}</b>${rzStrip(comboOf(u.id, u.s), EL[d.el].c)}</p></div>
-  <div class="skill"><span class="k">CHEF</span><p>${esc(ls.txt)}</p></div>
+  <div class="skill"><span class="k">CHEF</span><p>${esc(ls.txt)}</p></div>${d.id === 124 ? `<div class="skill"><span class="k">BANQUE</span><p>Dans l'équipe (ou en ami) : chances de butin ×${VANIKA_LOOT[u.s] || 1.3} (éclats, héros, mékhans, gemmes et recrues de boss). Le seul héros à le faire.</p></div>` : ""}
   ${skillHTML(d, u.s)}
   <p class="lore">${esc(d.lore)}</p>`}
   <div class="btns ubtns">${fod ? "" : `<button data-a="fuse" data-x="${u.u}">Fusion</button><button class="gold" data-a="evo" data-x="${u.u}" ${u.s >= (d.mx || 6) ? "disabled" : ""}>${u.s >= (d.mx || 6) ? "Forme ultime" : "Évolution"}</button><button data-a="toggleSq" data-x="${u.u}">${insq ? "Retirer de l'équipe" : "Ajouter à l'équipe"}</button>`}
@@ -894,8 +902,8 @@ function startBattle(wid, zi, friend) {
   const lv = isD ? W.tiers[zi].lv : zLv(W, zi);
   const party = S.squad.map(byUid).filter(Boolean); if (!party.length) return toast("Ton équipe est vide !");
   const ls = [lsOf(DEF[party[0].id], party[0].s)]; if (friend) ls.push(lsOf(DEF[friend.id], friend.s));
-  BID++;
-  B = { id: BID, W, wid, zi, lv, wave: 0, turn: 1, phase: "player", allies: [], enemies: [], pops: [], parts: [], proj: [], slashes: [], busy: 0, auto: false, tgt: null, flash: null, ls, zel: 0, drops: [], sparks: 0, friend, boss: null };
+  BID++; const LOOT = lootMul([...party, friend]);
+  B = { id: BID, W, wid, zi, lv, wave: 0, turn: 1, phase: "player", allies: [], enemies: [], pops: [], parts: [], proj: [], slashes: [], busy: 0, auto: false, tgt: null, flash: null, ls, zel: 0, drops: [], sparks: 0, friend, boss: null, loot: LOOT };
   B.lsSpark = ls.reduce((t, l) => t + (l.spark || 0), 0); B.lsBc = ls.reduce((t, l) => t + (l.bc || 0), 0); B.lsRegen = ls.reduce((t, l) => t + (l.regen || 0), 0);
   party.forEach((u, i) => B.allies.push(mkAlly(u, false, ls, i)));
   if (friend) B.allies.push(mkAlly({ u: -1, id: friend.id, s: friend.s, lvl: friend.lvl }, true, ls, B.allies.length));
@@ -1047,25 +1055,26 @@ function kill(e) {
   if (B.tgt === e) B.tgt = null;
   burst(e.x, e.y - e.h / 2, EL[e.el].c, 14);
   for (const a of alive(B.allies)) { gainBC(a, 2.2); a.hp = Math.min(a.max, a.hp + Math.round(a.max * 0.04)); B.parts.push({ x: e.x, y: e.y - 10, vx: 0, vy: 0, c: "#ff9ad0", t0: now() + rnd(0, 200), life: 700, home: a }); }
-  B.zel += Math.round((100 + e.lv * 50) * (e.boss ? 5 : 1) * rnd(0.8, 1.2));
+  const RF = (isDj(B.wid) ? 1 : 3 / B.waves.length) * (B.loot || 1); // plus de vagues = butin réparti : le gain par combat reste le même
+  B.zel += Math.round((100 + e.lv * 50) * (e.boss ? 5 : RF) * rnd(0.8, 1.2));
   // gemme rare : 0,001 % au premier stage → 1 % au dernier (par ennemi vaincu, ×5 sur un boss)
   const gp = 0.00001 + (0.01 - 0.00001) * clamp((e.lv - 1) / (GEM_LV - 1), 0, 1);
-  if (Math.random() < gp * (e.boss ? 5 : 1)) { B.drops.push("gem"); pop(e, "GEMME !", "#9ff", true); }
+  if (Math.random() < gp * (e.boss ? 5 * (B.loot || 1) : RF)) { B.drops.push("gem"); pop(e, "GEMME !", "#9ff", true); }
   // butin
   if (B.wid === "dj-noel") { const t = B.zi; B.flo = (B.flo || 0) + ri([1, 2, 3, 5][t], [2, 4, 6, 10][t]) * (e.boss ? (t === 3 ? 6 : 3) : 1); if (Math.random() < 0.25) B.drops.push("sh:" + e.el);  if (e.boss && e.name === "Père Néon") { S.ev.pn = (S.ev.pn || 0) + 1; if (Math.random() < 0.04 || S.ev.pn >= 25) { S.ev.pn = 0; B.drops.push("u:116"); pop(e, "IL REJOINT LA MEUTE !", "#ff5ec8", true); } } }
   else if (B.wid === "dj-parade") { const r = Math.random(); if (r < 0.03) B.drops.push(MK(3)); else if (r < 0.5) B.drops.push(MK(2)); }
   else if (B.wid === "dj-faille") { const el = (S.faille || { el: "O" }).el; B.drops.push("sh:" + el); if (Math.random() < (e.boss ? 1 : 0.3)) B.drops.push("larme"); if (e.boss) { B.drops.push("gem", "gem"); if (Math.random() < 0.5) B.drops.push("gem"); const pool = UNITS_P.filter(u => u.el === el && u.r >= 3); if (pool.length && Math.random() < 0.25) B.drops.push("u:" + pickWeighted(pool).id); } }
   else if (isDj(B.wid)) {
     const t = B.zi, r = Math.random;
-    if (B.wid.startsWith("dj-xp")) { const mel = B.wid.length > 5 ? B.wid.slice(6) : null; const P = [[0.3, 0, 0], [0.6, 0.02, 0], [0.7, 0.15, 0], [0.5, 0.4, 0.008], [0.2, 0.6, 0.02]][t], k = e.boss ? 2 : 1; for (let i = 0; i < k; i++) { if (r() < P[0]) B.drops.push(MK(1, mel)); if (r() < P[1]) B.drops.push(MK(2, mel)); if (r() < P[2] + (e.name === "Mékhan doré" ? 0.08 : 0)) B.drops.push(MK(3, mel)); } }
+    if (B.wid.startsWith("dj-xp")) { const mel = B.wid.length > 5 ? B.wid.slice(6) : null; const P = [[0.3, 0, 0], [0.6, 0.02, 0], [0.7, 0.15, 0], [0.5, 0.4, 0.008], [0.2, 0.6, 0.02]][t], k = e.boss ? 2 : 1; for (let i = 0; i < k; i++) { const L = B.loot || 1; if (r() < P[0] * L) B.drops.push(MK(1, mel)); if (r() < P[1] * L) B.drops.push(MK(2, mel)); if (r() < (P[2] + (e.name === "Mékhan doré" ? 0.08 : 0)) * L) B.drops.push(MK(3, mel)); } }
     else if (B.wid === "dj-or") { B.zel += Math.round((100 + e.lv * 50) * [2, 3, 4, 6, 8][t] * (e.boss ? 3 : 1)); }
     else if (B.wid === "dj-eclats") { const nb = e.boss ? 2 + t : (r() < 0.5 ? 1 : 0) + (t >= 2 ? 1 : 0); for (let i = 0; i < nb; i++) B.drops.push("sh:" + (r() < 0.5 ? e.el : pick(Object.keys(EL)))); if (t >= 3 && e.boss) B.drops.push("larme"); }
     else { const nb = e.boss ? [1, 2, 2, 3, 4][t] : (r() < [0.3, 0.5, 0.7, 0.9, 1][t] ? 1 : 0) + (t >= 3 && r() < 0.5 ? 1 : 0); for (let i = 0; i < nb; i++) B.drops.push("larme"); }
   } else {
-    if (e.boss) B.drops.push("sh:" + e.el, "sh:" + e.el, "sh:" + e.el); else if (Math.random() < 0.6) B.drops.push("sh:" + e.el);
+    if (e.boss) B.drops.push("sh:" + e.el, "sh:" + e.el, "sh:" + e.el); else if (Math.random() < 0.6 * RF) B.drops.push("sh:" + e.el);
     if (e.boss) B.drops.push("larme");
-    if (Math.random() < 0.15) { const wi = WORLDS.findIndex(w => w.id === B.wid), maxR = wi >= 3 ? 3 : 2; const pool = UNITS_P.filter(u => u.r <= maxR && B.W.els.includes(u.el) && (u.r < 3 || Math.random() < 0.3)); if (pool.length) B.drops.push("u:" + pickWeighted(pool).id); }
-    if (Math.random() < 0.15) B.drops.push(MK(Math.random() < 0.1 ? 2 : 1));
+    if (Math.random() < 0.15 * (e.boss ? (B.loot || 1) : RF)) { const wi = WORLDS.findIndex(w => w.id === B.wid), maxR = wi >= 3 ? 3 : 2; const pool = UNITS_P.filter(u => u.r <= maxR && B.W.els.includes(u.el) && (u.r < 3 || Math.random() < 0.3)); if (pool.length) B.drops.push("u:" + pickWeighted(pool).id); }
+    if (Math.random() < 0.15 * RF) B.drops.push(MK(Math.random() < 0.1 ? 2 : 1));
   }
 }
 function checkEnd() {
@@ -1148,7 +1157,7 @@ function victory() {
   const fer = Math.round(6 + B.lv * 0.6 * rnd(0.8, 1.2)), comp = Math.random() < (isBossZ(B.wid, B.zi) || isDj(B.wid) ? 0.5 : 0.15) ? 1 : 0; S.res.fer += fer; S.res.comp += comp;
   if (first && isBossZ(B.wid, B.zi)) B.drops.push("larme");
   const GIFT = { irkan: 103, s82: 13 }; if (first && isBossZ(B.wid, B.zi) && GIFT[B.wid]) B.drops.push("u:" + GIFT[B.wid]);
-  if (isBossZ(B.wid, B.zi) && BOSS_REC[B.wid]) { S.bp = S.bp || {}; for (const [id, c] of BOSS_REC[B.wid]) { S.bp[id] = (S.bp[id] || 0) + 1; if (Math.random() < c || S.bp[id] >= BOSS_PITY) { S.bp[id] = 0; B.drops.push("u:" + id); toast(DEF[id].n + " rejoint la Meute !"); } } }
+  if (isBossZ(B.wid, B.zi) && BOSS_REC[B.wid]) { S.bp = S.bp || {}; for (const [id, c] of BOSS_REC[B.wid]) { S.bp[id] = (S.bp[id] || 0) + 1; if (Math.random() < c * (B.loot || 1) || S.bp[id] >= BOSS_PITY) { S.bp[id] = 0; B.drops.push("u:" + id); toast(DEF[id].n + " rejoint la Meute !"); } } }
   const xp = Math.round((1 + 0.03 * roomLv("repos")) * (200 + 9 * Math.pow(B.lv, 1.5)) * (B.wid.startsWith("dj-xp") ? 1.5 : 1));
   B.zel += Math.round(500 + B.lv * 60); B.zel = Math.round(B.zel * (1 + 0.04 * roomLv("infirmerie")));
   const tot = B.allies.reduce((t, a) => t + (a.dmg || 0), 0) || 1, best = Math.max(...B.allies.map(a => a.dmg || 0));
