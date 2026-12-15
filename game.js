@@ -1792,7 +1792,10 @@ $("#bquit").addEventListener("click", () => { if (!B || B.phase === "done") retu
 // key = clé PUBLIQUE (anon / publishable) : elle est faite pour être visible, ce sont les règles RLS qui protègent.
 // Ne JAMAIS mettre ici la clé secrète (service_role).
 const SUPA = { url: "https://pifwhffjnbxcvqgsqbgx.supabase.co", key: "sb_publishable_eetiCpBwLwfxu_A_tBeaoA_fnd_Cg7s" };
-const cloudOn = () => !!(SUPA.url && SUPA.key);
+// L'artefact claude.ai ne peut pas joindre un serveur extérieur : le compte en ligne ne vit que sur la version GitHub.
+const PAGES_URL = "https://alkatomas.github.io/braves-du-voile/";
+const cloudHost = () => /github\.io$/.test(location.host) || location.protocol === "file:" || /^(localhost|127\.)/.test(location.hostname);
+const cloudOn = () => !!(SUPA.url && SUPA.key) && cloudHost();
 const CLOUD_KEY = "hds-cloud-v1"; // session gardée à part de la sauvegarde du jeu
 var CLOUD_DIRTY = 0, CLOUD_T = 0;
 let CS = null; try { CS = JSON.parse(localStorage.getItem(CLOUD_KEY)) || null; } catch (e) {}
@@ -1849,7 +1852,7 @@ async function cloudBoard() {
     if (box) box.innerHTML = `<div class="sec">Classement des Braves</div><div class="panel"><table class="board"><tr><th>#</th><th>Pseudo</th><th>Raid</th><th>Zones</th><th>Niv.</th></tr>${rows.map((r, i) => `<tr${CS && r.pseudo === CS.pseudo ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.pseudo)}</td><td>${r.raid ? fmt(r.raid) : "—"}</td><td>${r.prog}</td><td>${r.lvl}</td></tr>`).join("")}</table></div>`;
   } catch (e) { if (box) box.innerHTML = `<p class="muted">Classement indisponible pour le moment.</p>`; }
 }
-const cloudHTML = () => !cloudOn() ? "" : CS ? `<div class="sec">Compte en ligne</div><div class="panel"><b>${esc(CS.pseudo)}</b> · ta progression est sauvegardée en ligne automatiquement.${S.cloudAt ? `<br><small class="muted">Dernier envoi : ${esc(new Date(S.cloudAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }))}</small>` : ""}</div><div class="btns"><button class="gold" data-a="cloudNow">Sauvegarder</button><button data-a="cloudBoard">Classement</button><button class="ghost" data-a="cloudOut">Se déconnecter</button></div>`
+const cloudHTML = () => !cloudOn() ? (SUPA.url ? `<div class="sec">Compte en ligne</div><div class="panel">Le compte en ligne (sauvegarde sur tous tes appareils, classement des Braves) n'est disponible que sur la version web du jeu : <a href="${PAGES_URL}" target="_blank" rel="noopener" style="color:#5ee6d0">${PAGES_URL}</a>. Pour y transférer ta partie : Exporter la sauvegarde ici, puis Importer là-bas.</div>` : "") : CS ? `<div class="sec">Compte en ligne</div><div class="panel"><b>${esc(CS.pseudo)}</b> · ta progression est sauvegardée en ligne automatiquement.${S.cloudAt ? `<br><small class="muted">Dernier envoi : ${esc(new Date(S.cloudAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }))}</small>` : ""}</div><div class="btns"><button class="gold" data-a="cloudNow">Sauvegarder</button><button data-a="cloudBoard">Classement</button><button class="ghost" data-a="cloudOut">Se déconnecter</button></div>`
   : `<div class="sec">Compte en ligne</div><div class="panel"><p style="margin:0 0 8px">Crée un compte pour retrouver ta partie sur tous tes appareils et apparaître au classement.</p><input id="cpse" placeholder="Pseudo (3 à 16 lettres, chiffres, - ou _)" autocomplete="username" style="width:100%;margin-bottom:6px"><input id="cpwd" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password" style="width:100%"></div><div class="btns"><button class="gold" data-a="cloudIn">Se connecter</button><button data-a="cloudUp">Créer un compte</button><button data-a="cloudBoard">Classement</button></div>`;
 async function cloudEnter(up) {
   const p = (($("#cpse") || {}).value || "").trim().toLowerCase(), w = ($("#cpwd") || {}).value || "";
