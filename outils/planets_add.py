@@ -1,4 +1,5 @@
-"""Intègre une image de 4 planètes (2x2) : python3 planets_add.py image.png wid1 wid2 wid3 wid4"""
+"""Intègre une image de 4 planètes (2x2) : python3 planets_add.py image.png wid1 wid2 wid3 wid4
+(GRID=1x2 pour une image de deux vignettes côte à côte)"""
 import sys, json, os, io, base64
 import numpy as np
 from PIL import Image
@@ -7,8 +8,11 @@ src, ids = sys.argv[1], sys.argv[2:6]
 im = Image.open(src).convert("RGB"); A = np.array(im); H, W = A.shape[:2]
 P = "/home/claude/hds/planets.json"; J = json.load(open(P)) if os.path.exists(P) else {}
 for k, wid in enumerate(ids):
-    y0, x0 = (k // 2) * H // 2, (k % 2) * W // 2
-    c = A[y0:y0 + H // 2, x0:x0 + W // 2]
+    if os.environ.get("GRID") == "1x2":  # deux vignettes côte à côte
+        c = A[:, k * W // 2:(k + 1) * W // 2]
+    else:
+        y0, x0 = (k // 2) * H // 2, (k % 2) * W // 2
+        c = A[y0:y0 + H // 2, x0:x0 + W // 2]
     white = (c.astype(int).min(2) > 238)
     lab, n = nd.label(white); edge = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])) - {0}
     bg = np.isin(lab, list(edge))

@@ -168,6 +168,12 @@ DJS=[
    ("dj-parade","Parade dorée","a festive parade of shiny golden robots marching under confetti and fireworks, gold and white"),
    ("dj-raid","Raid","a gigantic ruined war robot looming in violet smoke, cracked armor with glowing violet crystals, one burning eye, ominous"),
    ("dj-noel","Noël à Morn'zaar","a snowy Christmas market on metal docks, a Christmas tree made of scrap metal with colorful lights, falling snow, cozy warm glow")]),
+ ("Donjons 3",[("dj-xp-F","Mékhans de braise","a training hall for chubby training robots, the robots glow red-orange like embers, a forge-like hall with lava channels in the floor and drifting sparks"),
+   ("dj-xp-E","Mékhans de marée","a training hall for chubby training robots, the robots are sea-blue with water sloshing in glass domes, a flooded hall with shallow water on the floor and bubbles"),
+   ("dj-xp-T","Mékhans de sève","a training hall for chubby training robots, the robots are moss-green with leaves sprouting from their joints, a greenhouse hall overgrown with vines and glowing plants"),
+   ("dj-xp-D","Mékhans d'orage","a training hall for chubby training robots, the robots are yellow with crackling lightning coils on their heads, a hall of tesla towers and electric arcs")]),
+ ("Donjons 4",[("dj-xp-L","Mékhans de lumière","a training hall for chubby training robots, the robots are white and gold with soft halos, a bright marble hall with beams of light falling from high windows"),
+   ("dj-xp-O","Mékhans d'ombre","a training hall for chubby training robots, the robots are dark violet with glowing violet eyes, a shadowy hall with purple smoke and floating dark crystals")]),
 ]
 
 # Acte III : ennemis des nouveaux mondes (Orya divisée, la bataille du Dernier Soleil)
