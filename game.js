@@ -20,7 +20,7 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
-  { v: "2026-12-15d", d: "15 décembre 2026", t: "Les actes, en mieux", l: [
+  { v: "2026-12-15e", d: "15 décembre 2026", t: "Les actes, le butin et Vanika", l: [
     "Nyssara passe avant Fyrath : l'acte I se termine avec Vekar. L'acte II se termine avec la mort d'Elya.",
     "L'acte III se termine avec la chute de Xethir… et l'arrivée du Rhein totalitaire. C'est la Meute qui accompagne Kael pendant cet acte.",
     "Nouvelles images HD pour le Colosse de la ruelle et le Gardien du vide.",
