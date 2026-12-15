@@ -23,6 +23,7 @@ const PATCH = [
   { v: "2026-12-15zb", d: "15 décembre 2026", t: "Sparks calmés et boss à phases", l: [
     "Les Sparks des BB et SBB passent de ×1,5 à ×1,2, et les bonus de Spark (chef et buffs) sont plafonnés à +40 %. Avant, une salve de SBB lancés ensemble pouvait vider 97 % des PV du boss final en un seul tour ; maintenant, c'est environ la moitié.",
     "Les Sparks en attaque normale ne changent pas (×1,5).",
+    "Les amis proposés dans l'histoire ont maintenant le niveau de la zone (fini l'ami niveau 100 qui fait tout le travail dès Morn'zaar). En donjon, rien ne change.",
     "Les boss résistent mieux aux baisses de DEF : elles ne leur font que la moitié de l'effet.",
     "Boss à phases (idée de Berzy) : Xethir, dans le corps de Rhein, a maintenant 3 barres de vie. Les dégâts ne débordent pas d'une barre sur l'autre, et à chaque nouvelle phase il devient intouchable jusqu'à la fin du tour, se purifie, frappe plus fort, puis en forme finale lance une attaque de zone tous les 2 tours. Le Protocole du Seuil passe sur le même système (2 barres).",
     "Pomme et Azylyss ont maintenant leur forme 2★ : « le premier fruit » et « l'amie des renards »."
@@ -1742,12 +1743,15 @@ function loop(t) {
 }
 
 // ================= Amis =================
-function friends() {
-  const pool = UNITS_P.filter(u => u.r >= 3);
-  return Array.from({ length: 3 }, (_, i) => { const d = pick(pool); const s = Math.min(6, d.r + ri(1, 2)); return { id: d.id, s, lvl: CAP[s] - ri(0, 10), who: pick(["Alkatom", "Vaeren_officiel", "LaMeute_Sam", "Nari-statistique", "Tisse_Souffle", "MiraCaillou", "Serek", "Orsalis_42"]) }; });
+// Amis : dans l'histoire, ils ont le niveau de la zone (et les étoiles du moment) pour ne pas tout raser à leur place.
+// En donjon, ils restent au maximum de leurs étoiles.
+function friends(wid, zi) {
+  const pool = UNITS_P.filter(u => u.r >= 3), story = wid && !isDj(wid), zl = story ? zLv(getW(wid), zi) : 0;
+  const sFor = l => l < 20 ? 3 : l < 40 ? 4 : l < 72 ? 5 : 6;
+  return Array.from({ length: 3 }, (_, i) => { const d = pick(pool); const s = story ? Math.min(6, Math.max(d.r, sFor(zl))) : Math.min(6, d.r + ri(1, 2)); return { id: d.id, s, lvl: story ? Math.max(1, Math.min(CAP[s], zl + ri(-2, 2))) : CAP[s] - ri(0, 10), who: pick(["Alkatom", "Vaeren_officiel", "LaMeute_Sam", "Nari-statistique", "Tisse_Souffle", "MiraCaillou", "Serek", "Orsalis_42"]) }; });
 }
 function friendSheet(wid, zi) {
-  const fs = friends(); friendSheet.list = fs;
+  const fs = friends(wid, zi); friendSheet.list = fs;
   modal(`<h2 class="f">Choisis un ami</h2><p style="color:var(--mute);margin:6px 0 10px">Son unité combat à tes côtés et sa compétence de Chef s'ajoute à la tienne. +25 points de Lien.</p>
   ${fs.map((f, i) => { const d = DEF[f.id]; return `<button class="zone" data-a="fpick" data-x="${wid}|${zi}|${i}" style="text-align:left"><span class="row"><img class="pix" src="${unitURL(f.id, f.s)}" width="44" alt=""><span><b class="f">${esc(f.who)}</b><br><small style="font:400 13px Barlow">${esc((d.forms && d.forms[f.s]) || d.n)} · ${f.s}★ · niv. ${f.lvl}<br>${esc(lsOf(d, f.s).txt)}</small></span></span></button>`; }).join("")}
   <div class="btns"><button class="ghost" data-a="fpick" data-x="${wid}|${zi}|-1">Sans ami</button><button class="ghost" data-a="close">Annuler</button></div>`);
