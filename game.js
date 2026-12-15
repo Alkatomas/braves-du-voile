@@ -20,9 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
-  { v: "2026-12-15n", d: "15 décembre 2026", t: "Le Traître et le Colosse du RAG", l: [
+  { v: "2026-12-15o", d: "15 décembre 2026", t: "Trois nouveaux boss HD", l: [
     "Le Traître du conseil a son grand format définitif : calme, souriant, la main sur le cœur… et la lame cachée derrière lui.",
-    "Boss HD : le Colosse du RAG, appuyé sur son poing, canon chargé, attend la Meute au cœur du réacteur de Nyssara."
+    "Boss HD : le Colosse du RAG, appuyé sur son poing, canon chargé, attend la Meute au cœur du réacteur de Nyssara.",
+    "Boss HD : le Noctis massacreur, lame-tronçonneuse au sol et faux levée, dans les cages du Cœur de l'Irkan."
   ] },
   { v: "2026-12-15l", d: "15 décembre 2026", t: "Nyssara en HD et les derniers boss", l: [
     "Deux nouveaux décors HD pour Nyssara : la grande terrasse d'Orsalis, entre les dômes bleus et la mer, puis le cœur du réacteur pour la zone du boss.",
