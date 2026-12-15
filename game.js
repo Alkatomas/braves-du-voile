@@ -20,6 +20,12 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15s", d: "15 décembre 2026", t: "Effets de combat pour tous", l: [
+    "Les nouveaux effets testés sur Kael s'appliquent maintenant à tous les héros : ruée avec rémanences, chiffres stylés, butin qui tombe au sol, secousses, sprites qui respirent et prennent leur élan.",
+    "Chaque style de combat a son impact : croissant de lame pour les combattants, onde de choc pour les tireurs et stratèges, cercle magique pour les soigneurs et chanteurs.",
+    "Le Brave Burst a maintenant son petit bandeau (plus discret que celui du Super Brave Burst, il ne ralentit pas le combat).",
+    "Réglages → Effets de combat : « légers » revient aux anciens effets si ton téléphone rame.",
+    "Vydos a ses décors HD : la banquise et le complexe gelé."] },
   { v: "2026-12-15r", d: "15 décembre 2026", t: "Quatre boss HD et un boss à deux phases", l: ["Nouveaux sprites HD : le Simulacre parfait, le Haut-Inquisiteur Caldren et le Héraut du Dominion (version définitive, mains enfin en place).", "Le Protocole du Seuil passe en phase 2 à mi-vie : nouveau sprite, ATK +25 %, DEF −15 %."] },
   { v: "2026-12-15q", d: "15 décembre 2026", t: "Liens cachés et rééquilibrage", l: [
     "Liens cachés : trois duos de héros se renforcent quand ils combattent ensemble (un ami compte aussi). À toi de les trouver ! Une fois découvert, le lien s'affiche dans la fiche des deux héros.",
@@ -734,7 +740,7 @@ VIEWS.plus = () => {
   <p style="margin:0"><b class="f">Progression.</b> Les unités gagnent de l'XP en combat et en fusion. Au niveau max, fais-les évoluer avec des Éclats de leur élément (et des Larmes du Souffle pour 5★ et 6★). Pour passer en 5★ puis en 6★, il faut en plus un doublon du même héros (peu importe ses étoiles) : invoque et farme ! Les héros principaux et les natifs 3★ et plus montent jusqu'à 6★ ; les plus modestes plafonnent plus tôt (leur fiche l'indique).</p></div>
   <div class="sec">Réglages</div>
   <div class="panel vol"><label><span>Musique</span><input type="range" id="vm" min="0" max="100" step="5" value="${S.vm ?? 70}"><b id="vmo">${S.vm ?? 70} %</b></label><label><span>Bruitages</span><input type="range" id="vs" min="0" max="100" step="5" value="${S.vs ?? 70}"><b id="vso">${S.vs ?? 70} %</b></label></div>
-  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="animt">Animations : ${S.anim === "on" ? "toujours" : "auto (selon l'appareil)"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
+  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="fxt">Effets de combat : ${S.fx === "lite" ? "légers" : "complets"}</button><button data-a="animt">Animations : ${S.anim === "on" ? "toujours" : "auto (selon l'appareil)"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
   <div id="plusbox" style="margin-top:12px"></div>
   <p class="rates" style="margin-top:16px">Univers, personnages et lore : Héritage du Dernier Soleil, par Alkatom. Sauvegarde locale dans ce navigateur. ${S.wins} victoires · ${S.pulls} invocations.</p>`;
 };
@@ -1083,15 +1089,16 @@ function act(a, mode) {
       const T = cb.app + dl, big = cb.w[h] / ws > 0.45;
       if (rg.fly) { const s0 = Math.max(Math.min(cb.app * 0.7, T), T - rg.fly); later(s0, () => { if (!tg.dead) spawnProj(a, tg, T - s0, pk); }); }
       else later(Math.max(0, T - 70), () => { a.pose = { k: "swing", t: now() }; });
-      later(T, () => { if (!rg.fly && !tg.dead) { if (fxOn(a)) bladeArc(tg, a.el, big); else slash(tg, EL[a.el].l, big); } hitEnemy(a, tg, cb.w[h] / ws, false); });
+      later(T, () => { if (!tg.dead) { if (fxOn(a)) fxHit(a, tg, big, !!rg.fly); else if (!rg.fly) slash(tg, EL[a.el].l, big); } hitEnemy(a, tg, cb.w[h] / ws, false); });
     });
     later(cb.app + last + 460, () => { B.busy--; checkEnd(); });
   } else {
     const sb = mode === "sbb"; if (sb) a.bb = 0; else a.bb -= a.cost; bump("bb");
     if (a.lk && a.lk.echo) { const p = B.allies.find(m => m.u.id === a.lk.echo.to && !m.dead); if (p) { gainBC(p, a.lk.echo.n); pop(p, "Lien +" + a.lk.echo.n + " BC", "#5ee6d0"); } }
     const fx = bbFx(a.d, a.u.s, sb); a.aura = now(); B.flash = { c: EL[a.el].c, t0: now() }; sfx("bb");
-    const CD = sb && fxOn(a) ? 1150 : 0; // coupure de SBB : les effets partent quand elle se termine
-    if (CD) { B.cut = { a, t0: now(), dur: CD / SPEED, title: a.d.sbb, sub: "SUPER BRAVE BURST " + ROMAN[a.u.s] }; shake(5, 260); later(CD, () => { a.aura = now(); B.flash = { c: "#ffffff", t0: now() }; shake(7, 320); }); }
+    const cut = fxCut(a, sb), CD = Math.max(0, cut); // coupure de SBB : les effets partent quand elle se termine ; le bandeau de BB ne retarde rien
+    if (CD) { shake(5, 260); later(CD, () => { a.aura = now(); B.flash = { c: "#ffffff", t0: now() }; shake(7, 320); }); }
+    else if (cut === 0) shake(3, 180);
     else bannerTxt(sb ? a.d.sbb : a.d.bb, EL[a.el].c === "#f4f1ff" ? "#fff4c0" : EL[a.el].c, a.name + (sb ? " · Super Brave Burst " : " · Brave Burst ") + ROMAN[a.u.s]);
     later(500 + CD, () => {
       const team = alive(B.allies);
@@ -1106,7 +1113,7 @@ function act(a, mode) {
     let end = 700 + CD;
     if (fx.dmg) {
       const targets = fx.dmg.aoe ? alive(B.enemies) : [B.tgt && !B.tgt.dead ? B.tgt : alive(B.enemies).sort((p, q) => (q.boss - p.boss) || (q.hp - p.hp))[0] || tg];
-      for (let h = 0; h < fx.dmg.h; h++) later(700 + CD + h * 140, () => { for (const e of targets) { if (fxOn(a) && !e.dead) bladeArc(e, a.el, h === fx.dmg.h - 1); hitEnemy(a, e, fx.dmg.m / fx.dmg.h, true, h === 0 ? fx.deb : null); } });
+      for (let h = 0; h < fx.dmg.h; h++) later(700 + CD + h * 140, () => { for (const e of targets) { if (fxOn(a) && !e.dead) fxHit(a, e, h === fx.dmg.h - 1); hitEnemy(a, e, fx.dmg.m / fx.dmg.h, true, h === 0 ? fx.deb : null); } });
       end = 700 + CD + fx.dmg.h * 140;
     }
     later(end + 450, () => { B.busy--; checkEnd(); });
@@ -1355,8 +1362,30 @@ function dashOff(e, t) {
 // ================= Effets de combat « façon Brave Frontier » (essai sur Kael) =================
 // Coupure de SBB, ruée avec rémanences, arcs de lame par élément, chiffres stylés, butin au sol,
 // flash d'impact, secousse de caméra, respiration / élan / rebond du sprite.
-const FXT = new Set([1]); // héros qui profitent des nouveaux effets (essai)
-const fxOn = e => !!(e && e.side === "a" && e.u && FXT.has(e.u.id));
+// Profils d'effets : tous les héros les reçoivent automatiquement.
+// Le type d'impact vient de leur style de combat (KIT) ; FXP[id] permet de retoucher un héros
+// sans rien recoder, ex. FXP[12] = { hit: "rune" } ou { off: 1 } pour le priver d'effets.
+//   hit : "arc" (croissant de lame), "impact" (onde de choc + éclats), "rune" (cercle magique)
+//   cut : coupure de SBB (défaut 1) · bbCut : petit bandeau de BB (défaut 1)
+const FXHIT = { lame: "arc", traque: "arc", brise: "arc", rempart: "arc", sentinelle: "arc", salve: "impact", tactique: "impact", fleau: "impact", soin: "rune", aube: "rune", chant: "rune", lien: "rune" };
+const FXP = {};
+const fxProf = a => Object.assign({ hit: FXHIT[kitOf(a.d)] || "arc", cut: 1, bbCut: 1 }, FXP[a.u.id]);
+const fxOn = e => !!(e && e.side === "a" && e.u && e.d && S.fx !== "lite" && !(FXP[e.u.id] && FXP[e.u.id].off));
+// un seul appel pour toucher un ennemi avec l'effet du héros (attaque normale ou BB)
+function fxHit(a, e, big, ranged) { const k = ranged ? "impact" : fxProf(a).hit; if (k === "arc") bladeArc(e, a.el, big); else fxMark(e, a.el, big, k); }
+function fxMark(e, el, big, k) {
+  const r = Math.max(20, e.w * 0.45) * (big ? 1.35 : 1);
+  B.slashes.push({ x: e.x, y: e.y - e.h * 0.55, r, c: EL[el].c, t0: now(), rot: rnd(0, 6.28), fx: el, big, k });
+  const [c1, c2] = ELPART[el];
+  for (let i = 0; i < (big ? 10 : 6); i++) { const a = rnd(-Math.PI, Math.PI), v = rnd(k === "rune" ? 0.8 : 2, k === "rune" ? 2.2 : 5); B.parts.push({ x: e.x, y: e.y - e.h * 0.55, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (k === "rune" ? 1.2 : 0), c: i % 2 ? c1 : c2, t0: now(), life: rnd(350, 700), kind: el }); }
+}
+// déclenche la coupure (SBB, grande) ou le bandeau (BB, petit) ; renvoie le délai avant les effets
+function fxCut(a, sb) {
+  if (!fxOn(a)) return -1; const P = fxProf(a);
+  if (sb && P.cut) { B.cut = { a, t0: now(), dur: 1150 / SPEED, title: a.d.sbb, sub: "SUPER BRAVE BURST " + ROMAN[a.u.s] }; return 1150; }
+  if (!sb && P.bbCut) { B.cut = { a, t0: now(), dur: 900 / SPEED, title: a.d.bb, sub: "BRAVE BURST " + ROMAN[a.u.s], small: 1 }; return 0; }
+  return -1;
+}
 const CUTIMG = {};
 function cutImg(a) { const p = hdPath(a.u.id, a.u.s) || portrait(a.u.id, a.u.s); if (!p) return null; if (!CUTIMG[p]) { const im = new Image(); im.src = p; CUTIMG[p] = im; } const im = CUTIMG[p]; return im.complete && im.naturalWidth ? im : null; }
 function shake(amp, ms) { if (!B) return; if (!B.shk || amp >= B.shk.amp * (1 - (now() - B.shk.t0) / B.shk.ms)) B.shk = { amp, ms, t0: now() }; }
@@ -1364,9 +1393,9 @@ function shakeOff(t) { const s = B.shk; if (!s) return [0, 0]; const k = (t - s.
 // coupure de SBB : fond assombri, bandeau diagonal à la couleur de l'élément, buste qui glisse, cartouche du nom
 function drawCut(x, W, H, t) {
   const c = B.cut; if (!c) return; const D = c.dur, k = (t - c.t0) / D; if (k >= 1) { B.cut = null; return; } if (k < 0) return;
-  const E = EL[c.a.el], inn = Math.min(1, k / 0.16), out = k > 0.82 ? (k - 0.82) / 0.18 : 0, ease = v => 1 - (1 - v) ** 3;
-  x.save(); x.globalAlpha = 0.55 * (1 - out); x.fillStyle = "#05030c"; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
-  const cy = H * 0.4, bh = H * 0.26, sl = W * 0.28, dx = (1 - ease(inn)) * -W * 1.2 + out * W * 1.2;
+  const E = EL[c.a.el], sm = c.small, inn = Math.min(1, k / (sm ? 0.2 : 0.16)), out = k > 0.82 ? (k - 0.82) / 0.18 : 0, ease = v => 1 - (1 - v) ** 3;
+  x.save(); x.globalAlpha = (sm ? 0.2 : 0.55) * (1 - out); x.fillStyle = "#05030c"; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
+  const cy = H * (sm ? 0.2 : 0.4), bh = H * (sm ? 0.12 : 0.26), sl = W * (sm ? 0.18 : 0.28), dx = (1 - ease(inn)) * -W * 1.2 + out * W * 1.2;
   x.translate(dx, 0);
   // bandeau diagonal
   x.beginPath(); x.moveTo(-sl, cy - bh / 2 + sl * 0.35); x.lineTo(W + sl, cy - bh / 2 - sl * 0.35); x.lineTo(W + sl, cy + bh / 2 - sl * 0.35); x.lineTo(-sl, cy + bh / 2 + sl * 0.35); x.closePath();
@@ -1384,8 +1413,8 @@ function drawCut(x, W, H, t) {
   x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath(); x.moveTo(-sl, cy - bh / 2 + sl * 0.35); x.lineTo(W + sl, cy - bh / 2 - sl * 0.35); x.moveTo(-sl, cy + bh / 2 + sl * 0.35); x.lineTo(W + sl, cy + bh / 2 - sl * 0.35); x.stroke();
   // cartouche du nom
   const tx = W - 14, ty = cy + bh * 0.18; x.textAlign = "right";
-  x.font = `700 ${Math.round(Math.min(26, W / 15))}px 'Chakra Petch'`; x.lineWidth = 5; x.strokeStyle = "#000"; x.strokeText(c.title, tx, ty); x.fillStyle = "#fff"; x.fillText(c.title, tx, ty);
-  x.font = "700 12px 'Chakra Petch'"; const sub = c.sub, sw2 = x.measureText(sub).width + 18; x.fillStyle = "#000c"; x.fillRect(tx - sw2, ty + 8, sw2, 18); x.fillStyle = E.l; x.fillText(sub, tx - 9, ty + 21);
+  x.font = `700 ${Math.round(Math.min(sm ? 17 : 26, W / (sm ? 22 : 15)))}px 'Chakra Petch'`; x.lineWidth = 5; x.strokeStyle = "#000"; x.strokeText(c.title, tx, ty); x.fillStyle = "#fff"; x.fillText(c.title, tx, ty);
+  x.font = `700 ${sm ? 10 : 12}px 'Chakra Petch'`; const sub = c.sub, sw2 = x.measureText(sub).width + 18; x.fillStyle = "#000c"; x.fillRect(tx - sw2, ty + 8, sw2, 18); x.fillStyle = E.l; x.fillText(sub, tx - 9, ty + 21);
   x.restore();
 }
 // arcs de lame par élément : croissant plein + particules propres à l'élément
@@ -1397,6 +1426,7 @@ function bladeArc(e, el, big) {
   for (let i = 0; i < (big ? 12 : 7); i++) { const a = rnd(-Math.PI, Math.PI), v = rnd(1.5, 4.5); B.parts.push({ x: e.x, y: e.y - e.h * 0.55, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (el === "F" ? 1.5 : 0), c: i % 2 ? c1 : c2, t0: now(), life: rnd(350, 700), kind: el }); }
 }
 function drawArc(x, s, t) {
+  if (s.k) return drawMark(x, s, t);
   const k = (t - s.t0) / (260 / SPEED); if (k >= 1) return false;
   x.save(); x.translate(s.x, s.y); x.rotate(s.rot); x.globalCompositeOperation = "lighter";
   const a0 = -1.3 + k * 0.5, a1 = a0 + 2.4 * Math.min(1, k * 4), E = EL[s.fx];
@@ -1404,6 +1434,21 @@ function drawArc(x, s, t) {
   x.beginPath(); x.arc(-s.r * 0.25, 0, s.r, a0, a1); x.arc(-s.r * 0.25 + s.r * 0.18, 0, s.r * 0.86, a1, a0, true); x.closePath(); x.fill();
   x.globalAlpha = 1 - k; x.strokeStyle = "#fff"; x.lineWidth = 2.5 * (1 - k) + 0.5; x.beginPath(); x.arc(-s.r * 0.25, 0, s.r, a0, a1); x.stroke();
   if (s.big) { x.globalAlpha = (1 - k) * 0.5; x.lineWidth = 6 * (1 - k); x.strokeStyle = E.l; x.beginPath(); x.arc(-s.r * 0.25, 0, s.r * 1.12, a0 + 0.2, a1 - 0.2); x.stroke(); }
+  x.restore(); return true;
+}
+function drawMark(x, s, t) {
+  const rune = s.k === "rune", k = (t - s.t0) / ((rune ? 420 : 240) / SPEED); if (k >= 1) return false; const E = EL[s.fx];
+  x.save(); x.translate(s.x, s.y); x.globalCompositeOperation = "lighter";
+  if (rune) { // cercle magique qui tourne et se contracte
+    const r = s.r * (1.15 - k * 0.35); x.rotate(s.rot + k * 2.2); x.globalAlpha = (1 - k) * 0.9; x.strokeStyle = E.c; x.lineWidth = 2;
+    x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); x.beginPath(); x.arc(0, 0, r * 0.72, 0, 7); x.stroke();
+    x.strokeStyle = E.l; x.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, b = a + Math.PI * 2 / 3; x.moveTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72); x.lineTo(Math.cos(b) * r * 0.72, Math.sin(b) * r * 0.72); } x.stroke();
+    x.fillStyle = "#fff"; x.globalAlpha = (1 - k) * (k < 0.3 ? k / 0.3 : 1) * 0.7; x.beginPath(); x.arc(0, 0, r * 0.25, 0, 7); x.fill();
+  } else { // onde de choc + éclats en étoile
+    x.globalAlpha = 1 - k; x.strokeStyle = E.c; x.lineWidth = 6 * (1 - k) + 1; x.beginPath(); x.arc(0, 0, s.r * (0.3 + k * 0.9), 0, 7); x.stroke();
+    x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < 8; i++) { const a = s.rot + i * Math.PI / 4, r0 = s.r * (0.15 + k * 0.5), r1 = s.r * (0.45 + k * 0.8) * (i % 2 ? 0.7 : 1); x.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); x.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); } x.stroke();
+    if (k < 0.25) { x.globalAlpha = (1 - k / 0.25) * 0.8; x.fillStyle = E.l; x.beginPath(); x.arc(0, 0, s.r * 0.4, 0, 7); x.fill(); }
+  }
   x.restore(); return true;
 }
 // chiffres de dégâts stylés : apparition en rebond, contour épais, dégradé blanc → élément, légère inclinaison
@@ -1625,6 +1670,7 @@ const ACT = {
   raidgo: () => { if (!raidS().nm) return raidNameSheet(true); friendSheet("dj-raid", 0); },
   raidnm: () => raidNameSheet(false),
   patch: () => patchSheet(true),
+  fxt: () => { S.fx = S.fx === "lite" ? "full" : "lite"; save(); toast(S.fx === "lite" ? "Effets de combat légers (plus fluide sur les petits appareils)" : "Effets de combat complets"); go("plus"); },
   animt: () => { S.anim = S.anim === "on" ? "auto" : "on"; save(); animCls(); toast(S.anim === "on" ? "Animations forcées, même si ton appareil demande moins de mouvement" : "Animations selon le réglage de ton appareil"); go("plus"); },
   rnmok: x => { const v = (($("#rnm") || {}).value || "").replace(/\s+/g, " ").trim().slice(0, 16); if (!v) return toast("Choisis un nom"); raidS().nm = v; save(); closeModal(); if (raidS().best) raidPush(); if (x === "1") friendSheet("dj-raid", 0); else go("raid"); },
   zone: x => { const [w, z] = x.split("|"); if (!S.squad.length) return toast("Ton équipe est vide !"); friendSheet(w, +z); },
