@@ -12,7 +12,7 @@ BG=[
  ("irkan","L'Irkan","a green jungle planet under a frozen storm: steep jungle slopes, lightning bolts frozen motionless in the sky, sunken ancient ruins, silent stone statues among the trees."),
  ("coeur","Cœur de l'Irkan","a clearing in an alien jungle at dusk: giant tree trunks slashed by huge blades, empty black armors scattered on the ground, an ancient dormant reactor glowing faintly in the background, eerie silence."),
  ("s82","Morn'zaar · Secteur 82","gang warfare in an industrial district of a smuggler moon: warehouse rooftops, burning barrels, makeshift barricades, an abandoned building, orange night sky."),
- ("voile","Au-delà du Voile","beyond the Veil: a surreal cosmic dimension of violet and gold energy, floating rock islands, threads of light, an immense void rift in the sky."),
+ ("voile","Mal'tar","the ruins of a destroyed planet: huge broken continental fragments floating in space around a glowing scar, on the biggest fragment an ancient white academy with a tall spire (the Enclave of the Last Sun), dead gardens, a faint golden reactor glow deep below."),
  ("velaris","Velaris","Velaris, a scorching desert planet with almost no water: endless orange dunes under a white-hot sun, wind-carved rock arches, half-buried wrecks of old ships, and in the distance, nestled in the shade between two rock formations, the hidden clandestine market town of Qesh'taar with patched awnings and hanging lanterns."),
  ("donjon","Donjons (fond commun)","a high-tech training dungeon: a dark metal arena with glowing floor tiles, holographic targets, racks of training robots on the walls."),
  ("dj-noel","Événement Noël","a Christmas market in the docks of a smuggler moon: snowy metal docks, stalls with garlands and colorful lights, a Christmas tree made of scrap metal, falling snow, cozy warm lights against the night."),
@@ -92,8 +92,8 @@ BG2=[
  ("coeur-b","Cœur de l'Irkan · la clairière d'Eclipse","the same alien jungle clearing at night: giant tree trunks slashed by huge blades, empty black armors scattered and impaled, a sickly violet glow between the trees, fog on the ground, something invisible watching."),
  ("s82","Secteur 82 · les toits",None),
  ("s82-b","Secteur 82 · la cachette de Sam","a hidden hideout in an abandoned industrial building of a smuggler moon: improvised barricades, a sofa and stolen loot, a broken wall opening on burning rooftops, orange firelight and long shadows."),
- ("voile","Au-delà du Voile · la déchirure",None),
- ("voile-b","Au-delà du Voile · le trône de Xethir","the throne of a cosmic tyrant beyond reality: a colossal floating throne of black crystal, streams of violet and gold energy being sucked into it from every direction, shattered ashkaari ruins orbiting, an immense void rift behind."),
+ ("voile","Mal'tar · le plus gros fragment","a battlefield on a floating fragment of a destroyed planet: cracked rock and grey dust, broken buildings sticking out at odd angles, other fragments and debris drifting in the black sky, a faint violet scar glowing on the horizon"),
+ ("voile-b","Mal'tar · l'esprit de Rhein","inside the mind of a possessed general: a dreamlike shattered memory of a military command room floating in a violet and gold void, broken mirrors reflecting a burning planet, a chessboard of cracked marble as the ground, threads of light and dark smoke fighting in the sky"),
 ]
 
 # Variantes de décors en milieu de monde (mondes à 8 et 10 zones)
@@ -102,13 +102,15 @@ BG3=[
  ("nyssara-m","Nyssara · les jardins suspendus","hanging gardens on the inner rim of a ring-shaped planet: white terraces overflowing with flowers and lemon trees, glowing cables of the giant solar web passing overhead, the far side of the ring rising into the sky like a bridge, two suns."),
  ("aurora-m","Aurora · le quartier du triumvirat","the government quarter of a utopian space station: a long observation gallery with huge curved windows, three tall empty seats of power on a dais, banners of three factions, the shattered dead planet outside, calm and tense."),
  ("irkan-m","L'Irkan · le lac de foudre","a black lake in a green jungle planet where lightning bolts stand frozen motionless above the water like glass sculptures, their reflections shimmering, giant ferns on the shore, sunken pillars breaking the surface."),
+ ("orya2","Orya divisée · le hangar des réfugiés","a large hangar inside a utopian space station turned into a refugee camp: tents and crates under glass domes, a damaged forest dome visible through a big window, emergency lights, small fires, smoke"),
+ ("dsoleil","La bataille du Dernier Soleil · le pont du croiseur","the burning bridge of a boarded warship in space: broken consoles, sparks, a huge window showing a fleet battle and a dying sun, red alarm lights"),
  ("irkan-n","L'Irkan · les installations d'Irkan","an abandoned secret research installation hidden in a jungle planet: cracked containment chambers leaking violet light, warning stripes, overgrown vines, a broken observation window, a sinister experiment gone wrong."),
  ("coeur-m","Cœur de l'Irkan · le Réacteur figé","inside a colossal dormant alien reactor under a jungle: enormous rings frozen mid-rotation, cooling conduits as wide as streets, a faint violet heartbeat of light at the core, dust and silence."),
  ("coeur-n","Cœur de l'Irkan · les cages des Noctis","a hidden prison in an alien jungle base: rows of broken cages and operating tables where war hybrids were forged, cables hanging, dim red lights, empty black armor shells, oppressive and tragic."),
  ("s82-m","Secteur 82 · le marché fermé","a shut-down night market in an industrial district of a smuggler moon: metal shutters riddled with bullet holes, overturned stalls, flickering neon signs, rain, a burning car in the background."),
  ("s82-n","Secteur 82 · le repaire du Cartel","the lair of a brutal gang inside a warehouse: crates of weapons, a throne made of car parts, gang graffiti in orange, hanging lamps, cages, smoke, menacing."),
- ("voile-m","Au-delà du Voile · le pont des spectres","a bridge of pale light crossing a cosmic void beyond reality, translucent ghostly figures of an ancient people frozen along it, floating ruins, violet and gold energy currents below."),
- ("voile-n","Au-delà du Voile · les marches du Râle","a gigantic staircase of black crystal climbing into a violet void, the stone corrupted by dark veins, shattered statues on each side, a choking violet mist rising, an immense rift at the top."),
+ ("voile-m","Mal'tar · les portes de l'Enclave","the gates of an ancient white academy built on a planet fragment: tall pale stone arches covered in golden runes, dead white gardens, statues of robed teachers, a reactor glow coming from below the courtyard, debris drifting in the starry sky"),
+ ("voile-n","Mal'tar · le cœur du RAG","the heart of an ancient alien reactor deep inside a planet fragment: a colossal golden ring machine surrounded by gravity-bent rock, floating stones, cracked violet light leaking from tears in reality, narrow metal catwalks"),
 ]
 # Planètes : une illustration par monde (vue de l'espace), 4 par image
 PLT=("Pixel art illustrations of planets seen from space, HD-2D style, for the world map of a science fiction JRPG.\n"
@@ -123,10 +125,14 @@ PLANETS=[
    ("fyrath","Fyrath","a black volcanic planet cracked by glowing rivers of lava, red smoke, dark crystal shards on the surface"),
    ("nyssara","Nyssara","a ring-shaped world (a giant habitable ring, not a sphere) with blue seas and white cities on its inner surface, a shimmering golden web stretched across it, two suns"),
    ("aurora","Aurora","a shattered dead planet broken in large chunks, with a glowing white and blue space station with glass domes of forest orbiting it")]),
+ ("Planètes 4",[("orya2","Orya divisée","a utopian space station with glass domes of forest orbiting the shattered remains of a dead planet, but half of its lights are out, smoke escaping from one dome, small ships fleeing"),
+   ("dsoleil","La bataille du Dernier Soleil","not a planet but a space battlefield: a huge fleet of dark red warships firing orange beams, explosions and debris, a dying sun glowing behind them"),
+   ("voile","Mal'tar","the ruins of a destroyed planet: huge broken continental fragments floating around a glowing violet scar, on the biggest fragment a white academy with a tall spire, a faint golden reactor glow"),
+   ("acte4","La Réalité fracturée","not a planet but a giant crack in space itself, violet and gold light pouring out, two mirrored silhouettes of the same planet on each side of the crack")]),
  ("Planètes 3",[("irkan","L'Irkan","a lush green jungle planet with frozen lightning bolts visible in its storm clouds, a faint violet scar on its surface"),
    ("coeur","Cœur de l'Irkan","the same jungle planet seen from very close, a huge slash-like canyon glowing violet, an ancient reactor ring buried in it"),
    ("s82","Secteur 82","a night side of the smuggler city moon where one district is on fire, orange glow and smoke plumes, gunfire sparks"),
-   ("voile","Au-delà du Voile","not a planet but a cosmic tear: a round void of violet and gold energy with floating rock islands and threads of light, an immense dark throne silhouette at its center")]),
+   ("voile","Mal'tar","the ruins of a destroyed planet: huge broken continental fragments floating in space around a glowing scar, on the biggest fragment an ancient white academy with a tall spire (the Enclave of the Last Sun), dead gardens, a faint golden reactor glow deep below")]),
 ]
 # Boss de planète en haute qualité, un par image (combat unique)
 BHT=("Pixel art boss sprite, HD-2D style like Octopath Traveler, same art style as the attached reference image (but a different character).\n"
@@ -142,7 +148,9 @@ BOSSHD=[
  ("Le Simulacre parfait","L","a perfect holographic copy of a human soldier made of shimmering white and gold light, smooth faceless mirror visor, glitching pixels at the edges, two elegant light blades crossed, unnervingly calm"),
  ("Protocole du Seuil","D","a living security protocol of an ancient alien complex, a floating monolith of grey engraved metal with glowing runes, four mechanical arms unfolding with blades and lasers, a wide red scanning eye"),
  ("Noctis massacreur","O","a huge war hybrid, a muscular organic body fused with black mechanical armor plates and cables, one arm replaced by a giant chain blade, a second scythe arm, a cracked helmet showing one tired human eye, tragic and terrifying"),
- ("Noyau dur du Cartel","F","the brutal enforcer at the head of a crime cartel, a huge reptilian humanoid with dark green scales, heavy orange armor covered in gang graffiti, a smoking rotary cannon, gold chains, a cigar"),
+ ("Le Traître du conseil","L","a tall Auren council member who betrayed his people, flowing white and gold robes torn open over dark Dominion armor, a ceremonial staff turned into a crackling energy blade, a cold proud face with a hidden violet mark on the neck"),
+ ("Le Héraut du Dominion","F","the herald of a tyrant's fleet, a towering armored space commander in red and black plates with a burning standard banner on his back, a huge boarding hammer glowing orange, a helmet like a screaming mask"),
+ ("Xethir, dans le corps de Rhein","O","an old Lucens general possessed by a dark tyrant: a once noble white and gold uniform now torn and stained, his body moving like a puppet with violet threads of shadow pulling at his limbs, eyes burning violet, holding a long blade made of the Veil itself (violet and gold light), a crown of black smoke above his head"),
 ]
 
 # Donjons : une vignette ronde par donjon, 4 par image (même intégration que les planètes)
@@ -158,4 +166,15 @@ DJS=[
    ("dj-parade","Parade dorée","a festive parade of shiny golden robots marching under confetti and fireworks, gold and white"),
    ("dj-raid","Raid","a gigantic ruined war robot looming in violet smoke, cracked armor with glowing violet crystals, one burning eye, ominous"),
    ("dj-noel","Noël à Morn'zaar","a snowy Christmas market on metal docks, a Christmas tree made of scrap metal with colorful lights, falling snow, cozy warm glow")]),
+]
+
+# Acte III : ennemis des nouveaux mondes (Orya divisée, la bataille du Dernier Soleil)
+ACTE3=[
+ ("Aurens dissident","L","a rebel member of a utopian space station's order, white and gold robes with a torn sash, an improvised energy staff, angry and desperate face"),
+ ("Agent du Dominion","O","an infiltrated spy of a tyrant empire, sleek black bodysuit with violet lines, a mask that shows no face, twin curved daggers, crouching to strike"),
+ ("Drone de quarantaine","E","a round floating station security drone in white and blue, flashing quarantine lights, a cryo nozzle and a containment net launcher"),
+ ("Sentinelle Auralis","O","an elite guard of a space station's upper rank, tall ceremonial armor in white with dark violet plates corrupted by shadow, a long glaive, a visor glowing violet"),
+ ("Pilote du Dominion","F","a fighter pilot of a tyrant's fleet, red and black flight suit with a cracked helmet, a heavy blaster pistol and a burning jetpack"),
+ ("Drone d'abordage","D","a spider-like boarding drone with magnetic claws and a yellow electric cutting torch, sparks flying, hazard stripes"),
+ ("Tourelle d'abordage","D","a walking automated turret on three mechanical legs, twin rotary cannons crackling with yellow electricity, armored shield plates"),
 ]

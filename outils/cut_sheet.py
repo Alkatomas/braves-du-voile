@@ -75,6 +75,7 @@ for (y0,x0,m),(uid,st) in zip(order,S["ids"]):
     if uid==113 and st==4: H=78  # avec son chariot
     if isE and uid[2:] in ("Lutin de ferraille","Larme errante"): H=64  # petit lutin
     if isE and uid[2:].startswith("Destructeur"): H=130  # boss de raid
+    if isE and uid[2:] in ("Colosse de la ruelle","Le Gardien du vide"): H=118  # boss de planète HD
     if isE and uid[2:] in ("Père Néon","Mékhan-traîneau de Corvin","Krynn alpha","Coffre-fort ambulant","Gardien des Larmes"): H=104  # boss de Noël
     if isE and uid[2:] in ("Mékhan doré","Rat des conduits","Drone pirate","Chien de garde","Drone de sécurité","Drone d'entraînement","Drone-jouet farceur","Salamandre","Molosse de gang","Drone de guérilla","Fragment de RAG","Cristal de Nihil","Méduse de lumière"): H=70  # petits ennemis
     H=int(H*float(_os.environ.get("SPR_SCALE","2")))

@@ -188,3 +188,9 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .world img.planet{width:54px;height:54px;object-fit:contain;flex:none;filter:drop-shadow(0 0 6px #ffffff22)}.world.lock img.planet{filter:grayscale(.8) brightness(.6)}
 .panel.vol label{display:flex;align-items:center;gap:10px;margin:6px 0}.panel.vol span{width:84px;font-weight:600}.panel.vol b{width:46px;text-align:right;font:400 13px "Share Tech Mono",monospace;color:var(--mute)}
 .panel.vol input[type=range]{flex:1;accent-color:var(--cyan);height:28px}
+
+/* fiche d'unité en combat (appui long) */
+#binfo{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:60;min-width:220px;max-width:min(320px,90vw);background:rgba(10,12,24,.94);border:1px solid rgba(120,200,255,.35);border-radius:10px;padding:10px 12px;color:#e8ecff;font-size:13px;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#binfo .bi-h{border-left:4px solid;padding-left:8px;margin-bottom:8px}#binfo .bi-h b{display:block;font-size:15px}#binfo .bi-h span{opacity:.75;font-size:12px}
+#binfo .bi-g{display:grid;grid-template-columns:auto 1fr;gap:2px 12px}#binfo .bi-g span{opacity:.7}#binfo .bi-g b{text-align:right}
+#binfo .bi-l{margin-top:8px;font-size:12px;opacity:.85}#binfo .bon{color:#8ef0a8}#binfo .mal{color:#ff9a9a}

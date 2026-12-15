@@ -20,6 +20,12 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15d", d: "15 décembre 2026", t: "Les actes, en mieux", l: [
+    "Nyssara passe avant Fyrath : l'acte I se termine avec Vekar. L'acte II se termine avec la mort d'Elya.",
+    "L'acte III se termine avec la chute de Xethir… et l'arrivée du Rhein totalitaire. C'est la Meute qui accompagne Kael pendant cet acte.",
+    "Nouvelles images HD pour le Colosse de la ruelle et le Gardien du vide.",
+    "En combat, reste appuyé sur un héros ou un ennemi pour voir ses statistiques, ses bonus et ses altérations."
+  ] },
   { v: "2026-12-15c", d: "15 décembre 2026", t: "Corrections", l: [
     "Nouvelle option Réglages → Animations : « toujours » force les animations (invocation, évolution…) même si ton appareil demande moins de mouvement. C'était la cause des animations absentes chez certains.",
     "Sur iPhone et iPad, un avertissement explique comment ne pas perdre ta sauvegarde.",
@@ -313,7 +319,8 @@ const EART = (window.ARTX || {}).E || {}, EVAR = (window.ARTX || {}).EV || {}; c
 const BOSS_REC = { strates: [[11, 0.06], [114, 0.06]], fyrath: [[8, 0.05]], s82: [[3, 0.05], [117, 0.05]], voile: [[9, 0.04]] }, BOSS_PITY = 20;
 const BOSSU = new Set([116, ...Object.values(BOSS_REC).flat().map(x => x[0])]);
 const BOSS_UNIT = { "Rhein, pantin": 117, "Xethir": 9, "Zulech": 11, "Rhein Solarn": 10, "Korrag": 20 };
-const enemyArt = name => { for (const k in BOSS_UNIT) if (name.startsWith(k)) return artSpr(BOSS_UNIT[k], 6); let p = EART[name], key = name; if (!p) for (const k in EART) if (name.startsWith(k)) { p = EART[k]; key = k; break; } const ok = q => { const i = q && ARTIMG[q]; return i && i.complete && i.naturalWidth ? i : null; }; const vs = [p, ...(EVAR[key] || [])].map(ok).filter(Boolean); return vs.length ? vs[Math.floor(Math.random() * vs.length)] : null; };
+const EALIAS = { "Homme de main de l'Éclipse": "Homme de main Bragan", "Garde de l'Éclipse": "Garde du cartel" };
+const enemyArt = name => { name = EALIAS[name] || name; for (const k in BOSS_UNIT) if (name.startsWith(k)) return artSpr(BOSS_UNIT[k], 6); let p = EART[name], key = name; if (!p) for (const k in EART) if (name.startsWith(k)) { p = EART[k]; key = k; break; } const ok = q => { const i = q && ARTIMG[q]; return i && i.complete && i.naturalWidth ? i : null; }; const vs = [p, ...(EVAR[key] || [])].map(ok).filter(Boolean); return vs.length ? vs[Math.floor(Math.random() * vs.length)] : null; };
 function artPath(id, s) { const a = ART[id]; if (!a) return null; s = s || DEF[id].r; let best = null, bk = 0; for (const k in a) { if (+k <= s && +k > bk) { bk = +k; best = a[k]; } } if (!best) { let lo = 99; for (const k in a) if (+k < lo) { lo = +k; best = a[k]; } } return best; }
 const artSpr = (id, s) => { const p = artPath(id, s), im = p && ARTIMG[p]; return im && im.complete && im.naturalWidth ? im : null; };
 const chKey = (id, s) => window.CHIBI && typeof id === "number" ? CHIBI.keyFor(id, s || DEF[id].r) : null;
@@ -451,7 +458,7 @@ function closeModal() { $("#modal").hidden = true; }
 // ================= Vues =================
 const VIEWS = {};
 VIEWS.monde = () => {
-  const ACTS = { 1: ["Acte I · Héritage du Dernier Soleil", "Syntara"], 2: ["Acte II · L'Empire des Cendres", "Elya"], 3: ["Acte III · Le Dernier Vestige", "Rhein le rescapé"] };
+  const ACTS = { 1: ["Acte I · Héritage du Dernier Soleil", "Syntara"], 2: ["Acte II · L'Empire des Cendres", "Elya"], 3: ["Acte III · Le Dernier Vestige", "la Meute"] };
   let curA = 0;
   const wl = WORLDS.map((w, i) => {
     const hd = (w.act || 1) !== curA ? (curA = w.act || 1, `<div class="sec">${esc(ACTS[curA][0])} <small style="opacity:.7;font-weight:400">· guide : ${esc(ACTS[curA][1])}</small></div>`) : "";
@@ -460,7 +467,7 @@ VIEWS.monde = () => {
   }).join("");
   $("#view").innerHTML = `<div class="hero"><canvas id="heroc"></canvas><div class="t"><h1>Braves du Voile</h1><p>Héritage du Dernier Soleil · ${cdxSeen()}/${CDX().length} héros rencontrés</p></div></div>
   <div class="soon"><b>Scènes d'histoire</b><span>Prochainement</span><p>Des dialogues entre les personnages avant et après chaque boss, tirés des tomes, façon Tales of Berseria.</p></div>
-  ${wl}<div class="sec">Acte IV · La Réalité fracturée</div><button class="world lock" data-a="locked" data-x=""><span class="ball" style="background:radial-gradient(circle at 35% 35%,#5a3a8a,#0a0612)"></span><span class="grow"><h3>La faille ne se referme pas</h3><small>Le Rhein vainqueur, le Râle, et une guerre entre les réalités</small></span><span class="prog">Arrive bientôt</span></button>`;
+  ${wl}<div class="sec">Acte IV · La Réalité fracturée</div><button class="world lock" data-a="locked" data-x=""><span class="ball" style="background:radial-gradient(circle at 35% 35%,#5a3a8a,#0a0612)"></span><span class="grow"><h3>La faille ne se referme pas</h3><small>Le Rhein totalitaire est trop puissant. La Meute et Syntara tiennent bon… en attendant de l'aide.</small></span><span class="prog">Arrive bientôt</span></button>`;
 };
 const ballOf = (id, c1, c2) => (window.PLANET || {})[id] ? `<img class="planet" src="${PLANET[id]}" alt="">` : `<span class="ball" style="background:radial-gradient(circle at 35% 35%,${c1},${c2})"></span>`;
 const djBtn = (dj, tag) => { const done = dj.tiers.filter((_, z) => S.clr[dj.id + z]).length; return `<button class="world" data-a="world" data-x="${dj.id}">${ballOf(dj.id, dj.ball[0], dj.ball[1])}<span class="grow"><h3>${esc(dj.n)}${tag ? ` <span class="evt">${tag}</span>` : ""}</h3><small>${esc(dj.sub)} · ${esc(dj.desc)}</small></span><span class="prog">${done}/${dj.tiers.length}</span></button>`; };
@@ -904,9 +911,11 @@ function buildCards() {
   B.cards = [...document.querySelectorAll("#cards .bc")].map(el => ({ el, hp: el.querySelector(".hp i"), hpb: el.querySelector(".hp"), bb: el.querySelector(".bbb i"), tag: el.querySelector(".tag"), st: el.querySelector(".st"), k: "" }));
   B.cards.forEach((c, i) => {
     let y0 = 0;
-    c.el.addEventListener("pointerdown", e => { y0 = e.clientY; c.el.classList.add("press"); e.preventDefault(); });
-    c.el.addEventListener("pointerup", e => { c.el.classList.remove("press"); const dy = e.clientY - y0, a = B && B.allies[i]; if (!a) return; if (dy < -22) act(a, canSBB(a) ? "sbb" : canBB(a) ? "bb" : "atk"); else if (dy > 22) act(a, "guard"); else act(a, "atk"); });
-    c.el.addEventListener("pointercancel", () => c.el.classList.remove("press"));
+    let lp = null, shown = false;
+    c.el.addEventListener("pointerdown", e => { y0 = e.clientY; shown = false; c.el.classList.add("press"); e.preventDefault(); lp = setTimeout(() => { const a = B && B.allies[i]; if (a) { shown = true; infoShow(a); } }, 450); });
+    c.el.addEventListener("pointermove", e => { if (lp && Math.abs(e.clientY - y0) > 14) { clearTimeout(lp); lp = null; } });
+    c.el.addEventListener("pointerup", e => { clearTimeout(lp); c.el.classList.remove("press"); if (shown) { shown = false; return infoHide(); } const dy = e.clientY - y0, a = B && B.allies[i]; if (!a) return; if (dy < -22) act(a, canSBB(a) ? "sbb" : canBB(a) ? "bb" : "atk"); else if (dy > 22) act(a, "guard"); else act(a, "atk"); });
+    c.el.addEventListener("pointercancel", () => { clearTimeout(lp); shown = false; infoHide(); c.el.classList.remove("press"); });
   });
 }
 function updCards() {
@@ -1293,8 +1302,25 @@ function drawBattle(c, t) {
   if (B.phase === "enemy") { x.fillStyle = "#ff5a6acc"; x.font = "700 12px 'Chakra Petch'"; x.textAlign = "right"; x.fillText("Tour ennemi", W - 10, H - 10); }
   updCards();
 }
+// Appui long : la fiche d'une unité en combat (alliés et ennemis)
+let LP = null;
+function infoShow(u) {
+  if (!u) return; const pct = v => Math.round(v * 100) + " %";
+  const bufN = { atk: "ATK", def: "DEF", crit: "Critiques", mit: "Dégâts reçus -", regen: "Régénération", bcf: "Jauge BB/tour", spark: "Spark" };
+  const bufs = Object.entries(u.buf || {}).filter(([, v]) => v && v[1] > 0).map(([k, v]) => `${bufN[k] || k} ${k === "bcf" ? "+" + v[0] : (k === "mit" ? "" : "+") + pct(v[0])} · ${v[1]} t.`);
+  const sts = Object.entries(u.st || {}).filter(([, v]) => v).map(([k, v]) => `${STN[k] || k}${Array.isArray(v) ? " · " + v[1] + " t." : typeof v === "number" ? " · " + v + " t." : ""}`);
+  const debs = Object.entries(u.deb || {}).filter(([, v]) => v).map(([k, v]) => `${STN[k] || k}${Array.isArray(v) ? " " + pct(v[0]) : ""}`);
+  const stars = u.side === "a" ? " " + "★".repeat(u.u.s) : "";
+  const el = $("#binfo"); el.innerHTML = `<div class="bi-h" style="border-color:${EL[u.el].c}"><b>${esc(u.name)}</b><span>${EL[u.el].n}${stars}${u.side === "e" ? " · niv. " + u.lv : ""}${u.boss ? " · Boss" : u.mini ? " · Lieutenant" : ""}</span></div>
+  <div class="bi-g"><span>PV</span><b>${fmt(Math.max(0, Math.round(u.hp)))} / ${fmt(u.max)}</b><span>ATK</span><b>${fmt(Math.round(u.atk))}</b><span>DEF</span><b>${fmt(Math.round(u.def))}</b>${u.side === "a" ? `<span>REC</span><b>${fmt(Math.round(u.rec))}</b><span>Jauge BB</span><b>${Math.floor(u.bb)} / ${u.cost}</b>` : ""}</div>
+  ${bufs.length ? `<div class="bi-l bon">${bufs.map(esc).join("<br>")}</div>` : ""}${sts.length || debs.length ? `<div class="bi-l mal">${[...sts, ...debs].map(esc).join("<br>")}</div>` : ""}${!bufs.length && !sts.length && !debs.length ? `<div class="bi-l">Aucun effet en cours</div>` : ""}`;
+  el.hidden = false;
+}
+function infoHide() { if (LP) { clearTimeout(LP.t); LP = null; } $("#binfo").hidden = true; }
+function unitAt(px, py) { let best = null, bd = 1e9; for (const u of [...alive(B.enemies), ...alive(B.allies)]) { if (u.hx == null) continue; const d = Math.hypot(u.hx - px, u.hy - (u.h || 60) / 2 - py); if (d < bd) { bd = d; best = u; } } return bd < 90 ? best : null; }
 function fieldTap(e) {
   if (!B) return; const r = $("#fld").getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  infoHide(); const x0 = e.clientX, y0 = e.clientY; LP = { x0, y0, t: setTimeout(() => { const u = B && unitAt(px, py); if (u) { infoShow(u); sfx("tap"); } }, 420) };
   let best = null, bd = 1e9; for (const en of alive(B.enemies)) { const d = Math.hypot(en.hx - px, en.hy - en.h / 2 - py); if (d < bd) { bd = d; best = en; } }
   if (best && bd < 90) { B.tgt = best; sfx("tap"); }
 }
@@ -1402,6 +1428,8 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-a]")
 document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => { UI.pickSlot = -1; UI.multi = false; UI.msel = []; go(b.dataset.v); }));
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal" && S.started && !(B && B.phase === "done")) closeModal(); });
 $("#fld").addEventListener("pointerdown", fieldTap);
+["pointerup", "pointercancel", "pointerleave"].forEach(ev => $("#fld").addEventListener(ev, infoHide));
+$("#fld").addEventListener("pointermove", e => { if (LP && Math.hypot(e.clientX - LP.x0, e.clientY - LP.y0) > 14) infoHide(); });
 $("#bauto").addEventListener("click", () => { if (!B) return; B.auto = !B.auto; $("#bauto").classList.toggle("on", B.auto); if (B.auto) autoPlay(); });
 $("#bspd").addEventListener("click", () => { SPEED = SPEED === 1 ? 2 : 1; $("#bspd").textContent = "×" + SPEED; });
 $("#bquit").addEventListener("click", () => { if (!B || B.phase === "done") return; if (B.raid) return modal(`<h2 class="f">Terminer le raid ?</h2><p>Tes dégâts (${fmt(B.raidDmg)}) sont comptés et l'essai est consommé.</p><div class="btns"><button class="gold" data-a="giveup">Terminer</button><button class="ghost" data-a="close">Continuer</button></div>`); modal(`<h2 class="f">Fuir le combat ?</h2><p>Tu ne gardes ni l'XP ni le butin de cette tentative.</p><div class="btns"><button class="gold" data-a="giveup">Fuir</button><button class="ghost" data-a="close">Rester</button></div>`); });

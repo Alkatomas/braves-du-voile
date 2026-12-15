@@ -254,6 +254,8 @@ _W=DONJ[4:]+WORLD
 EGROUPS+=[("Ennemis",_W[k:k+4]) for k in range(0,len(_W),4)]
 EGROUPS+=[("Velaris",VELARIS[:4]),("Velaris",VELARIS[4:]+[VELARIS_BOSS])]
 EGROUPS+=[("Donjons",DONJ2[:4]),("Donjons",DONJ2[4:])]
+from media import ACTE3
+EGROUPS+=[("Acte III",ACTE3[:4]),("Acte III",ACTE3[4:])]
 ENEMS=[]; ESHEETS=[]
 for k,(t,lst) in enumerate(EGROUPS):
     ENEMS.append({"n":"Ennemis "+str(k+1),"title":t+" : "+", ".join(n for n,_,_ in lst)+(" · joins un sprite d'ennemi existant comme référence de style" if k==0 else ""),"done":_edone(lst),"prompt":eprompt(lst)})
