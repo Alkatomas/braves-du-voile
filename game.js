@@ -20,9 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
-  { v: "2026-12-15g", d: "15 décembre 2026", t: "Vanika porte chance", l: [
+  { v: "2026-12-15h", d: "15 décembre 2026", t: "Vanika porte chance, et deux boss HD", l: [
     "Vanika porte chance : son SBB « Garantie totale » déclenche un JACKPOT. Jusqu'à la fin du combat, les chances de recruter le boss et le butin du boss sont doublées, en plus de son bonus de butin habituel.",
-    "Nouvelles illustrations de planètes : Orya divisée, la bataille du Dernier Soleil, Mal'tar, et l'acte IV."
+    "Nouvelles illustrations de planètes : Orya divisée, la bataille du Dernier Soleil, Mal'tar, et l'acte IV.",
+    "Boss HD : le Krynn alpha (Velaris) et Xethir dans le corps de Rhein (Mal'tar) ont leur nouveau grand format."
   ] },
   { v: "2026-12-15f", d: "15 décembre 2026", t: "Refonte des BB et SBB", l: [
     "Chaque héros a maintenant un style de compétence, affiché dans sa fiche et dans le Codex : Lame, Salve, Traque, Rempart, Sentinelle, Soin, Aube, Chant, Tactique, Lien, Brise-garde ou Fléau.",
@@ -397,7 +398,7 @@ const BOSS_REC = { strates: [[11, 0.06], [114, 0.06]], fyrath: [[8, 0.05]], s82:
 const BOSSU = new Set([116, ...Object.values(BOSS_REC).flat().map(x => x[0])]);
 const BOSS_UNIT = { "Rhein, pantin": 117, "Xethir": 9, "Zulech": 11, "Rhein Solarn": 10, "Korrag": 20 };
 const EALIAS = { "Homme de main de l'Éclipse": "Homme de main Bragan", "Garde de l'Éclipse": "Garde du cartel" };
-const enemyArt = name => { name = EALIAS[name] || name; for (const k in BOSS_UNIT) if (name.startsWith(k)) return artSpr(BOSS_UNIT[k], 6); let p = EART[name], key = name; if (!p) for (const k in EART) if (name.startsWith(k)) { p = EART[k]; key = k; break; } const ok = q => { const i = q && ARTIMG[q]; return i && i.complete && i.naturalWidth ? i : null; }; const vs = [p, ...(EVAR[key] || [])].map(ok).filter(Boolean); return vs.length ? vs[Math.floor(Math.random() * vs.length)] : null; };
+const enemyArt = name => { name = EALIAS[name] || name; if (!EART[name]) for (const k in BOSS_UNIT) if (name.startsWith(k)) return artSpr(BOSS_UNIT[k], 6); /* un boss HD dédié passe avant le sprite du héros */ let p = EART[name], key = name; if (!p) for (const k in EART) if (name.startsWith(k)) { p = EART[k]; key = k; break; } const ok = q => { const i = q && ARTIMG[q]; return i && i.complete && i.naturalWidth ? i : null; }; const vs = [p, ...(EVAR[key] || [])].map(ok).filter(Boolean); return vs.length ? vs[Math.floor(Math.random() * vs.length)] : null; };
 function artPath(id, s) { const a = ART[id]; if (!a) return null; s = s || DEF[id].r; let best = null, bk = 0; for (const k in a) { if (+k <= s && +k > bk) { bk = +k; best = a[k]; } } if (!best) { let lo = 99; for (const k in a) if (+k < lo) { lo = +k; best = a[k]; } } return best; }
 const artSpr = (id, s) => { const p = artPath(id, s), im = p && ARTIMG[p]; return im && im.complete && im.naturalWidth ? im : null; };
 const chKey = (id, s) => window.CHIBI && typeof id === "number" ? CHIBI.keyFor(id, s || DEF[id].r) : null;
