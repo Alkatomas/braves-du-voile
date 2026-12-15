@@ -20,6 +20,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15a", d: "15 décembre 2026", t: "Les mékhans changent de couleur", l: [
+    "Les mékhans de fusion existent maintenant dans les six éléments, avec de nouveaux sprites : d'exercice (1★), d'élite (3★) et dorés (5★).",
+    "Fusionné avec une unité du même élément, un mékhan rapporte 50 % d'expérience en plus : choisis-les bien !",
+    "Six nouveaux donjons de mékhans, un par élément, pour farmer pile l'élément de tes héros. La Salle des mékhans classique donne tous les éléments au hasard."
+  ] },
   { v: "2026-12-12a", d: "12 décembre 2026", t: "Vanika, la banque honnête", l: [
     "Nouveau héros de bêta-testeur : Vanika (Lumière, 3★ à 6★, défenseur).",
     "Dans une autre réalité, Zulech n'a jamais pris son fauteuil : petit, debout et honnête, il prête, protège et tient parole.",
@@ -87,6 +92,7 @@ const DJREW = {
   "dj-parade": () => "Mékhans dorés en masse",
   "dj-faille": () => "Gemmes, Larmes, Éclats · héros rares de l'élément",
   "dj-xp": t => ["Mékhans d'exercice", "Mékhans d'exercice, rares d'élite", "Mékhans d'élite", "Mékhans d'élite, dorés très rares", "Mékhans d'élite, dorés rares"][t],
+  ...Object.fromEntries([..."FETDLO"].map(e => ["dj-xp-" + e, t => ["Mékhans d'exercice", "Mékhans d'exercice, rares d'élite", "Mékhans d'élite", "Mékhans d'élite, dorés très rares", "Mékhans d'élite, dorés rares"][t] + " de l'élément"])),
   "dj-or": t => "Zels ×" + [2, 3, 4, 6, 8][t],
   "dj-eclats": t => (t + 2) + " à " + (t + 4) + " éclats par victoire" + (t >= 3 ? " · Larmes" : ""),
   "dj-larmes": t => ["1 à 2", "2 à 3", "3 à 5", "5 à 7", "7 à 10"][t] + " Larmes par victoire"
@@ -111,6 +117,7 @@ function migrate() { // Jared (79) fusionné dans Kael (1)
   S.units.forEach(u => { if (u.id === 79) u.id = 1; }); if (S.seen[79]) { S.seen[1] = 1; delete S.seen[79]; } if (S.maxs && S.maxs[79]) { S.maxs[1] = Math.max(S.maxs[1] || 0, S.maxs[79]); delete S.maxs[79]; }
   S.units = S.units.filter(u => DEF[u.id]); S.squad = S.squad.filter(uid => S.units.some(u => u.u === uid)); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const MK = (t, el) => { const e = el || "FETDLO"[Math.floor(Math.random() * 6)], b = { 1: "T", 2: "D", 3: "L" }[t]; return e === b ? "m" + t : "m" + t + e; };
 function addUnit(id, s, lvl) { const d = DEF[id]; const u = { u: S.uid++, id, s: s || d.r, lvl: lvl || 1, xp: 0 }; S.units.push(u); if (!d.fodder) { S.seen[id] = 1; reach(id, u.s); } return u; }
 function reach(id, s) { S.maxs = S.maxs || {}; if (!S.maxs[id] || S.maxs[id] < s) S.maxs[id] = s; }
 const byUid = uid => S.units.find(u => u.u === uid);
@@ -807,6 +814,7 @@ function makeWave(wid, zi, k, lv) {
   if (isDj(wid)) {
     const t = zi, el = () => pick(Object.keys(EL)), n = ri(2, 3 + (t >= 2 ? 1 : 0));
     const boss = (nm, e, sp, k2) => { const b = mkEnemy(nm, e, lv + 2 + t, true, sp ? "h" : "c", sp); b.max = b.hp = Math.round(b.max * (0.8 + 0.15 * t)); return b; };
+    if (wid.startsWith("dj-xp-")) { const el = wid.slice(6); return k === 2 ? [mkEnemy("Mékhan d'exercice", el, lv, false, "h", "mekhan"), boss("Mékhan instructeur", el, "mekhan"), mkEnemy("Mékhan d'exercice", el, lv, false, "h", "mekhan")] : Array.from({ length: n }, () => mkEnemy(t >= 3 && Math.random() < 0.05 ? "Mékhan doré" : "Mékhan d'exercice", el, lv, false, "h", "mekhan")); }
     if (wid === "dj-xp") return k === 2 ? [mkEnemy("Mékhan d'exercice", "T", lv, false, "h", "mekhan"), boss("Mékhan instructeur", "L", "mekhan"), mkEnemy("Mékhan d'exercice", "D", lv, false, "h", "mekhan")] : Array.from({ length: n }, () => mkEnemy(t >= 3 && Math.random() < 0.05 ? "Mékhan doré" : "Mékhan d'exercice", pick(["T", "D", "L"]), lv, false, "h", "mekhan"));
     if (wid === "dj-or") return k === 2 ? [boss("Coffre-fort ambulant", "L", "mekhan")] : Array.from({ length: n }, () => mkEnemy(pick(["Pilleur de coffres", "Mékhan comptable", "Garde de Corvin"]), el(), lv, false, "h", pick(["humain", "mekhan", "vashari"])));
     if (wid === "dj-eclats") return k === 2 ? [boss("Forgeron mékhan", "F", "mekhan")] : Array.from({ length: n }, () => { const e = el(); return mkEnemy("Golem d'éclats " + EL[e].n, e, lv, false, "c"); });
@@ -1003,11 +1011,11 @@ function kill(e) {
   if (Math.random() < gp * (e.boss ? 5 : 1)) { B.drops.push("gem"); pop(e, "GEMME !", "#9ff", true); }
   // butin
   if (B.wid === "dj-noel") { const t = B.zi; B.flo = (B.flo || 0) + ri([1, 2, 3, 5][t], [2, 4, 6, 10][t]) * (e.boss ? (t === 3 ? 6 : 3) : 1); if (Math.random() < 0.25) B.drops.push("sh:" + e.el);  if (e.boss && e.name === "Père Néon") { S.ev.pn = (S.ev.pn || 0) + 1; if (Math.random() < 0.04 || S.ev.pn >= 25) { S.ev.pn = 0; B.drops.push("u:116"); pop(e, "IL REJOINT LA MEUTE !", "#ff5ec8", true); } } }
-  else if (B.wid === "dj-parade") { const r = Math.random(); if (r < 0.03) B.drops.push("m3"); else if (r < 0.5) B.drops.push("m2"); }
+  else if (B.wid === "dj-parade") { const r = Math.random(); if (r < 0.03) B.drops.push(MK(3)); else if (r < 0.5) B.drops.push(MK(2)); }
   else if (B.wid === "dj-faille") { const el = (S.faille || { el: "O" }).el; B.drops.push("sh:" + el); if (Math.random() < (e.boss ? 1 : 0.3)) B.drops.push("larme"); if (e.boss) { B.drops.push("gem", "gem"); if (Math.random() < 0.5) B.drops.push("gem"); const pool = UNITS_P.filter(u => u.el === el && u.r >= 3); if (pool.length && Math.random() < 0.25) B.drops.push("u:" + pickWeighted(pool).id); } }
   else if (isDj(B.wid)) {
     const t = B.zi, r = Math.random;
-    if (B.wid === "dj-xp") { const P = [[0.3, 0, 0], [0.6, 0.02, 0], [0.7, 0.15, 0], [0.5, 0.4, 0.008], [0.2, 0.6, 0.02]][t], k = e.boss ? 2 : 1; for (let i = 0; i < k; i++) { if (r() < P[0]) B.drops.push("m1"); if (r() < P[1]) B.drops.push("m2"); if (r() < P[2] + (e.name === "Mékhan doré" ? 0.08 : 0)) B.drops.push("m3"); } }
+    if (B.wid.startsWith("dj-xp")) { const mel = B.wid.length > 5 ? B.wid.slice(6) : null; const P = [[0.3, 0, 0], [0.6, 0.02, 0], [0.7, 0.15, 0], [0.5, 0.4, 0.008], [0.2, 0.6, 0.02]][t], k = e.boss ? 2 : 1; for (let i = 0; i < k; i++) { if (r() < P[0]) B.drops.push(MK(1, mel)); if (r() < P[1]) B.drops.push(MK(2, mel)); if (r() < P[2] + (e.name === "Mékhan doré" ? 0.08 : 0)) B.drops.push(MK(3, mel)); } }
     else if (B.wid === "dj-or") { B.zel += Math.round((100 + e.lv * 50) * [2, 3, 4, 6, 8][t] * (e.boss ? 3 : 1)); }
     else if (B.wid === "dj-eclats") { const nb = e.boss ? 2 + t : (r() < 0.5 ? 1 : 0) + (t >= 2 ? 1 : 0); for (let i = 0; i < nb; i++) B.drops.push("sh:" + (r() < 0.5 ? e.el : pick(Object.keys(EL)))); if (t >= 3 && e.boss) B.drops.push("larme"); }
     else { const nb = e.boss ? [1, 2, 2, 3, 4][t] : (r() < [0.3, 0.5, 0.7, 0.9, 1][t] ? 1 : 0) + (t >= 3 && r() < 0.5 ? 1 : 0); for (let i = 0; i < nb; i++) B.drops.push("larme"); }
@@ -1015,7 +1023,7 @@ function kill(e) {
     if (e.boss) B.drops.push("sh:" + e.el, "sh:" + e.el, "sh:" + e.el); else if (Math.random() < 0.6) B.drops.push("sh:" + e.el);
     if (e.boss) B.drops.push("larme");
     if (Math.random() < 0.15) { const wi = WORLDS.findIndex(w => w.id === B.wid), maxR = wi >= 3 ? 3 : 2; const pool = UNITS_P.filter(u => u.r <= maxR && B.W.els.includes(u.el) && (u.r < 3 || Math.random() < 0.3)); if (pool.length) B.drops.push("u:" + pickWeighted(pool).id); }
-    if (Math.random() < 0.15) B.drops.push(Math.random() < 0.1 ? "m2" : "m1");
+    if (Math.random() < 0.15) B.drops.push(MK(Math.random() < 0.1 ? 2 : 1));
   }
 }
 function checkEnd() {
@@ -1099,7 +1107,7 @@ function victory() {
   if (first && isBossZ(B.wid, B.zi)) B.drops.push("larme");
   const GIFT = { irkan: 103, s82: 13 }; if (first && isBossZ(B.wid, B.zi) && GIFT[B.wid]) B.drops.push("u:" + GIFT[B.wid]);
   if (isBossZ(B.wid, B.zi) && BOSS_REC[B.wid]) { S.bp = S.bp || {}; for (const [id, c] of BOSS_REC[B.wid]) { S.bp[id] = (S.bp[id] || 0) + 1; if (Math.random() < c || S.bp[id] >= BOSS_PITY) { S.bp[id] = 0; B.drops.push("u:" + id); toast(DEF[id].n + " rejoint la Meute !"); } } }
-  const xp = Math.round((1 + 0.03 * roomLv("repos")) * (200 + 9 * Math.pow(B.lv, 1.5)) * (B.wid === "dj-xp" ? 1.5 : 1));
+  const xp = Math.round((1 + 0.03 * roomLv("repos")) * (200 + 9 * Math.pow(B.lv, 1.5)) * (B.wid.startsWith("dj-xp") ? 1.5 : 1));
   B.zel += Math.round(500 + B.lv * 60); B.zel = Math.round(B.zel * (1 + 0.04 * roomLv("infirmerie")));
   const tot = B.allies.reduce((t, a) => t + (a.dmg || 0), 0) || 1, best = Math.max(...B.allies.map(a => a.dmg || 0));
   const lines = B.allies.map(a => { const u = a.fr ? null : byUid(a.u.u); const ups = u ? gainXp(u, xp) : 0; const dm = a.dmg || 0, pc = Math.round(dm / tot * 100);
@@ -1112,7 +1120,7 @@ function victory() {
   if (B.wid === eventDj()) { B.drops = B.drops.concat(B.drops.filter(d => d !== "gem")); B.zel *= 2; }
   if (B.flo) { S.ev.flo += B.flo; B.drops.push("flo:" + B.flo); }
   for (const d of B.drops) {
-    if (d === "m1" || d === "m2" || d === "m3") { addUnit(d); got.push(`<div class="mat"><img class="pix" src="${unitURL(d)}" width="22" alt="">${esc(DEF[d].n)}</div>`); }
+    if (DEF[d] && DEF[d].fodder) { addUnit(d); got.push(`<div class="mat"><img class="pix" src="${unitURL(d)}" width="22" alt="">${esc(DEF[d].n)}</div>`); }
     else if (d.startsWith && d.startsWith("flo:")) { got.push(`<div class="mat"><span class="flo">❄</span>+${d.slice(4)} Flocons</div>`); }
     else if (d === "gem") { S.gems++; got.push(`<div class="mat"><span class="gem"></span>Gemme trouvée !</div>`); }
     else if (d === "larme") { S.mats.larme++; got.push(`<div class="mat"><span class="shard" style="background:#5ee6d0;border-radius:50% 0 50% 50%"></span>Larme du Souffle</div>`); }

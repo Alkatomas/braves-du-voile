@@ -68,6 +68,7 @@ for (y0,x0,m),(uid,st) in zip(order,S["ids"]):
     if uid==122: H={2:54,3:62,4:76,5:88,6:104}.get(st,H)  # Écrou : petit robot puis méga-armure
     if uid==119: H={2:76,3:80,4:70,5:84,6:92}.get(st,H)  # Boulon : accroupie puis traîneau
     if uid==116 and st==6: H=86  # charge horizontale
+    if isinstance(uid,str) and re.match(r"m[123]",uid): H={"1":56,"2":70,"3":76}[uid[1]]  # mékhans de fusion
     if uid==120: H={2:84,3:88,4:90,5:92,6:96}.get(st,H)  # Brune un peu plus grande
     if uid==28: H={0:74,4:74,5:86,6:86}.get(st,H)  # Veyne plus petite
     if uid==111 and st==5: H=76  # accroupie dans la neige
