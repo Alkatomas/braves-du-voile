@@ -20,6 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15v", d: "15 décembre 2026", t: "Décors HD d'Eralith et de Velaris", l: [
+    "Eralith : la cour ensoleillée du cloître Lucens, puis l'enclave souterraine en ruines où rôde le Krynn alpha.",
+    "Velaris : le festin de la tribu, pour les dernières zones et le Grand Dévoreur.",
+    "Un monde peut maintenant avoir un décor réservé à son combat final (bientôt : la scène du maestro sur Fyrath)."] },
   { v: "2026-12-15u", d: "15 décembre 2026", t: "Vignettes des donjons de mékhans", l: [
     "Les six donjons de mékhans élémentaires ont leur illustration : salle de lave, salle inondée, serre, salle des bobines, hall de lumière et salle d'ombre."] },
   { v: "2026-12-15t", d: "15 décembre 2026", t: "Le Krynn retrouve sa planète", l: [
@@ -870,7 +874,7 @@ const bgOk = im => im && im.complete && im.naturalWidth ? im : null;
 // décor : variante « -b » pour la seconde moitié des zones (et le boss) quand elle existe
 // décors : base, puis variantes « -m », « -n » (milieu) et « -b » (fin et boss) si elles existent, réparties sur les zones
 const BGALIAS = { orya2: "aurora", dsoleil: "voile" };
-const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w => w.id === wid); if (W) { const bk = BGALIAS[wid] || wid, vs = [bk, bk + "-m", bk + "-n", bk + "-b"].map(k => bgOk(BGIMG[k])).filter(Boolean); if (vs.length) return vs[Math.min(vs.length - 1, Math.floor(zi * vs.length / W.zones.length))]; } return bgOk(BGIMG[wid] || (isDj(wid) && BGIMG.donjon)); };
+const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w => w.id === wid); if (W) { const bk = BGALIAS[wid] || wid; if (zi === W.zones.length - 1 && bgOk(BGIMG[bk + "-z"])) return bgOk(BGIMG[bk + "-z"]); /* décor dédié au combat final */ const vs = [bk, bk + "-m", bk + "-n", bk + "-b"].map(k => bgOk(BGIMG[k])).filter(Boolean); if (vs.length) return vs[Math.min(vs.length - 1, Math.floor(zi * vs.length / W.zones.length))]; } return bgOk(BGIMG[wid] || (isDj(wid) && BGIMG.donjon)); };
 function drawCover(x, im, W, H, t, ay = 0.6) { const s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.04, w = im.naturalWidth * s, h = im.naturalHeight * s; x.imageSmoothingEnabled = false; x.drawImage(im, (W - w) / 2 + Math.sin(t * 0.0002) * W * 0.01, (H - h) * ay, w, h); }
 const ATKIMG = {}; for (const k in (window.ATKART || {})) { const im = new Image(); im.src = window.ATKART[k]; ATKIMG[k] = im; }
 let MUS = null, MUSK = "";
