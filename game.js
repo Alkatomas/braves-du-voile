@@ -20,6 +20,14 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15za", d: "15 décembre 2026", t: "Pomme et Azylyss, ennemis plus coriaces", l: [
+    "Deux nouveaux héros de bêta-testeurs, de 3★ à 6★ : Pomme (Ombre, voleur) et Azylyss (Eau, soigneuse).",
+    "Pomme, la nuit blanche : dans l'équipe ou en ami, l'XP gagnée par tes héros augmente (×1,2 à ×1,4). Son BB chaparde des zels, son SBB « Encore une partie ! » lui rend de la jauge pour chaque ennemi achevé.",
+    "Azylyss : soins de groupe avec 15 % de « Oups ! » (une maladresse qui soigne 50 % de plus). Son SBB « Prête à tout » donne le sursis à toute l'équipe.",
+    "Nouveau lien : « Les bêta-testeurs » (Vanika, Pomme et Azylyss).",
+    "Les ennemis sont plus coriaces : PV +30 % et ATK +10 %, avec une montée douce sur les premiers niveaux pour ne pas brusquer les débutants.",
+    "Sur la version web : si tu n'es pas connecté, le jeu te propose de créer un compte ou de te connecter (avec « Plus tard » et « Ne plus demander »)."
+  ] },
   { v: "2026-12-15z", d: "15 décembre 2026", t: "Compte en ligne", l: [
     "Nouveau dans Plus : crée un compte avec un pseudo et un mot de passe pour sauvegarder ta partie en ligne et la retrouver sur tous tes appareils.",
     "Ta progression s'envoie toute seule (au plus une fois par minute, et quand tu quittes le jeu).",
@@ -216,6 +224,9 @@ function migrate() { // Jared (79) fusionné dans Kael (1)
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} CLOUD_DIRTY = 1; }
 // Vanika, la banque honnête : le seul héros qui augmente les chances de butin (s'il est dans l'équipe)
 const VANIKA_LOOT = { 3: 1.3, 4: 1.3, 5: 1.4, 6: 1.5 };
+// Pomme, la nuit blanche : le seul héros qui augmente l'XP gagnée par l'équipe
+const POMME_XP = { 3: 1.2, 4: 1.2, 5: 1.3, 6: 1.4 };
+const xpMul = party => Math.max(1, ...party.filter(u => u && u.id === 125).map(u => POMME_XP[u.s] || 1.2));
 const lootMul = party => Math.max(1, ...party.filter(u => u && u.id === 124).map(u => VANIKA_LOOT[u.s] || 1.3));
 const animCls = () => document.documentElement.classList.toggle("forceanim", S.anim === "on");
 const MK = (t, el) => { const e = el || "FETDLO"[Math.floor(Math.random() * 6)], b = { 1: "T", 2: "D", 3: "L" }[t]; return e === b ? "m" + t : "m" + t + e; };
@@ -269,7 +280,7 @@ const KIT = {
   109: "salve", 110: "chant", 114: "traque", 120: "lame", 123: "salve",
   3: "rempart", 6: "sentinelle", 13: "rempart", 19: "rempart", 24: "rempart", 26: "sentinelle", 34: "sentinelle", 44: "rempart", 53: "rempart", 57: "sentinelle",
   62: "rempart", 74: "sentinelle", 77: "sentinelle", 78: "rempart", 83: "sentinelle", 88: "rempart", 90: "rempart", 96: "rempart", 99: "sentinelle",
-  101: "sentinelle", 106: "sentinelle", 107: "rempart", 122: "rempart", 124: "rempart",
+  101: "sentinelle", 106: "sentinelle", 107: "rempart", 122: "rempart", 124: "rempart", 125: "traque", 126: "soin",
   5: "soin", 14: "chant", 16: "soin", 17: "aube", 29: "soin", 33: "chant", 37: "aube", 43: "soin", 49: "aube", 52: "soin", 58: "soin", 66: "aube", 68: "soin",
   75: "chant", 82: "soin", 89: "aube", 98: "aube", 104: "aube", 112: "aube", 113: "chant", 119: "chant",
   4: "tactique", 15: "lien", 18: "tactique", 21: "lien", 31: "tactique", 39: "lien", 40: "chant", 45: "tactique", 48: "tactique", 50: "lien", 54: "tactique",
@@ -282,7 +293,7 @@ const KIT = {
 const ROLE_KIT = { ATK: "salve", DEF: "rempart", SOIN: "soin", EQU: "tactique", BRK: "fleau" };
 const kitOf = d => KIT[d.id] || ROLE_KIT[d.role];
 // Sursis : le SBB permet à toute l'équipe de survivre à un coup fatal pendant 1 tour
-const ANGE = new Set([112, 3, 5, 13]);
+const ANGE = new Set([112, 3, 5, 13, 126]);
 // Kits de base. g : puissance selon les étoiles, V : valeur qui monte avec les étoiles (plafonnée), t : durée, hb : coups en plus, stt : altération de l'élément
 const KITS = {
   lame: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 0, m: 9.5 * g, h: 8 + hb }, buf: { atk: [V(0.5), t] } } : { dmg: { aoe: 0, m: 5 * g, h: 5 + hb }, buf: { crit: [V(0.2, 0.45), t] } },
@@ -320,6 +331,8 @@ const VARK = {
   112: (f, sb, { V, t }) => { if (sb) f.buf.atk = [V(0.4), t]; else f.bcGain = 3; }, // Alesha de Noël : le chant qui veille
   113: (f, sb, { g }) => { f.heal = [(sb ? 0.5 : 0.3) * g, sb ? 0.1 : 0.05]; }, // Grelot de Noël : la bûche partagée
   124: (f, sb, { V, t }) => { f.buf.mit = [V(sb ? 0.25 : 0.2, sb ? 0.4 : 0.3), t]; if (sb) { f.buf.regen = [0.05, t]; f.bcGain = 3; f.jack = 2; } }, // Vanika : le coffre-bouclier
+  125: (f, sb) => { if (sb) f.encore = 6; else f.steal = 1; }, // Pomme : le chapardage, puis « encore une partie »
+  126: (f) => { f.oups = 0.15; }, // Azylyss : la maladresse qui soigne
   117: (f, sb, { V, t }) => { if (sb) f.buf.atk = [V(0.5), t]; else f.bcGain = 2; }, // Rhein pantin : les fils corrompent et affaiblissent
   10: (f, sb, { g, hb }) => { f.dmg = { aoe: 1, m: (sb ? 2.6 : 1.4) * g, h: 3 + hb }; } // Rhein : l'ordre de bataille frappe aussi
 };
@@ -347,6 +360,9 @@ function fxTxt(f, t) {
   if (bs.length) out.push(bs.join(", ") + ` (${t} tours)`);
   if (f.buf && f.buf.ange) out.push("sursis : l'équipe survit à un coup fatal pendant 1 tour");
   if (f.bcGain) out.push(`jauge BB +${f.bcGain} immédiate pour l'équipe`);
+  if (f.steal) out.push("chaparde des zels à chaque utilisation");
+  if (f.encore) out.push(`chaque ennemi achevé par ce SBB lui rend ${f.encore} de jauge BB (il ne sait pas s'arrêter)`);
+  if (f.oups) out.push(`${Math.round(f.oups * 100)} % de chances de « Oups ! » : une maladresse qui soigne 50 % de plus`);
   if (f.jack) out.push(`Garantie totale : jusqu'à la fin du combat, chances de recruter le boss et butin du boss ×${f.jack}`);
   const s = out.join(", "); return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -372,6 +388,7 @@ const LIENS = [
   { ids: [1, 21], n: "Le cran de Rel", txt: "Kael et Darel : Kael gagne +15 % de critiques, Darel +25 % de DEF. Quand Darel lance son BB, Kael gagne 8 de jauge.", per: { 1: { crit: 0.15 }, 21: { def: 0.25 } }, echoFrom: 21, echo: 8 },
   { ids: [6, 7], n: "Sur mesure", txt: "Serek et Nari : Nari entretient l'armure de Serek. Serek gagne +30 % de DEF, Nari +20 % de gain de jauge BB. Quand Nari lance son BB, Serek gagne 6 de jauge.", per: { 6: { def: 0.3 }, 7: { bc: 0.2 } }, echoFrom: 7, echo: 6 },
   { ids: [110, 111, 112, 113], exact: 1, min: 2, grp: 1, n: "La tournée de Noël", txt: "Kael, Mira, Alesha et Grelot de Noël : dès que deux d'entre eux combattent ensemble, ATK, DEF et jauge BB augmentent, et chaque BB offre un peu de jauge aux autres. Au complet : ATK +10 %, DEF +10 %, jauge +20 %, et 4 de jauge en cadeau par BB.", atk: 0.1, def: 0.1, bc: 0.2, echo: 4 },
+  { ids: [124, 125, 126], min: 2, grp: 1, n: "Les bêta-testeurs", txt: "Vanika, Pomme et Azylyss : ceux qui ont tout testé avant tout le monde. Dès que deux d'entre eux combattent ensemble, critiques et jauge BB augmentent. Au complet : critiques +15 %, gain de jauge BB +20 %, et chaque BB donne 4 de jauge aux deux autres.", crit: 0.15, bc: 0.2, echo: 4 },
   { ids: [3, 101, 102], min: 2, grp: 1, n: "Le triumvirat d'Orya", txt: "Elya, Malkyr et Helara : dès que deux d'entre eux combattent ensemble, DEF et chance d'altération augmentent. Au complet : DEF +25 %, altérations +15 %, et chaque BB donne 5 de jauge aux deux autres.", def: 0.25, stp: 0.15, echo: 5 }
 ];
 function applyLiens() {
@@ -811,7 +828,7 @@ function unitSheet(uid) {
   ${fod ? `<p class="lore">${esc(d.lore)}</p><p>Valeur en fusion : <b>${fmt(d.xp)} XP</b> (×1,5 si même élément).</p>` : `
   <div class="stat"><div>${fmt(s.hp)}<small>PV</small></div><div>${fmt(s.atk)}<small>ATK</small></div><div>${fmt(s.def)}<small>DEF</small></div><div>${fmt(s.rec)}<small>REC</small></div></div>
   <div class="skill"><span class="k">RYTHME</span><p><b>${comboOf(u.id, u.s).n}</b> · ${comboOf(u.id, u.s).x} · <b>${rangeOf(u.id, u.s).n}</b>${rzStrip(comboOf(u.id, u.s), EL[d.el].c)}</p></div>
-  <div class="skill"><span class="k">CHEF</span><p>${esc(ls.txt)}</p></div>${d.id === 124 ? `<div class="skill"><span class="k">BANQUE</span><p>Dans l'équipe (ou en ami) : chances de butin ×${VANIKA_LOOT[u.s] || 1.3} (éclats, héros, mékhans, gemmes et recrues de boss).${u.s >= 5 ? " Son SBB « Garantie totale » double en plus, pour tout le combat, les chances de recruter le boss et le butin du boss." : " À 5★, son SBB doublera en plus les chances de recruter le boss."} Le seul héros à le faire.</p></div>` : ""}
+  <div class="skill"><span class="k">CHEF</span><p>${esc(ls.txt)}</p></div>${d.id === 124 ? `<div class="skill"><span class="k">BANQUE</span><p>Dans l'équipe (ou en ami) : chances de butin ×${VANIKA_LOOT[u.s] || 1.3} (éclats, héros, mékhans, gemmes et recrues de boss).${u.s >= 5 ? " Son SBB « Garantie totale » double en plus, pour tout le combat, les chances de recruter le boss et le butin du boss." : " À 5★, son SBB doublera en plus les chances de recruter le boss."} Le seul héros à le faire.</p></div>` : ""}${d.id === 125 ? `<div class="skill"><span class="k">NUIT BLANCHE</span><p>Dans l'équipe (ou en ami) : XP gagnée par les héros ×${POMME_XP[u.s] || 1.2}. Le seul héros à le faire : il ne sait pas s'arrêter, et il entraîne tout le monde avec lui.</p></div>` : ""}
   ${skillHTML(d, u.s)}
   <p class="lore">${esc(d.lore)}</p>`}
   <div class="btns ubtns">${fod ? "" : `<button data-a="fuse" data-x="${u.u}">Fusion</button><button class="gold" data-a="evo" data-x="${u.u}" ${u.s >= (d.mx || 6) ? "disabled" : ""}>${u.s >= (d.mx || 6) ? "Forme ultime" : "Évolution"}</button><button data-a="toggleSq" data-x="${u.u}">${insq ? "Retirer de l'équipe" : "Ajouter à l'équipe"}</button>`}
@@ -1015,10 +1032,14 @@ function mkAlly(u, fr, ls, idx) {
   return { side: "a", idx, u, d, fr, el: d.el, name: uname(u), max: Math.round(s.hp), hp: Math.round(s.hp), atk: s.atk, def: s.def, rec: s.rec, bb: 0, cost: bbCost(d, u.s), sbbOk: u.s >= sbbAt(d), acted: false, guard: false, buf: {}, st: {}, deb: {}, dead: false, spr: unitSpr(u.id, u.s), art: !!artSpr(u.id, u.s), ch: !artSpr(u.id, u.s) && chKey(u.id, u.s) ? CHIBI.frames(chKey(u.id, u.s)) : null, x: 0, y: 0, fl: 0, sh: 0 };
 }
 const vkStage = n => n.includes("Monstre") ? 6 : n.includes("Poète") ? 4 : 3;
+// Difficulté : multiplicateurs appliqués à tous les ennemis (réglés par simulation de combats auto, tests/sim.py).
+// early : rampe douce sur les premiers niveaux (DIFF.ramp) pour ne pas brusquer les débutants.
+const DIFF = { hp: 1.3, atk: 1.1, def: 1, ramp: 12 };
 function mkEnemy(name, el, lv, boss, kind, sp) {
   const f = 1 + (lv - 1) * 0.07 + 0.0006 * (lv - 1) ** 2, fa = f ** 0.9, seed = hash(name + el), ea = enemyArt(name);
-  const hp = Math.round((boss ? 10500 : 1700) * f * (1 + lv / 250) * (boss ? 1 : rnd(0.85, 1.15)));
-  return { side: "e", name, el, lv, max: hp, hp, atk: Math.round((boss ? 430 : 300) * fa), def: Math.round(110 * f), rec: 0, boss, buf: {}, st: {}, deb: {}, dead: false, deadT: 0, last: { t: -1e9, by: -1 }, ai: 0, sh: 0, fl: 0,
+  const g = Math.min(1, (lv - 1) / (DIFF.ramp - 1)), mh = 1 + (DIFF.hp - 1) * g, ma = 1 + (DIFF.atk - 1) * g, md = 1 + (DIFF.def - 1) * g;
+  const hp = Math.round((boss ? 10500 : 1700) * f * (1 + lv / 250) * mh * (boss ? 1 : rnd(0.85, 1.15)));
+  return { side: "e", name, el, lv, max: hp, hp, atk: Math.round((boss ? 430 : 300) * fa * ma), def: Math.round(110 * f * md), rec: 0, boss, buf: {}, st: {}, deb: {}, dead: false, deadT: 0, last: { t: -1e9, by: -1 }, ai: 0, sh: 0, fl: 0,
     art: (name.startsWith("Vekar") && !!artSpr(8, vkStage(name))) || !!ea, feral: name.includes("Monstre"),
     ch: kind === "n" && window.CHIBI ? CHIBI.frames("noctis") : null,
     spr: name.startsWith("Vekar") && artSpr(8, vkStage(name)) ? artSpr(8, vkStage(name)) : ea ? ea : kind === "n" && window.CHIBI ? CHIBI.frames("noctis").idle[0] : SPR["e" + name] || (SPR["e" + name] = kind === "n" ? humanoid(seed, "noctis", el, "BRK") : kind === "h" ? humanoid(seed, sp || "humain", el, boss ? "BRK" : pick(["ATK", "DEF", "BRK"])) : creature(seed, el, boss ? 26 : 18)), hum: kind === "h" };
@@ -1077,7 +1098,7 @@ function startBattle(wid, zi, friend) {
   const party = S.squad.map(byUid).filter(Boolean); if (!party.length) return toast("Ton équipe est vide !");
   const ls = [lsOf(DEF[party[0].id], party[0].s)]; if (friend) ls.push(lsOf(DEF[friend.id], friend.s));
   BID++; const LOOT = lootMul([...party, friend]);
-  B = { id: BID, W, wid, zi, lv, wave: 0, turn: 1, phase: "player", allies: [], enemies: [], pops: [], parts: [], proj: [], slashes: [], busy: 0, auto: false, tgt: null, flash: null, ls, zel: 0, drops: [], sparks: 0, friend, boss: null, loot: LOOT };
+  B = { id: BID, W, wid, zi, lv, wave: 0, turn: 1, phase: "player", allies: [], enemies: [], pops: [], parts: [], proj: [], slashes: [], busy: 0, auto: false, tgt: null, flash: null, ls, zel: 0, drops: [], sparks: 0, friend, boss: null, loot: LOOT, xpm: xpMul([...party, friend]) };
   B.lsSpark = ls.reduce((t, l) => t + (l.spark || 0), 0); B.lsBc = ls.reduce((t, l) => t + (l.bc || 0), 0); B.lsRegen = ls.reduce((t, l) => t + (l.regen || 0), 0);
   party.forEach((u, i) => B.allies.push(mkAlly(u, false, ls, i)));
   if (friend) B.allies.push(mkAlly({ u: -1, id: friend.id, s: friend.s, lvl: friend.lvl }, true, ls, B.allies.length));
@@ -1156,9 +1177,11 @@ function act(a, mode) {
     later(500 + CD, () => {
       const team = alive(B.allies);
       if (fx.buf) for (const k in fx.buf) for (const m of team) { const [v, t] = fx.buf[k]; if (k === "shd") { const p = Math.round(m.max * v); if (!m.buf.shd || m.buf.shd.p <= p) m.buf.shd = { v, t, p }; } else if (!m.buf[k] || m.buf[k].v <= v) m.buf[k] = { v, t }; }
-      if (fx.heal) { sfx("heal"); for (const m of team) { const h = Math.round(a.rec * fx.heal[0] + m.max * fx.heal[1]); a.heal = (a.heal || 0) + Math.min(h, m.max - m.hp); m.hp = Math.min(m.max, m.hp + h); pop(m, "+" + fmt(h), "#7dff9a"); burst(m.x, m.y - m.h / 2, "#7dff9a", 6); } }
+      const oups = fx.oups && Math.random() < fx.oups; if (oups) B.pops.push({ x: a.x, y: a.y - a.h - 14, txt: "Oups ! Soin +50 %", c: "#9fe0ff", t0: now(), big: 1 });
+      if (fx.heal) { sfx("heal"); for (const m of team) { const h = Math.round((a.rec * fx.heal[0] + m.max * fx.heal[1]) * (oups ? 1.5 : 1)); a.heal = (a.heal || 0) + Math.min(h, m.max - m.hp); m.hp = Math.min(m.max, m.hp + h); pop(m, "+" + fmt(h), "#7dff9a"); burst(m.x, m.y - m.h / 2, "#7dff9a", 6); } }
       if (fx.cure) for (const m of team) m.st = {};
       if (fx.bcGain) for (const m of team) if (m !== a) gainBC(m, fx.bcGain);
+      if (fx.steal) { const z = Math.round((200 + B.lv * 25) * rnd(0.8, 1.2)); B.zel += z; pop(a, "Chapardé ! +" + fmt(z) + " zels", "#ffd25e"); }
       if (fx.jack && !(B.jack >= fx.jack)) { B.jack = fx.jack; B.pops.push({ x: a.x, y: a.y - a.h - 14, txt: "JACKPOT ×" + fx.jack + " !", c: "#ffd25e", t0: now(), big: 1 }); burst(a.x, a.y - a.h / 2, "#ffd25e", 18); }
       if (fx.buf) { const names = { atk: "ATK ↑", def: "DEF ↑", mit: "Protection", regen: "Régén.", bcf: "Flux BC", crit: "Crit ↑", spark: "Spark ↑", shd: "Bouclier", ange: "Sursis" }, ks = Object.keys(fx.buf), k0 = ks.includes("ange") ? "ange" : ks.includes("shd") ? "shd" : ks[0]; team.forEach(m => pop(m, names[k0], k0 === "ange" ? "#fff4c0" : "#9fe8ff")); }
       if (fx.deb && fx.deb.atkr) { const tg2 = fx.dmg && !fx.dmg.aoe ? [tg] : alive(B.enemies); tg2.forEach(e => { if (!e.dead) pop(e, "ATK ↓", "#d9b8ff"); }); }
@@ -1168,6 +1191,7 @@ function act(a, mode) {
       const targets = fx.dmg.aoe ? alive(B.enemies) : [B.tgt && !B.tgt.dead ? B.tgt : alive(B.enemies).sort((p, q) => (q.boss - p.boss) || (q.hp - p.hp))[0] || tg];
       for (let h = 0; h < fx.dmg.h; h++) later(700 + CD + h * 140, () => { for (const e of targets) { if (fxOn(a) && !e.dead) fxHit(a, e, h === fx.dmg.h - 1); hitEnemy(a, e, fx.dmg.m / fx.dmg.h, true, h === 0 ? fx.deb : null); } });
       end = 700 + CD + fx.dmg.h * 140;
+      if (fx.encore) { const before = targets.filter(e => !e.dead); later(end + 80, () => { const k = before.filter(e => e.dead).length; if (k && !a.dead) { gainBC(a, fx.encore * k); B.pops.push({ x: a.x, y: a.y - a.h - 14, txt: "Encore une partie ! +" + fx.encore * k + " BC", c: "#ff7ad9", t0: now(), big: 1 }); } }); }
     }
     later(end + 450, () => { B.busy--; checkEnd(); });
   }
@@ -1352,7 +1376,7 @@ function victory() {
   if (first && isBossZ(B.wid, B.zi)) B.drops.push("larme");
   const GIFT = { irkan: 103, s82: 13 }; if (first && isBossZ(B.wid, B.zi) && GIFT[B.wid]) B.drops.push("u:" + GIFT[B.wid]);
   if (isBossZ(B.wid, B.zi) && BOSS_REC[B.wid]) { S.bp = S.bp || {}; for (const [id, c] of BOSS_REC[B.wid]) { S.bp[id] = (S.bp[id] || 0) + 1; if (Math.random() < c * (B.loot || 1) * (B.jack || 1) || S.bp[id] >= BOSS_PITY) { S.bp[id] = 0; B.drops.push("u:" + id); toast(DEF[id].n + " rejoint la Meute !"); } } }
-  const xp = Math.round((1 + 0.03 * roomLv("repos")) * (200 + 9 * Math.pow(B.lv, 1.5)) * (B.wid.startsWith("dj-xp") ? 1.5 : 1));
+  const xp = Math.round((1 + 0.03 * roomLv("repos")) * (200 + 9 * Math.pow(B.lv, 1.5)) * (B.wid.startsWith("dj-xp") ? 1.5 : 1) * (B.xpm || 1));
   B.zel += Math.round(500 + B.lv * 60); B.zel = Math.round(B.zel * (1 + 0.04 * roomLv("infirmerie")));
   const tot = B.allies.reduce((t, a) => t + (a.dmg || 0), 0) || 1, best = Math.max(...B.allies.map(a => a.dmg || 0));
   const lines = B.allies.map(a => { const u = a.fr ? null : byUid(a.u.u); const ups = u ? gainXp(u, xp) : 0; const dm = a.dmg || 0, pc = Math.round(dm / tot * 100);
@@ -1772,7 +1796,7 @@ const ACT = {
     id = +id; S = fresh(); S.started = true; S.pv = PATCH[0].v; S.gems = 25; S.day = today();
     const lead = addUnit(id, Math.max(4, DEF[id].r)); const others = [id === 1 ? 91 : 1, 82, 80, 100].map(i => addUnit(i)); addUnit(81); addUnit("m1"); addUnit("m1");
     S.squad = [lead.u].concat(others.map(u => u.u)); S.mats[DEF[id].el] = 2; save(); closeModal(); go("monde");
-    toast("Ton équipe est prête. Direction Morn'zaar !");
+    toast("Ton équipe est prête. Direction Morn'zaar !"); setTimeout(cloudAsk, 2500);
   },
   revive: () => { if (S.gems < 1 || !B) return; S.gems--; save(); renderTop(); closeModal(); B.allies.forEach(a => { a.dead = false; a.hp = a.max; a.st = {}; a.bb = a.sbbOk ? a.cost * 2 : a.cost; a.acted = false; a.guard = false; }); B.phase = "player"; bannerTxt("Retour au combat !", "#5ee6d0"); updCards(); if (B.auto) autoPlay(); },
   giveup: () => { if (B && B.raid) { closeModal(); return raidEnd(); } closeModal(); const w = B ? B.wid : "monde"; endBattle(); go("zones", w); }
@@ -1863,10 +1887,23 @@ async function cloudEnter(up) {
     if (!j.access_token) return toast("Compte créé, mais la confirmation par mail est activée dans Supabase : désactive-la.");
     csFrom(j, p);
     if (up) try { await sb("profiles", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ id: CS.uid, pseudo: p }) }); } catch (e) {}
-    toast(up ? "Bienvenue, " + p + " !" : "Connecté : " + p); await cloudAfterLogin();
+    if (!$("#modal").hidden) closeModal(); toast(up ? "Bienvenue, " + p + " !" : "Connecté : " + p); await cloudAfterLogin();
   } catch (e) { toast(/already|registered/i.test(e.message) ? "Ce pseudo est déjà pris" : /invalid/i.test(e.message) ? "Pseudo ou mot de passe incorrect" : "Connexion impossible : " + e.message); }
 }
+// pop-up d'accueil : un joueur non connecté se voit proposer de créer un compte ou de se connecter (une fois par session)
+function cloudAsk(n = 0) {
+  if (!cloudOn() || CS || !S.started || S.noCloud) return;
+  try { if (sessionStorage.getItem("hds-cloud-ask")) return; } catch (e) {}
+  if (!$("#modal").hidden || (typeof B !== "undefined" && B)) return n < 8 && setTimeout(() => cloudAsk(n + 1), 2500);
+  try { sessionStorage.setItem("hds-cloud-ask", "1"); } catch (e) {}
+  modal(`<h2 class="f">Compte en ligne</h2><p>Avec un compte, ta partie te suit sur tous tes appareils et tu apparais au classement des Braves.</p>
+  <div class="panel"><input id="cpse" placeholder="Pseudo (3 à 16 lettres, chiffres, - ou _)" autocomplete="username" style="width:100%;margin-bottom:6px"><input id="cpwd" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password" style="width:100%"></div>
+  <div class="btns"><button class="gold" data-a="cloudUp">Créer un compte</button><button data-a="cloudIn">Se connecter</button></div>
+  <div class="btns"><button class="ghost" data-a="close">Plus tard</button><button class="ghost" data-a="cloudNever">Ne plus demander</button></div>
+  <p class="muted" style="font-size:12px;margin-top:8px">Tu retrouveras toujours le compte dans Plus.</p>`);
+}
 Object.assign(ACT, {
+  cloudNever: () => { S.noCloud = 1; save(); closeModal(); toast("C'est noté. Le compte reste disponible dans Plus."); },
   cloudIn: () => cloudEnter(false), cloudUp: () => cloudEnter(true), cloudBoard: () => cloudBoard(),
   cloudNow: async () => { await cloudPush(true); toast(CLOUD_DIRTY ? "Envoi impossible, nouvel essai plus tard" : "Sauvegardé en ligne"); go("plus"); },
   cloudOut: () => { CS = null; csKeep(); toast("Déconnecté (ta partie reste sur cet appareil)"); go("plus"); },
@@ -1878,6 +1915,7 @@ if (cloudOn()) {
   setInterval(() => { if (CLOUD_DIRTY && Date.now() - CLOUD_T > 60000) { CLOUD_T = Date.now(); cloudPush(); } }, 15000);
   document.addEventListener("visibilitychange", () => { if (document.hidden) cloudPush(); });
   if (CS) setTimeout(cloudLog, 2000);
+  setTimeout(cloudAsk, 1800);
 }
 
 load();
