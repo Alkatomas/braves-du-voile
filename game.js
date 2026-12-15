@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zf", d: "15 décembre 2026", t: "La première pomme", l: [
+    "Pomme 2★ redessiné en Cyralis : un gosse des rues trempé qui croque la première pomme de sa vie. Toute la lignée de Pomme est maintenant en Cyralis."
+  ] },
   { v: "2026-12-15ze", d: "15 décembre 2026", t: "Pomme fait les poches en Cyralis", l: [
     "Pomme 4★, 5★ et 6★ redessinés en Cyralis : cuir élimé, capes en lambeaux, néons ébréchés. Un vrai voleur des rues, même en manteau brodé d'or.",
     "Son 2★ suit bientôt."
