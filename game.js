@@ -20,6 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zp", d: "15 décembre 2026", t: "Classement et filtres", l: [
+    "Sur GitHub Pages, le classement du raid s'affiche enfin : il utilise les comptes en ligne (ton pseudo de compte). Connecte-toi pour y apparaître.",
+    "Onglet Unités : nouveau filtre par élément (Brasier, Marée, Sylve, Foudre, Lucens, Umbrens), dans les Équipes comme dans la Collection. On peut en cocher plusieurs."
+  ] },
   { v: "2026-12-15zo", d: "15 décembre 2026", t: "Le raid retrouve ses Sparks", l: [
     "Dans le raid, les Sparks et les baisses de DEF reprennent leurs valeurs d'avant le 15 décembre : le Destructeur ne meurt jamais, il n'y a donc pas de risque de le raser en un tour, et les records restent comparables avec ceux d'avant.",
     "Partout ailleurs, rien ne change."
@@ -632,8 +636,11 @@ function sfx(type) {
 }
 
 // ================= Interface : cadre =================
-let VIEW = "monde", VARG = null, UI = { utab: "equipes", tview: -1, fpick: false, sort: "rar", pickSlot: -1, codexEl: "", fuseBase: null, fuseSel: [], rf: [], multi: false, msel: [] };
+let VIEW = "monde", VARG = null, UI = { ef: [], utab: "equipes", tview: -1, fpick: false, sort: "rar", pickSlot: -1, codexEl: "", fuseBase: null, fuseSel: [], rf: [], multi: false, msel: [] };
 const rfOk = r => !UI.rf.length || UI.rf.includes(r);
+// Filtre par élément (onglet Unités) : on peut en cocher plusieurs
+const efOk = u => !UI.ef.length || UI.ef.includes(DEF[u.id].el);
+const efBar = () => `<div class="tools ef"><button class="${!UI.ef.length ? "on" : ""}" data-a="ef" data-x="">Tous</button>${Object.keys(EL).map(k => `<button class="${UI.ef.includes(k) ? "on" : ""}" data-a="ef" data-x="${k}">${chip(k)} ${EL[k].n}</button>`).join("")}</div>`;
 const rfBar = max => `<div class="tools rf"><button class="${!UI.rf.length ? "on" : ""}" data-a="rf" data-x="0">Toutes</button>${Array.from({ length: max }, (_, i) => i + 1).map(r => `<button class="r${r} ${UI.rf.includes(r) ? "on" : ""}" data-a="rf" data-x="${r}">${r}★</button>`).join("")}</div>`;
 function toast(m) { const t = $("#toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.opacity = 0, m.length > 60 ? 4500 : 2200); }
 function chip(el) { return `<span class="chip" style="background:${EL[el].c}" title="${EL[el].n}">${EL[el].n[0]}</span>`; }
@@ -754,7 +761,15 @@ async function raidTop(el) {
   if (!el) return; el.textContent = "Chargement du classement…"; let done = false;
   const tm = setTimeout(() => { if (!done) el.textContent = "Classement indisponible pour l'instant."; }, 10000);
   try {
-    const db = await rdb(); if (!db) { done = true; clearTimeout(tm); el.textContent = "Classement indisponible ici (il faut ouvrir le jeu connecté à Claude)."; return; }
+    if (cloudOn()) { // GitHub Pages : le classement vient des comptes en ligne (table scores)
+      const rows = (await sb("scores?select=user_id,pseudo,raid&raid=gt.0&order=raid.desc&limit=5") || []).map(r => ({ n: String(r.pseudo || "Chef sans nom").slice(0, 16), s: Math.max(0, Math.round(+r.raid || 0)), u: 0, me: !!(CS && r.user_id === CS.uid) }));
+      done = true; clearTimeout(tm); el.textContent = "";
+      if (!rows.length) el.textContent = "Personne n'a encore affronté le Destructeur. La place est libre !";
+      rows.forEach((r, i) => { const d = document.createElement("div"); d.className = "rtop" + (r.me ? " me" : ""); const rk = document.createElement("b"); rk.className = "rk"; rk.textContent = ["🥇", "🥈", "🥉", "4", "5"][i]; const n = document.createElement("span"); n.className = "grow"; n.textContent = r.n + (r.me ? " (toi)" : ""); const sc = document.createElement("b"); sc.className = "sc"; sc.textContent = fmt(r.s); d.append(rk, n, sc); el.appendChild(d); });
+      if (!CS) { const p = document.createElement("p"); p.className = "rates"; p.style.margin = "8px 0 0"; p.textContent = "Connecte-toi (Réglages, compte en ligne) pour apparaître au classement."; el.appendChild(p); }
+      return;
+    }
+    const db = await rdb(); if (!db) { done = true; clearTimeout(tm); el.textContent = "Classement indisponible ici : ouvre le jeu sur GitHub Pages et connecte-toi."; return; }
     let snap; try { snap = await db.collection("raid").orderBy("s", "desc").limit(5).get(); } catch (e) { snap = await db.collection("raid").get(); }
     done = true; clearTimeout(tm);
     const me = raidS().id, rows = (snap.docs || []).map(d => { const v = d.data ? d.data() : null; return v && typeof v.s === "number" && isFinite(v.s) ? { n: String(v.n || "Chef sans nom").slice(0, 16), s: Math.max(0, Math.round(v.s)), u: +v.u || 0, me: d.id === me } : null; }).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 5);
@@ -766,6 +781,7 @@ async function raidTop(el) {
 }
 async function raidPush() {
   const R = raidS(); if (!R.best) return;
+  if (cloudOn()) { if (CS) { CLOUD_DIRTY = 1; await cloudPush(true); R.sent = R.best; R.perr = 0; save(); } if (VIEW === "raid" && $("#modal").hidden) go("raid"); return; }
   try { const db = await rdb(); if (!db) return; const lead = byUid(S.squad[0]); await db.doc("raid/" + R.id).set({ n: (R.nm || "Chef sans nom").slice(0, 16), s: R.best, u: lead ? lead.id : 0, t: Date.now() }); R.sent = R.best; R.perr = 0; save(); } catch (e) { R.perr = 1; save(); }
   if (VIEW === "raid" && $("#modal").hidden) go("raid");
 }
@@ -784,7 +800,7 @@ VIEWS.raid = () => {
   <div class="sec">Classement des Braves · top 5</div><div class="panel" id="raidtop"></div>
   <div class="row" style="justify-content:space-between;margin:-4px 2px 6px"><small id="raidme" style="color:var(--mute)"></small><button class="ghost sm" data-a="raidnm">Changer de nom</button></div>
   <div class="sec">Paliers · récompense unique</div><div class="panel">${RAID_PAL.map((q, i) => `<div class="row rpal${R.pal[i] ? " ok" : ""}"><span class="grow">${fmt(q[0])} dégâts</span><span class="mat"><span class="gem"></span>${q[1]}</span><span class="mat"><span class="zel"></span>${fmt(q[2])}</span><span class="ck">${R.pal[i] ? "✓" : ""}</span></div>`).join("")}</div>`;
-  $("#raidme").textContent = "Ton nom : " + (R.nm || "Chef sans nom") + (R.perr ? " · score non envoyé : le classement de cette version est en lecture seule. Envoie une capture de ton score à Berzy, il l'ajoutera." : "");
+  $("#raidme").textContent = cloudOn() ? (CS ? "Ton nom au classement : " + CS.pseudo + " (ton pseudo de compte)" : "Non connecté : ton score reste dans ce navigateur") : "Ton nom : " + (R.nm || "Chef sans nom") + (R.perr ? " · score non envoyé : le classement de cette version est en lecture seule. Envoie une capture de ton score à Berzy, il l'ajoutera." : "");
   raidTop($("#raidtop"));
 };
 VIEWS.noel = () => {
@@ -835,10 +851,10 @@ VIEWS.unites = () => {
   if (UI.tview < 0 || UI.tview >= NTEAMS) UI.tview = S.tsel || 0;
   const tab = UI.utab === "coll" ? "coll" : "equipes", so = UI.sort;
   const tabs = `<div class="utabs"><button class="${tab === "equipes" ? "on" : ""}" data-a="utab" data-x="equipes">Équipes</button><button class="${tab === "coll" ? "on" : ""}" data-a="utab" data-x="coll">Collection · ${S.units.length}</button></div>`;
-  let list = S.units.filter(u => rfOk(u.s));
+  let list = S.units.filter(u => rfOk(u.s) && efOk(u));
   if (tab === "equipes") list = list.filter(u => !DEF[u.id].fodder);
   list.sort((a, b) => so === "lvl" ? b.lvl - a.lvl : so === "el" ? "FETDLO".indexOf(DEF[a.id].el) - "FETDLO".indexOf(DEF[b.id].el) || b.s - a.s : so === "new" ? b.u - a.u : so === "perso" ? (DEF[a.id].fodder ? 1 : 0) - (DEF[b.id].fodder ? 1 : 0) || DEF[a.id].n.localeCompare(DEF[b.id].n, "fr") || a.id - b.id || b.s - a.s || b.lvl - a.lvl : b.s - a.s || b.lvl - a.lvl);
-  const sortBar = `<div class="tools">${[["rar", "Rareté"], ["lvl", "Niveau"], ["el", "Élément"], ["perso", "Personnage"], ["new", "Récentes"]].map(([k, n]) => `<button class="${so === k ? "on" : ""}" data-a="sort" data-x="${k}">${n}</button>`).join("")}${tab === "equipes" && UI.pickSlot >= 0 ? '<button data-a="unslot">Vider l\'emplacement</button>' : ""}</div>${rfBar(6)}`;
+  const sortBar = `<div class="tools">${[["rar", "Rareté"], ["lvl", "Niveau"], ["el", "Élément"], ["perso", "Personnage"], ["new", "Récentes"]].map(([k, n]) => `<button class="${so === k ? "on" : ""}" data-a="sort" data-x="${k}">${n}</button>`).join("")}${tab === "equipes" && UI.pickSlot >= 0 ? '<button data-a="unslot">Vider l\'emplacement</button>' : ""}</div>${rfBar(6)}${efBar()}`;
   const T = teamArr(UI.tview);
   const cc = u => card(u, (T.includes(u.u) && tab === "equipes" ? "insq " : inTeam(u.u) && tab === "coll" ? "insq " : "") + (UI.multi && UI.msel.includes(u.u) ? "sel" : "") + (UI.multi && prot(u.u) ? " dim" : ""));
   const grid = () => { if (so !== "perso") return `<div class="ugrid">${list.map(cc).join("")}</div>`;
@@ -1911,6 +1927,7 @@ const ACT = {
   slot: i => { UI.pickSlot = UI.pickSlot === +i ? -1 : +i; go("unites"); },
   unslot: () => { const T = teamArr(UI.tview); if (UI.tview === S.tsel && T.length <= 1) return toast("Il faut au moins une unité dans l'équipe active"); T.splice(UI.pickSlot, 1); UI.pickSlot = -1; save(); go("unites"); },
   sort: k => { UI.sort = k; go("unites"); },
+  ef: k => { if (!k) UI.ef = []; else { const i = UI.ef.indexOf(k); if (i >= 0) UI.ef.splice(i, 1); else UI.ef.push(k); } const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y; },
   utab: k => { UI.utab = k; UI.pickSlot = -1; UI.multi = false; UI.fpick = false; go("unites"); },
   tview: i => { UI.tview = +i; UI.pickSlot = -1; go("unites"); },
   tuse: () => { const i = UI.tview; if (i === S.tsel) return; if (!S.teams[i].length) return toast("Cette équipe est vide : ajoute au moins une unité"); S.teams[S.tsel] = S.squad.slice(); S.tsel = i; S.squad = S.teams[i].slice(); save(); go("unites"); toast("Équipe " + (i + 1) + " active"); },
@@ -1920,7 +1937,7 @@ const ACT = {
   rf: r => { r = +r; if (!r) UI.rf = []; else { const i = UI.rf.indexOf(r); if (i >= 0) UI.rf.splice(i, 1); else UI.rf.push(r); } const y = $("#view").scrollTop; go(VIEW, VARG); $("#view").scrollTop = y; },
   rff: r => { r = +r; if (!r) UI.rf = []; else { const i = UI.rf.indexOf(r); if (i >= 0) UI.rf.splice(i, 1); else UI.rf.push(r); } fuseSheet(); },
   multi: () => { UI.multi = !UI.multi; UI.msel = []; UI.pickSlot = -1; go("unites"); },
-  mall: () => { UI.msel = S.units.filter(u => rfOk(u.s) && !prot(u.u)).map(u => u.u); go("unites"); },
+  mall: () => { UI.msel = S.units.filter(u => rfOk(u.s) && efOk(u) && !prot(u.u)).map(u => u.u); go("unites"); },
   mnone: () => { UI.msel = []; go("unites"); },
   msell: () => { const sel = UI.msel.map(byUid).filter(u => u && !prot(u.u)); if (!sel.length) return; const rare = sel.filter(u => u.s >= 4).length; if (ACT.msell.armed !== sel.length) { ACT.msell.armed = sel.length; return toast(rare ? `Attention : ${rare} unité(s) 4★ ou plus. Touche encore pour confirmer` : "Touche encore « Vendre » pour confirmer"); } ACT.msell.armed = null; const z = sel.reduce((t, u) => t + sellVal(u), 0); S.zel += z; S.units = S.units.filter(u => !UI.msel.includes(u.u)); UI.msel = []; save(); renderTop(); go("unites"); toast(`${sel.length} unités vendues · +${fmt(z)} crédits`); },
   fall: () => { const base = byUid(UI.fuseBase); UI.fuseSel = S.units.filter(u => u.u !== base.u && !prot(u.u) && rfOk(u.s)).sort((a, b) => (DEF[b.id].fodder ? 1 : 0) - (DEF[a.id].fodder ? 1 : 0) || a.s - b.s).slice(0, 5).map(u => u.u); fuseSheet(); },

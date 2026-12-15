@@ -197,3 +197,4 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .utabs{display:flex;gap:6px;margin:0 0 12px}.utabs button{flex:1;min-height:42px;font:700 15px "Chakra Petch",sans-serif}.utabs button.on{border-color:var(--cyan);color:var(--cyan);background:#5ee6d014}
 .tsw button{flex:1;min-width:0}
 .uc .lk{position:absolute;top:22px;right:3px;z-index:3;font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px #000)}
+.tools.ef .chip{position:static;margin-right:4px;width:16px;height:16px}.tools.ef button{display:inline-flex;align-items:center}
