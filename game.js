@@ -208,7 +208,7 @@ function load() { try { const t = localStorage.getItem(KEY); if (t) { S = Object
 function migrate() { // Jared (79) fusionné dans Kael (1)
   S.units.forEach(u => { if (u.id === 79) u.id = 1; }); if (S.seen[79]) { S.seen[1] = 1; delete S.seen[79]; } if (S.maxs && S.maxs[79]) { S.maxs[1] = Math.max(S.maxs[1] || 0, S.maxs[79]); delete S.maxs[79]; }
   S.units = S.units.filter(u => DEF[u.id]); S.squad = S.squad.filter(uid => S.units.some(u => u.u === uid)); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} CLOUD_DIRTY = 1; }
 // Vanika, la banque honnête : le seul héros qui augmente les chances de butin (s'il est dans l'équipe)
 const VANIKA_LOOT = { 3: 1.3, 4: 1.3, 5: 1.4, 6: 1.5 };
 const lootMul = party => Math.max(1, ...party.filter(u => u && u.id === 124).map(u => VANIKA_LOOT[u.s] || 1.3));
@@ -788,8 +788,9 @@ VIEWS.plus = () => {
   <div class="sec">Réglages</div>
   <div class="panel vol"><label><span>Musique</span><input type="range" id="vm" min="0" max="100" step="5" value="${S.vm ?? 70}"><b id="vmo">${S.vm ?? 70} %</b></label><label><span>Bruitages</span><input type="range" id="vs" min="0" max="100" step="5" value="${S.vs ?? 70}"><b id="vso">${S.vs ?? 70} %</b></label></div>
   <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="fxt">Effets de combat : ${S.fx === "lite" ? "légers" : "complets"}</button><button data-a="animt">Animations : ${S.anim === "on" ? "toujours" : "auto (selon l'appareil)"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
+  ${cloudHTML()}
   <div id="plusbox" style="margin-top:12px"></div>
-  <p class="rates" style="margin-top:16px">Univers, personnages et lore : Héritage du Dernier Soleil, par Alkatom. Sauvegarde locale dans ce navigateur. ${S.wins} victoires · ${S.pulls} invocations.</p>`;
+  <p class="rates" style="margin-top:16px">Univers, personnages et lore : Héritage du Dernier Soleil, par Alkatom. ${cloudOn() && CS ? "Sauvegarde locale et en ligne." : "Sauvegarde locale dans ce navigateur."} ${S.wins} victoires · ${S.pulls} invocations.</p>`;
 };
 
 // ================= Fiche d'unité =================
@@ -1780,6 +1781,96 @@ $("#fld").addEventListener("pointermove", e => { if (LP && Math.hypot(e.clientX 
 $("#bauto").addEventListener("click", () => { if (!B) return; B.auto = !B.auto; $("#bauto").classList.toggle("on", B.auto); if (B.auto) autoPlay(); });
 $("#bspd").addEventListener("click", () => { SPEED = SPEED === 1 ? 2 : 1; $("#bspd").textContent = "×" + SPEED; });
 $("#bquit").addEventListener("click", () => { if (!B || B.phase === "done") return; if (B.raid) return modal(`<h2 class="f">Terminer le raid ?</h2><p>Tes dégâts (${fmt(B.raidDmg)}) sont comptés et l'essai est consommé.</p><div class="btns"><button class="gold" data-a="giveup">Terminer</button><button class="ghost" data-a="close">Continuer</button></div>`); modal(`<h2 class="f">Fuir le combat ?</h2><p>Tu ne gardes ni l'XP ni le butin de cette tentative.</p><div class="btns"><button class="gold" data-a="giveup">Fuir</button><button class="ghost" data-a="close">Rester</button></div>`); });
+
+// ---- En ligne : Supabase (sauvegarde dans le cloud, classement ouvert, journal des connexions) ----
+// Tout passe par fetch, sans bibliothèque. Si SUPA est vide, le jeu reste 100 % local.
+// key = clé PUBLIQUE (anon / publishable) : elle est faite pour être visible, ce sont les règles RLS qui protègent.
+// Ne JAMAIS mettre ici la clé secrète (service_role).
+const SUPA = { url: "", key: "" };
+const cloudOn = () => !!(SUPA.url && SUPA.key);
+const CLOUD_KEY = "hds-cloud-v1"; // session gardée à part de la sauvegarde du jeu
+var CLOUD_DIRTY = 0, CLOUD_T = 0;
+let CS = null; try { CS = JSON.parse(localStorage.getItem(CLOUD_KEY)) || null; } catch (e) {}
+const csKeep = () => { try { CS ? localStorage.setItem(CLOUD_KEY, JSON.stringify(CS)) : localStorage.removeItem(CLOUD_KEY); } catch (e) {} };
+const PSEUDO_RX = /^[a-z0-9_-]{3,16}$/;
+const pseudoMail = p => p + "@joueurs.braves-du-voile.fr"; // adresse fictive : on se connecte avec un pseudo
+const cloudSrc = () => /github\.io/.test(location.host) ? "pages" : "artefact";
+async function sbAuth(kind, body) {
+  const r = await fetch(SUPA.url + "/auth/v1/" + kind, { method: "POST", headers: { apikey: SUPA.key, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || j.message || "Erreur " + r.status); return j;
+}
+function csFrom(j, pseudo) { CS = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 60000, uid: j.user && j.user.id, pseudo: pseudo || (CS && CS.pseudo) || (j.user && j.user.user_metadata && j.user.user_metadata.pseudo) || "" }; csKeep(); }
+async function sbTok() {
+  if (!CS) return null;
+  if (Date.now() > CS.exp) { try { csFrom(await sbAuth("token?grant_type=refresh_token", { refresh_token: CS.rt })); } catch (e) { return null; } }
+  return CS.at;
+}
+async function sb(path, opt = {}) {
+  const tok = await sbTok(); const h = { apikey: SUPA.key, "Content-Type": "application/json", ...(opt.headers || {}) }; if (tok) h.Authorization = "Bearer " + tok;
+  const r = await fetch(SUPA.url + "/rest/v1/" + path, { ...opt, headers: h }), txt = await r.text();
+  if (!r.ok) throw new Error("Erreur " + r.status + " " + txt.slice(0, 120));
+  return txt ? JSON.parse(txt) : null;
+}
+const cloudProg = () => Object.keys(S.clr || {}).filter(k => !k.startsWith("dj-") && S.clr[k]).length;
+async function cloudPush(force) {
+  if (!cloudOn() || !CS || (!CLOUD_DIRTY && !force)) return; CLOUD_DIRTY = 0;
+  try {
+    const now = new Date().toISOString();
+    await sb("saves", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: CS.uid, data: S, v: PATCH[0].v, updated_at: now }) });
+    const R = S.raid || {};
+    await sb("scores", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: CS.uid, pseudo: CS.pseudo, raid: R.best || 0, prog: cloudProg(), wins: S.wins || 0, lvl: S.lvl || 1, updated_at: now }) });
+    S.cloudAt = now; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  } catch (e) { CLOUD_DIRTY = 1; }
+}
+async function cloudLog() { if (!cloudOn() || !CS) return; try { await sb("logins", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: CS.uid, src: cloudSrc(), ua: navigator.userAgent.slice(0, 160), v: PATCH[0].v }) }); } catch (e) {} }
+// après connexion : on compare la sauvegarde en ligne et celle de l'appareil
+async function cloudAfterLogin() {
+  cloudLog();
+  let row = null; try { row = ((await sb("saves?select=data,updated_at&user_id=eq." + CS.uid)) || [])[0]; } catch (e) {}
+  if (!row || !row.data || !row.data.units) { await cloudPush(true); toast("Sauvegarde envoyée en ligne"); return go("plus"); }
+  const c = row.data, d = new Date(row.updated_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+  if (S.cloudAt === row.updated_at) return go("plus");
+  window.__cloudRow = c;
+  modal(`<h2 class="f">Quelle sauvegarde garder ?</h2><p>Une sauvegarde existe déjà en ligne pour <b>${esc(CS.pseudo)}</b>.</p>
+  <div class="panel"><b>En ligne</b> · ${esc(d)}<br><small class="muted">Niveau ${c.lvl || 1} · ${fmt(c.wins || 0)} victoires · ${(c.units || []).length} unités</small></div>
+  <div class="panel" style="margin-top:8px"><b>Cet appareil</b><br><small class="muted">Niveau ${S.lvl || 1} · ${fmt(S.wins || 0)} victoires · ${S.units.length} unités</small></div>
+  <div class="btns"><button class="gold" data-a="cloudTake">Garder celle en ligne</button><button data-a="cloudKeep">Garder celle de cet appareil</button></div>`);
+}
+async function cloudBoard() {
+  if (!cloudOn()) return;
+  const box = $("#plusbox"); if (box) box.innerHTML = `<p class="muted">Chargement du classement…</p>`;
+  try {
+    const rows = await sb("scores?select=pseudo,raid,prog,wins,lvl&order=raid.desc,prog.desc&limit=50") || [];
+    if (box) box.innerHTML = `<div class="sec">Classement des Braves</div><div class="panel"><table class="board"><tr><th>#</th><th>Pseudo</th><th>Raid</th><th>Zones</th><th>Niv.</th></tr>${rows.map((r, i) => `<tr${CS && r.pseudo === CS.pseudo ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.pseudo)}</td><td>${r.raid ? fmt(r.raid) : "—"}</td><td>${r.prog}</td><td>${r.lvl}</td></tr>`).join("")}</table></div>`;
+  } catch (e) { if (box) box.innerHTML = `<p class="muted">Classement indisponible pour le moment.</p>`; }
+}
+const cloudHTML = () => !cloudOn() ? "" : CS ? `<div class="sec">Compte en ligne</div><div class="panel"><b>${esc(CS.pseudo)}</b> · ta progression est sauvegardée en ligne automatiquement.${S.cloudAt ? `<br><small class="muted">Dernier envoi : ${esc(new Date(S.cloudAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }))}</small>` : ""}</div><div class="btns"><button class="gold" data-a="cloudNow">Sauvegarder</button><button data-a="cloudBoard">Classement</button><button class="ghost" data-a="cloudOut">Se déconnecter</button></div>`
+  : `<div class="sec">Compte en ligne</div><div class="panel"><p style="margin:0 0 8px">Crée un compte pour retrouver ta partie sur tous tes appareils et apparaître au classement.</p><input id="cpse" placeholder="Pseudo (3 à 16 lettres, chiffres, - ou _)" autocomplete="username" style="width:100%;margin-bottom:6px"><input id="cpwd" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password" style="width:100%"></div><div class="btns"><button class="gold" data-a="cloudIn">Se connecter</button><button data-a="cloudUp">Créer un compte</button><button data-a="cloudBoard">Classement</button></div>`;
+async function cloudEnter(up) {
+  const p = (($("#cpse") || {}).value || "").trim().toLowerCase(), w = ($("#cpwd") || {}).value || "";
+  if (!PSEUDO_RX.test(p)) return toast("Pseudo : 3 à 16 caractères, lettres sans accent, chiffres, - ou _");
+  if (w.length < 6) return toast("Mot de passe : 6 caractères minimum");
+  try {
+    const j = up ? await sbAuth("signup", { email: pseudoMail(p), password: w, data: { pseudo: p } }) : await sbAuth("token?grant_type=password", { email: pseudoMail(p), password: w });
+    if (!j.access_token) return toast("Compte créé, mais la confirmation par mail est activée dans Supabase : désactive-la.");
+    csFrom(j, p);
+    if (up) try { await sb("profiles", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ id: CS.uid, pseudo: p }) }); } catch (e) {}
+    toast(up ? "Bienvenue, " + p + " !" : "Connecté : " + p); await cloudAfterLogin();
+  } catch (e) { toast(/already|registered/i.test(e.message) ? "Ce pseudo est déjà pris" : /invalid/i.test(e.message) ? "Pseudo ou mot de passe incorrect" : "Connexion impossible : " + e.message); }
+}
+Object.assign(ACT, {
+  cloudIn: () => cloudEnter(false), cloudUp: () => cloudEnter(true), cloudBoard: () => cloudBoard(),
+  cloudNow: async () => { await cloudPush(true); toast(CLOUD_DIRTY ? "Envoi impossible, nouvel essai plus tard" : "Sauvegardé en ligne"); go("plus"); },
+  cloudOut: () => { CS = null; csKeep(); toast("Déconnecté (ta partie reste sur cet appareil)"); go("plus"); },
+  cloudTake: () => { const c = window.__cloudRow; if (!c) return; S = Object.assign(fresh(), c); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} closeModal(); toast("Sauvegarde en ligne chargée"); go("monde"); },
+  cloudKeep: async () => { closeModal(); await cloudPush(true); toast("Ta partie de cet appareil remplace celle en ligne"); go("plus"); }
+});
+// envoi automatique : au plus une fois par minute après un changement, et quand on quitte l'appli
+if (cloudOn()) {
+  setInterval(() => { if (CLOUD_DIRTY && Date.now() - CLOUD_T > 60000) { CLOUD_T = Date.now(); cloudPush(); } }, 15000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) cloudPush(); });
+  if (CS) setTimeout(cloudLog, 2000);
+}
 
 load();
 S.maxs = S.maxs || {}; S.units.forEach(u => { if (!DEF[u.id].fodder) reach(u.id, u.s); });
