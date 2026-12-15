@@ -20,6 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zd", d: "15 décembre 2026", t: "La lignée d'Azylyss au complet", l: [
+    "Azylyss Lynthera de 2★ à 6★ : consolée par son renard, apprentie, soigneuse, sûre d'elle, puis rempart des siens.",
+    "Le renard grandit avec elle. Le chat, lui, reste un chat."
+  ] },
   { v: "2026-12-15zc", d: "15 décembre 2026", t: "Pomme et Azylyss changent de peau", l: [
     "Pomme 3★ redessiné en vrai Cyralis : peau gris-bleu, yeux rouges, capuche et cristal volé.",
     "Azylyss 3★ redessinée en Lynthera : fourrure fauve, cornes, queue annelée, et ses deux fidèles compagnons, le renard et le chat (qui juge).",
