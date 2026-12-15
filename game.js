@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zj", d: "15 décembre 2026", t: "Le jeu sait attendre", l: [
+    "Quand tu changes d'onglet ou que ton téléphone se met en veille, le jeu se met en pause : la musique s'arrête et le combat attend ton retour. Tout reprend là où tu l'avais laissé."
+  ] },
   { v: "2026-12-15zi", d: "15 décembre 2026", t: "Sous la jungle", l: [
     "Nouveau décor HD du Cœur de l'Irkan : le complexe-ville enfoui dans une grotte géante, éclairé par les puits de lumière du plafond."
   ] },
@@ -1074,7 +1077,23 @@ const RZ_SPAN = 1400;
 function rzStrip(cb, col) { const ws = Math.max(...cb.w); return `<span class="rz">${cb.d.map((dl, i) => `<i style="left:${(cb.app + dl) / RZ_SPAN * 100}%;width:${2 + 3 * cb.w[i] / ws}px;background:${col}"></i>`).join("")}</span>`; }
 // ================= Combat =================
 let B = null, SPEED = 1, BID = 0;
-const later = (ms, fn) => { const id = BID; setTimeout(() => { if (B && B.id === id) fn(); }, ms / SPEED); };
+// Pause quand on quitte la page (autre onglet, téléphone en veille) : les étapes du combat attendent le retour
+let PAUSED = false, PQ = [], MUSWAS = false;
+const later = (ms, fn) => { const id = BID; const run = () => { if (!(B && B.id === id)) return; if (PAUSED) PQ.push(run); else fn(); }; setTimeout(run, ms / SPEED); };
+function pauseGame(on) {
+  if (on === PAUSED) return; PAUSED = on;
+  if (on) {
+    MUSWAS = !!(MUS && !MUS.paused && !MUS.ended); if (MUS) MUS.pause();
+    try { if (AC && AC.state === "running") AC.suspend(); } catch (e) {}
+  } else {
+    if (MUSWAS && MUS && S.mus) MUS.play().catch(() => {}); MUSWAS = false;
+    try { if (AC && AC.state === "suspended") AC.resume(); } catch (e) {}
+    const q = PQ; PQ = []; q.forEach((r, i) => setTimeout(r, 30 * i));
+  }
+}
+document.addEventListener("visibilitychange", () => pauseGame(document.hidden));
+window.addEventListener("pagehide", () => pauseGame(true));
+window.addEventListener("pageshow", () => { if (!document.hidden) pauseGame(false); });
 function mkAlly(u, fr, ls, idx) {
   const d = DEF[u.id], s = st(u);
   for (const l of ls) { if (l.atk && l.atk.el === d.el) s.atk *= 1 + l.atk.v; if (l.hp) s.hp *= 1 + l.hp; if (l.def) s.def *= 1 + l.def; if (l.rec) s.rec *= 1 + l.rec; if (l.all) { s.hp *= 1 + l.all; s.atk *= 1 + l.all; s.def *= 1 + l.all; s.rec *= 1 + l.all; } }
