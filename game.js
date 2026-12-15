@@ -20,6 +20,19 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15c", d: "15 décembre 2026", t: "Corrections", l: [
+    "Nouvelle option Réglages → Animations : « toujours » force les animations (invocation, évolution…) même si ton appareil demande moins de mouvement. C'était la cause des animations absentes chez certains.",
+    "Sur iPhone et iPad, un avertissement explique comment ne pas perdre ta sauvegarde.",
+    "Classement du raid : un message clair quand ton score ne peut pas être envoyé depuis cette version."
+  ] },
+  { v: "2026-12-15b", d: "15 décembre 2026", t: "L'histoire suit enfin les livres", l: [
+    "La campagne est découpée en trois actes, chacun avec son guide : Syntara, Elya, puis Rhein le rescapé. L'acte IV arrive bientôt.",
+    "Aurora s'appelle désormais Orya. Le secteur 82 devient « L'Empire des Cendres » : l'Éclipse, l'offensive de Xethir… et la mort d'Elya.",
+    "Deux nouveaux mondes dans l'acte III : Orya divisée et La bataille du Dernier Soleil. Le dernier monde devient Mal'tar, la planète de Kael.",
+    "Les combats grandissent avec l'histoire : 3, 4 puis 5 vagues par zone. Les zones de boss sont de vrais parcours de 6 à 9 vagues, avec un lieutenant toutes les 3 vagues.",
+    "Elya et Rhein, le pantin désarticulé, ne s'invoquent plus : ils peuvent rejoindre la Meute après le combat de la mort d'Elya. Si tu as déjà Elya, tu la gardes.",
+    "Si tu avais déjà terminé l'ancien dernier monde, les deux nouveaux mondes s'ouvrent à toi."
+  ] },
   { v: "2026-12-15a", d: "15 décembre 2026", t: "Les mékhans changent de couleur", l: [
     "Les mékhans de fusion existent maintenant dans les six éléments, avec de nouveaux sprites : d'exercice (1★), d'élite (3★) et dorés (5★).",
     "Fusionné avec une unité du même élément, un mékhan rapporte 50 % d'expérience en plus : choisis-les bien !",
@@ -82,6 +95,9 @@ function patchSheet(all) {
 const SCRIPTED = new Set(["morn", "strates", "fyrath"]);
 const BZ = W => W.zones.length - 1;
 const zLv = (W, zi) => { const i = WORLDS.indexOf(W), nx = WORLDS[i + 1] ? WORLDS[i + 1].lv : W.lv + 14, span = Math.max(3, nx - W.lv - 1); return W.lv + Math.round(zi * span / Math.max(1, BZ(W))); };
+// Les combats grandissent avec l'histoire : 3, 4 puis 5 vagues par zone ; la zone de boss est un long parcours
+// (6, 8 puis 9 vagues) avec un lieutenant toutes les 3 vagues et le boss à la dernière.
+const nWaves = (wid, zi) => { if (wid === "dj-raid") return 1; if (isDj(wid)) return 3; const W = WORLDS.find(w => w.id === wid); if (!W || SCRIPTED.has(wid)) return 3; const a = W.act || 1; return zi === BZ(W) ? [6, 8, 9][a - 1] : 2 + a; };
 const isBossZ = (wid, zi) => { if (isDj(wid)) return false; const W = WORLDS.find(w => w.id === wid); return !!W && zi === BZ(W); };
 const getW = w => w === "dj-raid" ? RAIDW : w === "dj-noel" ? NOELDJ : w === "dj-faille" ? failleW() : w === "dj-parade" ? PARADE : isDj(w) ? DONJONS.find(d => d.id === w) : WORLDS.find(v => v.id === w);
 const dayIdx = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
@@ -117,9 +133,18 @@ function migrate() { // Jared (79) fusionné dans Kael (1)
   S.units.forEach(u => { if (u.id === 79) u.id = 1; }); if (S.seen[79]) { S.seen[1] = 1; delete S.seen[79]; } if (S.maxs && S.maxs[79]) { S.maxs[1] = Math.max(S.maxs[1] || 0, S.maxs[79]); delete S.maxs[79]; }
   S.units = S.units.filter(u => DEF[u.id]); S.squad = S.squad.filter(uid => S.units.some(u => u.u === uid)); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const animCls = () => document.documentElement.classList.toggle("forceanim", S.anim === "on");
 const MK = (t, el) => { const e = el || "FETDLO"[Math.floor(Math.random() * 6)], b = { 1: "T", 2: "D", 3: "L" }[t]; return e === b ? "m" + t : "m" + t + e; };
 function addUnit(id, s, lvl) { const d = DEF[id]; const u = { u: S.uid++, id, s: s || d.r, lvl: lvl || 1, xp: 0 }; S.units.push(u); if (!d.fodder) { S.seen[id] = 1; reach(id, u.s); } return u; }
-function reach(id, s) { S.maxs = S.maxs || {}; if (!S.maxs[id] || S.maxs[id] < s) S.maxs[id] = s; }
+function reach(id, s) { try { animCls(); } catch (e) {}
+// iPhone / iPad : dans le cadre de l'artefact ou un navigateur intégré, Safari efface souvent la sauvegarde
+try {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let ok = true; try { localStorage.setItem("hds-t", "1"); ok = localStorage.getItem("hds-t") === "1"; localStorage.removeItem("hds-t"); } catch (e) { ok = false; }
+  const framed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+  if ((ios && framed) || !ok) setTimeout(() => modal(`<h2 class="f">Attention à ta progression</h2><p>${ok ? "Sur iPhone et iPad, cette version du jeu peut perdre ta sauvegarde quand tu la fermes." : "Ton navigateur bloque l'enregistrement : ta progression ne sera pas gardée ici."}</p><p>Pour jouer sans rien perdre, ouvre le jeu dans <b>Safari</b> à l'adresse <b>alkatomas.github.io/braves-du-voile</b>, puis touche Partager → « Sur l'écran d'accueil ». Et pense à <b>Réglages → Exporter la sauvegarde</b> de temps en temps.</p><div class="btns"><button class="gold" data-a="export">Exporter maintenant</button><button class="ghost" data-a="close">J'ai compris</button></div>`), 1500);
+} catch (e) {}
+S.maxs = S.maxs || {}; if (!S.maxs[id] || S.maxs[id] < s) S.maxs[id] = s; }
 const byUid = uid => S.units.find(u => u.u === uid);
 
 // ================= Règles =================
@@ -285,9 +310,9 @@ Object.entries(window.ARTX || {}).forEach(([k, v]) => { if (k !== "E") ART[k] = 
 for (const id in ART) if (id !== "E") for (const k in ART[id]) { const im = new Image(); im.src = ART[id][k]; ARTIMG[ART[id][k]] = im; }
 const EART = (window.ARTX || {}).E || {}, EVAR = (window.ARTX || {}).EV || {}; const ED = window.EDATA || {}; for (const n in EART) { const im = new Image(); im.src = ED[EART[n]] || EART[n]; ARTIMG[EART[n]] = im; } for (const n in EVAR) for (const p of EVAR[n]) { const im = new Image(); im.src = ED[p] || p; ARTIMG[p] = im; }
 // boss recrutables : uniquement par chance en battant leur boss (jamais par invocation)
-const BOSS_REC = { strates: [[11, 0.06], [114, 0.06]], fyrath: [[8, 0.05]], voile: [[9, 0.04]] }, BOSS_PITY = 20;
+const BOSS_REC = { strates: [[11, 0.06], [114, 0.06]], fyrath: [[8, 0.05]], s82: [[3, 0.05], [117, 0.05]], voile: [[9, 0.04]] }, BOSS_PITY = 20;
 const BOSSU = new Set([116, ...Object.values(BOSS_REC).flat().map(x => x[0])]);
-const BOSS_UNIT = { "Xethir": 9, "Zulech": 11, "Rhein Solarn": 10, "Korrag": 20 };
+const BOSS_UNIT = { "Rhein, pantin": 117, "Xethir": 9, "Zulech": 11, "Rhein Solarn": 10, "Korrag": 20 };
 const enemyArt = name => { for (const k in BOSS_UNIT) if (name.startsWith(k)) return artSpr(BOSS_UNIT[k], 6); let p = EART[name], key = name; if (!p) for (const k in EART) if (name.startsWith(k)) { p = EART[k]; key = k; break; } const ok = q => { const i = q && ARTIMG[q]; return i && i.complete && i.naturalWidth ? i : null; }; const vs = [p, ...(EVAR[key] || [])].map(ok).filter(Boolean); return vs.length ? vs[Math.floor(Math.random() * vs.length)] : null; };
 function artPath(id, s) { const a = ART[id]; if (!a) return null; s = s || DEF[id].r; let best = null, bk = 0; for (const k in a) { if (+k <= s && +k > bk) { bk = +k; best = a[k]; } } if (!best) { let lo = 99; for (const k in a) if (+k < lo) { lo = +k; best = a[k]; } } return best; }
 const artSpr = (id, s) => { const p = artPath(id, s), im = p && ARTIMG[p]; return im && im.complete && im.naturalWidth ? im : null; };
@@ -426,13 +451,16 @@ function closeModal() { $("#modal").hidden = true; }
 // ================= Vues =================
 const VIEWS = {};
 VIEWS.monde = () => {
+  const ACTS = { 1: ["Acte I · Héritage du Dernier Soleil", "Syntara"], 2: ["Acte II · L'Empire des Cendres", "Elya"], 3: ["Acte III · Le Dernier Vestige", "Rhein le rescapé"] };
+  let curA = 0;
   const wl = WORLDS.map((w, i) => {
+    const hd = (w.act || 1) !== curA ? (curA = w.act || 1, `<div class="sec">${esc(ACTS[curA][0])} <small style="opacity:.7;font-weight:400">· guide : ${esc(ACTS[curA][1])}</small></div>`) : "";
     const done = w.zones.filter((_, z) => S.clr[w.id + z]).length, lock = i > 0 && !S.clr[WORLDS[i - 1].id + BZ(WORLDS[i - 1])] && !S.clr[w.id + 0];
-    return `<button class="world ${lock ? "lock" : ""}" data-a="${lock ? "locked" : "world"}" data-x="${w.id}">${(window.PLANET || {})[w.id] ? `<img class="planet" src="${PLANET[w.id]}" alt="">` : `<span class="ball" style="background:radial-gradient(circle at 35% 35%,${w.sky[1]},${w.sky[0]})"></span>`}<span class="grow"><h3>${esc(w.n)}</h3><small>${esc(w.sub)} · niv. ${w.lv}+</small></span><span class="prog">${lock ? "Verrouillé" : done + "/" + w.zones.length}</span></button>`;
+    return hd + `<button class="world ${lock ? "lock" : ""}" data-a="${lock ? "locked" : "world"}" data-x="${w.id}">${(window.PLANET || {})[w.id] ? `<img class="planet" src="${PLANET[w.id]}" alt="">` : `<span class="ball" style="background:radial-gradient(circle at 35% 35%,${w.sky[1]},${w.sky[0]})"></span>`}<span class="grow"><h3>${esc(w.n)}</h3><small>${esc(w.sub)} · niv. ${w.lv}+</small></span><span class="prog">${lock ? "Verrouillé" : done + "/" + w.zones.length}</span></button>`;
   }).join("");
   $("#view").innerHTML = `<div class="hero"><canvas id="heroc"></canvas><div class="t"><h1>Braves du Voile</h1><p>Héritage du Dernier Soleil · ${cdxSeen()}/${CDX().length} héros rencontrés</p></div></div>
   <div class="soon"><b>Scènes d'histoire</b><span>Prochainement</span><p>Des dialogues entre les personnages avant et après chaque boss, tirés des tomes, façon Tales of Berseria.</p></div>
-  <div class="sec">Histoire · carte des mondes</div>${wl}`;
+  ${wl}<div class="sec">Acte IV · La Réalité fracturée</div><button class="world lock" data-a="locked" data-x=""><span class="ball" style="background:radial-gradient(circle at 35% 35%,#5a3a8a,#0a0612)"></span><span class="grow"><h3>La faille ne se referme pas</h3><small>Le Rhein vainqueur, le Râle, et une guerre entre les réalités</small></span><span class="prog">Arrive bientôt</span></button>`;
 };
 const ballOf = (id, c1, c2) => (window.PLANET || {})[id] ? `<img class="planet" src="${PLANET[id]}" alt="">` : `<span class="ball" style="background:radial-gradient(circle at 35% 35%,${c1},${c2})"></span>`;
 const djBtn = (dj, tag) => { const done = dj.tiers.filter((_, z) => S.clr[dj.id + z]).length; return `<button class="world" data-a="world" data-x="${dj.id}">${ballOf(dj.id, dj.ball[0], dj.ball[1])}<span class="grow"><h3>${esc(dj.n)}${tag ? ` <span class="evt">${tag}</span>` : ""}</h3><small>${esc(dj.sub)} · ${esc(dj.desc)}</small></span><span class="prog">${done}/${dj.tiers.length}</span></button>`; };
@@ -486,7 +514,7 @@ VIEWS.raid = () => {
   <div class="sec">Classement des Braves · top 5</div><div class="panel" id="raidtop"></div>
   <div class="row" style="justify-content:space-between;margin:-4px 2px 6px"><small id="raidme" style="color:var(--mute)"></small><button class="ghost sm" data-a="raidnm">Changer de nom</button></div>
   <div class="sec">Paliers · récompense unique</div><div class="panel">${RAID_PAL.map((q, i) => `<div class="row rpal${R.pal[i] ? " ok" : ""}"><span class="grow">${fmt(q[0])} dégâts</span><span class="mat"><span class="gem"></span>${q[1]}</span><span class="mat"><span class="zel"></span>${fmt(q[2])}</span><span class="ck">${R.pal[i] ? "✓" : ""}</span></div>`).join("")}</div>`;
-  $("#raidme").textContent = "Ton nom : " + (R.nm || "Chef sans nom") + (R.perr ? " · score non envoyé (droit d'écriture manquant)" : "");
+  $("#raidme").textContent = "Ton nom : " + (R.nm || "Chef sans nom") + (R.perr ? " · score non envoyé : le classement de cette version est en lecture seule. Envoie une capture de ton score à Berzy, il l'ajoutera." : "");
   raidTop($("#raidtop"));
 };
 VIEWS.noel = () => {
@@ -576,7 +604,7 @@ VIEWS.plus = () => {
   <p style="margin:0"><b class="f">Progression.</b> Les unités gagnent de l'XP en combat et en fusion. Au niveau max, fais-les évoluer avec des Éclats de leur élément (et des Larmes du Souffle pour 5★ et 6★). Pour passer en 5★ puis en 6★, il faut en plus un doublon du même héros (peu importe ses étoiles) : invoque et farme ! Les héros principaux et les natifs 3★ et plus montent jusqu'à 6★ ; les plus modestes plafonnent plus tôt (leur fiche l'indique).</p></div>
   <div class="sec">Réglages</div>
   <div class="panel vol"><label><span>Musique</span><input type="range" id="vm" min="0" max="100" step="5" value="${S.vm ?? 70}"><b id="vmo">${S.vm ?? 70} %</b></label><label><span>Bruitages</span><input type="range" id="vs" min="0" max="100" step="5" value="${S.vs ?? 70}"><b id="vso">${S.vs ?? 70} %</b></label></div>
-  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
+  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="animt">Animations : ${S.anim === "on" ? "toujours" : "auto (selon l'appareil)"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
   <div id="plusbox" style="margin-top:12px"></div>
   <p class="rates" style="margin-top:16px">Univers, personnages et lore : Héritage du Dernier Soleil, par Alkatom. Sauvegarde locale dans ce navigateur. ${S.wins} victoires · ${S.pulls} invocations.</p>`;
 };
@@ -638,7 +666,6 @@ function pickWeighted(pool) { let tot = 0; const w = pool.map(u => { const v = S
 const oddsTxt = () => [4, 3, 2, 1].map(r => r + "★ " + newOdds(r) + " %").join(" · ");
 function newOdds(r) { const pool = UNITS_P.filter(u => u.r === r), n = pool.filter(u => !S.seen[u.id]).length; return n ? Math.round(n * NEW_W / (n * NEW_W + pool.length - n) * 100) : 0; }
 function whereTxt(d) {
-  if (d.id === 117) return `Héros inconnu (${d.r}★, ${EL[d.el].n}). Il ne répond à aucun appel : on le rencontrera dans l'acte de Xethir (prochainement).`;
   if (d.id === 116) return `Héros inconnu (${d.r}★, ${EL[d.el].n}). Bats le Cauchemar de Noël : il finit toujours par changer de camp.`;
   for (const w in BOSS_REC) for (const [id, c] of BOSS_REC[w]) if (id === d.id) { const W = WORLDS.find(x => x.id === w); return `Héros inconnu (${d.r}★, ${EL[d.el].n}). Jamais dans les invocations : il peut rejoindre la Meute après une victoire contre le boss de ${W.n} (« ${W.zones[BZ(W)]} »), ${Math.round(c * 100)} % de chance à chaque victoire, garanti au bout de ${BOSS_PITY}.`; }
   if (d.lim) return `Héros inconnu (${d.r}★, ${EL[d.el].n}). Disponible pendant l'événement de Noël (Appel de Noël).`;
@@ -699,7 +726,8 @@ const BGIMG = {}; for (const k in (window.BGART || {})) { const im = new Image()
 const bgOk = im => im && im.complete && im.naturalWidth ? im : null;
 // décor : variante « -b » pour la seconde moitié des zones (et le boss) quand elle existe
 // décors : base, puis variantes « -m », « -n » (milieu) et « -b » (fin et boss) si elles existent, réparties sur les zones
-const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w => w.id === wid); if (W) { const vs = [wid, wid + "-m", wid + "-n", wid + "-b"].map(k => bgOk(BGIMG[k])).filter(Boolean); if (vs.length) return vs[Math.min(vs.length - 1, Math.floor(zi * vs.length / W.zones.length))]; } return bgOk(BGIMG[wid] || (isDj(wid) && BGIMG.donjon)); };
+const BGALIAS = { orya2: "aurora", dsoleil: "voile" };
+const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w => w.id === wid); if (W) { const bk = BGALIAS[wid] || wid, vs = [bk, bk + "-m", bk + "-n", bk + "-b"].map(k => bgOk(BGIMG[k])).filter(Boolean); if (vs.length) return vs[Math.min(vs.length - 1, Math.floor(zi * vs.length / W.zones.length))]; } return bgOk(BGIMG[wid] || (isDj(wid) && BGIMG.donjon)); };
 function drawCover(x, im, W, H, t, ay = 0.6) { const s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.04, w = im.naturalWidth * s, h = im.naturalHeight * s; x.imageSmoothingEnabled = false; x.drawImage(im, (W - w) / 2 + Math.sin(t * 0.0002) * W * 0.01, (H - h) * ay, w, h); }
 const ATKIMG = {}; for (const k in (window.ATKART || {})) { const im = new Image(); im.src = window.ATKART[k]; ATKIMG[k] = im; }
 let MUS = null, MUSK = "";
@@ -710,7 +738,7 @@ document.addEventListener("input", e => { const el = e.target; if (el.id !== "vm
 document.addEventListener("change", e => { const el = e.target; if (el.id === "vm" || el.id === "vs") { save(); if (el.id === "vs") sfx("tap"); } });
 function music(key) {
   const M = window.MUSIC || {}, bt = M.battle2 && Math.random() < 0.5 ? M.battle2 : M.battle, bs = M.boss2 && Math.random() < 0.5 ? M.boss2 : M.boss; // deux versions, tirées au hasard
-  const MALIAS = { "battle-strates": "battle-morn", "battle-s82": "battle-morn", "battle-coeur": "battle-irkan", "boss-coeur": "boss" }; // mondes qui partagent une musique
+  const MALIAS = { "battle-strates": "battle-morn", "battle-s82": "battle-morn", "battle-coeur": "battle-irkan", "boss-coeur": "boss", "battle-orya2": "battle-aurora", "battle-dsoleil": "battle-voile", "boss-dsoleil": "boss-voile" }; // mondes qui partagent une musique
   const pick = k => M[k + "2"] && Math.random() < 0.5 ? M[k + "2"] : M[k], wk = M[key] ? key : MALIAS[key] && M[MALIAS[key]] ? MALIAS[key] : key;
   const src = (key === "boss" ? bs : pick(wk)) || (key === "battle" || key.startsWith("battle-") || key === "boss" ? bt : null);
   const isB = key === "battle" || key.startsWith("battle-"), same = M[wk] ? [M[wk], M[wk + "2"]] : [M.battle, M.battle2];
@@ -842,7 +870,12 @@ function makeWave(wid, zi, k, lv) {
     return [vk("Vekar, le Monstre chantant", 1, 1.15)];
   }
   const foe = () => { const i = ri(0, W.foes.length - 1), nm = W.foes[i]; if (nm.startsWith("Noctis")) return mkEnemy(nm, "O", lv + ri(0, 1), false, "n"); return mkEnemy(nm, W.els[i % W.els.length], lv + ri(0, 1), false, hash(nm) % 3 === 0 ? "h" : "c", pick(["humain", "vashari", "cyralis", "brasiard"])); };
-  if (zi === BZ(W)) { const b = W.boss, e = mkEnemy(b[0], b[1], lv + 3, true, b[2], b[3]); e.max = e.hp = Math.round(e.max * 3); e.atk = Math.round(e.atk * 1.15); e.solo = 1; return [e]; } // combat de boss unique
+  if (zi === BZ(W)) {
+    const nw = nWaves(wid, zi);
+    if (k === nw - 1) { const b = W.boss, e = mkEnemy(b[0], b[1], lv + 3, true, b[2], b[3]); e.max = e.hp = Math.round(e.max * 3); e.atk = Math.round(e.atk * 1.15); e.solo = 1; return [e]; } // le boss, seul, à la dernière vague
+    if ((k + 1) % 3 === 0) { const i = ri(0, W.foes.length - 1), lt = elite(W.foes[i] + ", lieutenant", W.els[i % W.els.length], "humain", 2.6, 1.2, lv + 2); lt.mini = 1; return [foe(), lt, foe()]; } // un lieutenant toutes les 3 vagues
+    return Array.from({ length: ri(3, 4) }, foe);
+  }
   return Array.from({ length: ri(2, zi >= 2 ? 4 : 3) }, foe);
 }
 function startBattle(wid, zi, friend) {
@@ -859,11 +892,11 @@ function startBattle(wid, zi, friend) {
   B.lsSpark = ls.reduce((t, l) => t + (l.spark || 0), 0); B.lsBc = ls.reduce((t, l) => t + (l.bc || 0), 0); B.lsRegen = ls.reduce((t, l) => t + (l.regen || 0), 0);
   party.forEach((u, i) => B.allies.push(mkAlly(u, false, ls, i)));
   if (friend) B.allies.push(mkAlly({ u: -1, id: friend.id, s: friend.s, lvl: friend.lvl }, true, ls, B.allies.length));
-  const solo = wid === "dj-raid" || (isBossZ(wid, zi) && !SCRIPTED.has(wid));
-  B.waves = (solo ? [0] : [0, 1, 2]).map(k => makeWave(wid, zi, k, lv + k));
+  const solo = wid === "dj-raid", nw = nWaves(wid, zi), gaunt = isBossZ(wid, zi) && !SCRIPTED.has(wid);
+  B.waves = Array.from({ length: nw }, (_, k) => makeWave(wid, zi, k, lv + (nw > 3 ? Math.round(2 * k / (nw - 1)) : k)));
   B.enemies = B.waves[0];
-  $("#battle").hidden = false; $("#bauto").classList.toggle("on", false); $("#bspd").textContent = "×" + SPEED; $("#bw").textContent = solo ? "Boss" : "Vague 1/3";
-  buildCards(); if (solo && wid !== "dj-raid") bannerTxt("Boss : " + B.enemies[0].name, "#ff5a6a", "Un seul combat. Il ne fera pas de cadeau."); else bannerTxt("Vague 1", "#f5b642");
+  $("#battle").hidden = false; $("#bauto").classList.toggle("on", false); $("#bspd").textContent = "×" + SPEED; $("#bw").textContent = solo ? "Boss" : "Vague 1/" + nw;
+  buildCards(); if (gaunt) bannerTxt("Zone de boss · " + nw + " vagues", "#ff5a6a", "Un lieutenant toutes les 3 vagues, puis " + W.boss[0] + "."); else bannerTxt("Vague 1", "#f5b642");
   if (wid === "dj-raid") { B.raid = true; B.raidDmg = 0; B.raidPal = 0; $("#bw").textContent = "Raid"; bannerTxt(RAID_N[1], "#c58bff", "Le Râle le répare à chaque coup. Frappe fort, tiens longtemps."); try { music("boss"); } catch (e) {} }
 }
 function buildCards() {
@@ -1036,7 +1069,7 @@ function waveClear() {
   if (B.wave >= B.waves.length - 1) return later(1100, victory);
   later(1300, () => {
     B.wave++; B.enemies = B.waves[B.wave]; B.tgt = null; $("#bw").textContent = `Vague ${B.wave + 1}/${B.waves.length}`;
-    const boss = B.enemies.find(e => e.boss); bannerTxt(boss ? "Boss : " + boss.name : "Vague " + (B.wave + 1), boss ? "#ff5a6a" : "#f5b642");
+    const boss = B.enemies.find(e => e.boss), mini = B.enemies.find(e => e.mini); bannerTxt(boss ? "Boss : " + boss.name : mini ? "Lieutenant : " + mini.name.replace(", lieutenant", "") : "Vague " + (B.wave + 1), boss ? "#ff5a6a" : mini ? "#ff9a3c" : "#f5b642");
     B.allies.forEach(a => { a.acted = !!(a.st.para || a.st.gel) && !a.dead; a.guard = false; });
     B.phase = "player"; if (B.auto) autoPlay(); updCards();
   });
@@ -1319,6 +1352,7 @@ const ACT = {
   raidgo: () => { if (!raidS().nm) return raidNameSheet(true); friendSheet("dj-raid", 0); },
   raidnm: () => raidNameSheet(false),
   patch: () => patchSheet(true),
+  animt: () => { S.anim = S.anim === "on" ? "auto" : "on"; save(); animCls(); toast(S.anim === "on" ? "Animations forcées, même si ton appareil demande moins de mouvement" : "Animations selon le réglage de ton appareil"); go("plus"); },
   rnmok: x => { const v = (($("#rnm") || {}).value || "").replace(/\s+/g, " ").trim().slice(0, 16); if (!v) return toast("Choisis un nom"); raidS().nm = v; save(); closeModal(); if (raidS().best) raidPush(); if (x === "1") friendSheet("dj-raid", 0); else go("raid"); },
   zone: x => { const [w, z] = x.split("|"); if (!S.squad.length) return toast("Ton équipe est vide !"); friendSheet(w, +z); },
   fpick: x => { const [w, z, i] = x.split("|"); const f = +i >= 0 ? friendSheet.list[+i] : null; LAST_FRIEND = f; closeModal(); startBattle(w, +z, f); },
@@ -1405,7 +1439,7 @@ var breachShow;
   const HANDS = [1, 2, 3, 4].map(k => { const im = new Image(); im.src = `fx/hand-${k}.png`; return im; });
   const HANDS_R = [1, 2, 3, 4].map(k => { const im = new Image(); im.onerror = () => {}; im.src = `fx/handr-${k}.png`; return im; }); // main droite dédiée (si présente)
   breachShow = function (list, best, done) {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = S.anim !== "on" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const top = list.reduce((a, b) => (b.u.s > a.u.s ? b : a), list[0]);
     const tease = best >= 3 && Math.random() < 0.45, c0 = RC[tease ? best - 1 : best] || RC[2], c1 = RC[best] || RC[2];
     const ov = document.createElement("div"); ov.id = "breach";
