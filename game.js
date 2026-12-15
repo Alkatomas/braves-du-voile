@@ -20,6 +20,13 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zb", d: "15 décembre 2026", t: "Sparks calmés et boss à phases", l: [
+    "Les Sparks des BB et SBB passent de ×1,5 à ×1,2, et les bonus de Spark (chef et buffs) sont plafonnés à +40 %. Avant, une salve de SBB lancés ensemble pouvait vider 97 % des PV du boss final en un seul tour ; maintenant, c'est environ la moitié.",
+    "Les Sparks en attaque normale ne changent pas (×1,5).",
+    "Les boss résistent mieux aux baisses de DEF : elles ne leur font que la moitié de l'effet.",
+    "Boss à phases (idée de Berzy) : Xethir, dans le corps de Rhein, a maintenant 3 barres de vie. Les dégâts ne débordent pas d'une barre sur l'autre, et à chaque nouvelle phase il devient intouchable jusqu'à la fin du tour, se purifie, frappe plus fort, puis en forme finale lance une attaque de zone tous les 2 tours. Le Protocole du Seuil passe sur le même système (2 barres).",
+    "Pomme et Azylyss ont maintenant leur forme 2★ : « le premier fruit » et « l'amie des renards »."
+  ] },
   { v: "2026-12-15za", d: "15 décembre 2026", t: "Pomme et Azylyss, ennemis plus coriaces", l: [
     "Deux nouveaux héros de bêta-testeurs, de 3★ à 6★ : Pomme (Ombre, voleur) et Azylyss (Eau, soigneuse).",
     "Pomme, la nuit blanche : dans l'équipe ou en ami, l'XP gagnée par tes héros augmente (×1,2 à ×1,4). Son BB chaparde des zels, son SBB « Encore une partie ! » lui rend de la jauge pour chaque ennemi achevé.",
@@ -1044,6 +1051,7 @@ function mkEnemy(name, el, lv, boss, kind, sp) {
     ch: kind === "n" && window.CHIBI ? CHIBI.frames("noctis") : null,
     spr: name.startsWith("Vekar") && artSpr(8, vkStage(name)) ? artSpr(8, vkStage(name)) : ea ? ea : kind === "n" && window.CHIBI ? CHIBI.frames("noctis").idle[0] : SPR["e" + name] || (SPR["e" + name] = kind === "n" ? humanoid(seed, "noctis", el, "BRK") : kind === "h" ? humanoid(seed, sp || "humain", el, boss ? "BRK" : pick(["ATK", "DEF", "BRK"])) : creature(seed, el, boss ? 26 : 18)), hum: kind === "h" };
 }
+function withPh(e) { if (e && e.boss && BOSS_PH[e.name]) { e.phs = BOSS_PH[e.name]; e.ph = 0; } return e; }
 function makeWave(wid, zi, k, lv) {
   if (wid === "dj-raid") { const e = mkEnemy(RAID_N[1], "O", 50, true, "h", "mekhan"); Object.assign(e, { raid: 1, ph: 1, pm: 1, a0: 1250, atk: 1250, def: 600, max: 1e9, hp: 1e9, static: 1 }); return [e]; }
   if (wid === "dj-noel") { const n = ri(2, Math.min(5, 3 + zi)); if (k === 2 && zi === 3) { const b = mkEnemy("Père Néon", "D", lv + 5, true, "h", "humain"); return [mkEnemy("Renne mécanique", "F", lv + 2, false, "h", "mekhan"), b, mkEnemy("Livreur pressé", "D", lv + 2, false, "h", "humain")]; } if (k === 2) { const b = mkEnemy("Mékhan-traîneau de Corvin", "L", lv + 3, true, "h", "mekhan"); return [mkEnemy("Lutin de ferraille", "T", lv, false, "h", "mekhan"), b, mkEnemy("Bonhomme de neige mékhan", "E", lv, false, "h", "mekhan")]; } return Array.from({ length: n }, () => mkEnemy(pick(["Lutin de ferraille", "Bonhomme de neige mékhan", "Renne mécanique", "Livreur pressé"]), pick(["E", "L", "T", "F"]), lv, false, pick(["h", "c"]), pick(["mekhan", "humain"]))); }
@@ -1105,6 +1113,7 @@ function startBattle(wid, zi, friend) {
   applyLiens();
   const solo = wid === "dj-raid", nw = nWaves(wid, zi), gaunt = isBossZ(wid, zi) && !SCRIPTED.has(wid);
   B.waves = Array.from({ length: nw }, (_, k) => makeWave(wid, zi, k, lv + (nw > 3 ? Math.round(2 * k / (nw - 1)) : k)));
+  B.waves.forEach(w => w.forEach(withPh));
   B.enemies = B.waves[0];
   $("#battle").hidden = false; $("#bauto").classList.toggle("on", false); $("#bspd").textContent = "×" + SPEED; $("#bw").textContent = solo ? "Boss" : "Vague 1/" + nw;
   buildCards(); if (gaunt) bannerTxt("Zone de boss · " + nw + " vagues", "#ff5a6a", "Un lieutenant toutes les 3 vagues, puis " + W.boss[0] + "."); else bannerTxt("Vague 1", "#f5b642");
@@ -1141,7 +1150,7 @@ function gainBC(a, n) { if (a.dead) return; a.bb = Math.min(a.sbbOk ? a.cost * 2
 function elMod(a, t) { if ((a === "L" && t === "O") || (a === "O" && t === "L")) return 1.5; if (ADV[a] === t) return 1.5; if (ADV[t] === a) return 0.75; return 1; }
 function dmgCalc(att, tgt, mult) {
   const atk = att.atk * (1 + bufv(att, "atk")) * (att.st.atkd ? 0.6 : 1) * (1 - (att.deb && att.deb.atkr ? att.deb.atkr.v : 0));
-  const def = tgt.def * Math.max(0.2, 1 + bufv(tgt, "def") - (tgt.deb.defd ? tgt.deb.defd.v : 0));
+  const def = tgt.def * Math.max(0.2, 1 + bufv(tgt, "def") - (tgt.deb.defd ? tgt.deb.defd.v * (tgt.boss ? 0.5 : 1) : 0)); // les boss encaissent mieux la baisse de DEF (moitié moins)
   if (att.st && att.st.blind && Math.random() < 0.3) { pop(tgt, "Raté", "#c8c8d8"); return 0; } // aveuglé : 30 % de coups ratés
   return Math.max(atk * 0.12, atk - def / 3) * mult * elMod(att.el, tgt.el) * rnd(0.93, 1.07) * (tgt.st && tgt.st.frag ? 1.25 : 1); // fragilité : +25 % de dégâts subis
 }
@@ -1197,15 +1206,19 @@ function act(a, mode) {
   }
   updCards();
 }
+// Spark : ×1,5 en attaque normale, ×1,2 sur les coups de BB/SBB (sinon une salve de SBB synchronisés rase un boss final),
+// et les bonus de Spark (chef + buffs) sont plafonnés à +40 %.
+const SPARK_CAP = 0.4;
 function hitEnemy(a, e, mult, isBB, deb) {
   if (!B || B.phase === "done") return;
   if (!e || e.dead) { if (isBB) return; e = targetOf(); if (!e) return; }
   const t = now(); let spark = false;
   if (e.last.by !== a.idx && t - e.last.t < 200 / SPEED) spark = true;
   e.last = { t, by: a.idx };
+  if (e.inv === B.turn && e.phs) { if (t - (e.ip || 0) > 400) { e.ip = t; pop(e, "Intouchable", "#c8c8d8"); } return; }
   let d = dmgCalc(a, e, mult);
   const crit = Math.random() < 0.08 + bufv(a, "crit") + (a.lk ? a.lk.crit : 0); if (crit) d *= 1.5;
-  if (spark) { d *= 1.5 * (1 + B.lsSpark + bufv(a, "spark")); B.sparks++; }
+  if (spark) { d *= (isBB ? 1.2 : 1.5) * (1 + Math.min(SPARK_CAP, B.lsSpark + bufv(a, "spark"))); B.sparks++; }
   d = Math.round(d); a.dmg = (a.dmg || 0) + Math.min(d, Math.max(0, e.hp)); a.hits = (a.hits || 0) + 1; if (spark) a.sparks = (a.sparks || 0) + 1; e.hp -= d; e.sh = 1; e.fl = 1;
   e.lastA = a;
   if (fxOn(a)) { B.pops.push({ x: e.x + rnd(-22, 22), y: e.y - e.h * 0.7 + rnd(-12, 8), txt: fmt(d), c: spark ? "#ffb800" : crit ? "#ff5a2a" : EL[a.el].c, c2: spark ? "#fff36a" : crit ? "#ffb08a" : EL[a.el].l, t0: t, big: crit || spark, fancy: 1, rot: rnd(-0.12, 0.08) }); shake(isBB ? 3 : crit || spark ? 5 : 2, crit || spark ? 220 : 140); if (crit || spark) B.flash = { c: "#ffffff", t0: t - 300 }; }
@@ -1218,7 +1231,7 @@ function hitEnemy(a, e, mult, isBB, deb) {
   sfx(spark ? "spark" : "hit");
   if (deb) for (const k in deb) { const [v, tt] = deb[k]; if (k === "defd" || k === "atkr") { if (!e.deb[k] || e.deb[k].v <= v) e.deb[k] = { v, t: tt }; } else if (Math.random() < v + (a.lk ? a.lk.stp : 0) && !(e.boss && (k === "para" || k === "gel") && Math.random() < 0.5)) { e.st[k] = tt; pop(e, STN[k], "#d9b8ff"); } }
   if (e.raid) return raidTick(e);
-  if (e.name === "Protocole du Seuil" && !e.p2 && e.hp > 0 && e.hp < e.max * 0.5) seuilP2(e);
+  if (e.phs && e.ph < e.phs.length && e.hp <= phTh(e)) { e.hp = Math.max(1, Math.round(phTh(e))); bossPhase(e); }
   if (e.flee && !e.dead && e.hp <= e.max * e.flee) return flee(e);
   if (e.hp <= 0) kill(e);
 }
@@ -1258,11 +1271,25 @@ function flee(e) {
   B.pops.push({ x: e.x, y: e.y - e.h - 10, txt: "S'ENFUIT !", c: "#ffd25e", t0: now(), big: 1 }); bannerTxt(e.name + " s'enfuit !", "#ffd25e", "Elle disparaît dans la fumée");
   for (const a of alive(B.allies)) gainBC(a, 3); B.zel += Math.round((100 + e.lv * 50) * 2);
 }
-function seuilP2(e) {
-  e.p2 = 1; const im = enemyArt("Protocole du Seuil, phase 2"); if (im) { e.spr = im; e.w = im.width * e.sc; e.h = im.height * e.sc; }
-  e.atk = Math.round(e.atk * 1.25); e.def = Math.round(e.def * 0.85); e.sh = 1; e.fl = 1;
-  B.flash = { c: EL[e.el].c, t0: now() }; burst(e.x, e.y - e.h / 2, EL[e.el].c, 30); sfx("ko");
-  bannerTxt("Protocole du Seuil : phase 2", "#ffcf5a", "Les sceaux tombent. Ses lames s'allument, il frappe plus fort mais sa coque se fend.");
+// Boss à phases : une barre de vie par phase. Les dégâts ne débordent pas d'une barre sur l'autre,
+// et le boss est intouchable jusqu'à la fin du tour où il change de phase (pas de boss rasé en un tour).
+// art : sprite de la phase (sinon filt, une teinte en attendant l'image), atk/def : multiplicateurs, aoe : attaque de zone tous les N tours.
+const BOSS_PH = {
+  "Protocole du Seuil": [{ art: "Protocole du Seuil, phase 2", atk: 1.25, def: 0.85, t: "Protocole du Seuil : phase 2", s: "Les sceaux tombent. Ses lames s'allument, il frappe plus fort mais sa coque se fend.", c: "#ffcf5a" }],
+  "Xethir, dans le corps de Rhein": [
+    { art: "Xethir, phase 2", filt: "saturate(1.4) brightness(0.8) hue-rotate(-15deg)", atk: 1.2, def: 1.1, t: "Xethir : deuxième phase", s: "Le corps de Rhein se fissure. Le Souffle noir déborde de chaque plaie.", c: "#b77cff" },
+    { art: "Xethir, phase 3", filt: "brightness(0.6) contrast(1.4) saturate(1.7)", atk: 1.25, def: 1.1, aoe: 2, t: "Xethir : forme finale", s: "Il n'y a plus de Rhein. Seulement Xethir, et sa soif sans fond.", c: "#ff4d8a" }
+  ]
+};
+const phN = e => e.phs ? e.phs.length + 1 : 1;
+const phTh = e => e.max * (1 - (e.ph + 1) / phN(e)); // PV où s'arrête la barre en cours
+function bossPhase(e) {
+  const P = e.phs[e.ph]; e.ph++; e.inv = B.turn; e.hp = Math.round(e.hp);
+  const im = P.art && enemyArt(P.art); if (im) { e.spr = im; e.w = im.width * e.sc; e.h = im.height * e.sc; e.filt = null; } else if (P.filt) e.filt = P.filt;
+  e.atk = Math.round(e.atk * (P.atk || 1)); e.def = Math.round(e.def * (P.def || 1)); if (P.aoe) e.aoeK = P.aoe;
+  e.deb = {}; e.st = {}; e.sh = 1; e.fl = 1;
+  B.flash = { c: P.c || EL[e.el].c, t0: now() }; burst(e.x, e.y - e.h / 2, P.c || EL[e.el].c, 30); shake(8, 400); sfx("ko");
+  bannerTxt(P.t, P.c || "#ffcf5a", P.s + " (intouchable jusqu'à la fin du tour)");
 }
 function kill(e) {
   if (e.dead) return; e.dead = true; e.hp = 0; e.deadT = now(); sfx("ko");
@@ -1317,7 +1344,7 @@ function enemyAct(e) {
   if (e.st.para || e.st.gel) { pop(e, e.st.gel ? "Gelé" : "Paralysé", e.st.gel ? "#9fe0ff" : "#ffd93d"); return; }
   const team = alive(B.allies); if (!team.length) return;
   e.ai++;
-  const aoe = e.boss && e.ai % (e.feral ? 2 : 3) === 0;
+  const aoe = e.boss && e.ai % (e.aoeK || (e.feral ? 2 : 3)) === 0;
   if (aoe) { bannerTxt(e.name, "#ff5a6a", "Attaque de zone"); B.flash = { c: EL[e.el].c, t0: now() }; }
   const targets = aoe ? team : [pick(team)], hits = aoe ? 1 : ri(1, 2);
   e.dash = { t0: now(), tgt: targets[0], dur: (aoe ? 760 : 660) / SPEED, enemy: 1, aoe: aoe || !!e.static };
@@ -1597,6 +1624,7 @@ function drawEnt(x, e, t) {
   if (e.ch) { const attacking = (e.dash && !e.dash.aoe) || (e.aura && t - e.aura < 700); const ph = (t + (e.idx || 0) * 377) % 3600; img = attacking ? e.ch.atk : ph < 140 ? e.ch.idle[2] : e.ch.idle[Math.floor(t / 520 + (e.idx || 0)) % 2]; }
   if (pz && e.side === "a" && e.u) { const ai = ATKIMG[e.u.id + "-" + e.u.s] || ATKIMG[e.u.id]; if (ai && ai.complete && ai.naturalWidth) img = ai; }
   const pup = PUPPET.has(e.u ? e.u.id : -1) && e.art && !e.dead && img === e.spr;
+  if (e.filt) x.filter = e.filt;
   if (pup) drawPuppet(x, e, img, t); else x.drawImage(img, -Math.round(e.w / 2), 0, Math.round(e.w), Math.round(e.h));
   if (e.fl > 0) { x.globalCompositeOperation = "lighter"; x.globalAlpha = e.fl * 0.8; x.drawImage(img, -e.w / 2, 0, e.w, e.h); e.fl = Math.max(0, e.fl - 0.12); }
   x.restore();
@@ -1643,7 +1671,10 @@ function drawBattle(c, t) {
     x.fillStyle = "#fff"; x.font = "700 12px 'Chakra Petch'"; x.textAlign = "left"; x.fillText("DÉGÂTS " + fmt(B.raidDmg), 18, by + 13);
     x.textAlign = "right"; x.fillStyle = heat > 3 ? "#ff4d5e" : "#ff8a4a"; x.fillText("SURCHAUFFE ×" + heat.toFixed(2).replace(".", ","), 12 + bw - 6, by + 13);
     x.font = "400 10px 'Share Tech Mono'"; x.fillStyle = "#d9b8ff"; x.textAlign = "left"; x.fillText(nx ? "Prochain palier : " + fmt(nx[0]) : "Tous les paliers franchis", 18, by + 23); }
-  else if (boss) { const bw = W - 24, by = 46; x.fillStyle = "#000b"; x.fillRect(12, by, bw, 22); x.fillStyle = "#ff4d5e"; x.fillRect(14, by + 14, (bw - 4) * boss.hp / boss.max, 6); x.fillStyle = "#fff"; x.font = "700 12px 'Chakra Petch'"; x.textAlign = "left"; x.fillText(boss.name + (Object.keys(boss.st).length ? "  [" + Object.keys(boss.st).map(s => STS[s]).join(" ") + "]" : ""), 18, by + 11); }
+  else if (boss) { const bw = W - 24, by = 46; x.fillStyle = "#000b"; x.fillRect(12, by, bw, 22); const n = phN(boss), seg = boss.max / n, lo = (n - 1 - (boss.ph || 0)) * seg, fr = Math.max(0, Math.min(1, (boss.hp - lo) / seg));
+    if (n > 1) { for (let i = 0; i < n - 1 - (boss.ph || 0); i++) { x.fillStyle = "#7a1e2a"; x.fillRect(14 + i * 14, by + 14, 10, 6); } }
+    const ox = n > 1 ? 14 + (n - 1 - (boss.ph || 0)) * 14 : 14; x.fillStyle = boss.inv === B.turn && boss.phs ? "#c8c8d8" : "#ff4d5e"; x.fillRect(ox, by + 14, (bw - 4 - (ox - 14)) * fr, 6);
+    x.fillStyle = "#fff"; x.font = "700 12px 'Chakra Petch'"; x.textAlign = "left"; x.fillText((n > 1 ? "[" + ((boss.ph || 0) + 1) + "/" + n + "] " : "") + boss.name + (Object.keys(boss.st).length ? "  [" + Object.keys(boss.st).map(s => STS[s]).join(" ") + "]" : ""), 18, by + 11); }
   // projectiles et entailles
   B.proj = B.proj.filter(p => {
     const k = (t - p.t0) / p.dur; if (k >= 1) return false; const a = p.a, tg = p.tg;
