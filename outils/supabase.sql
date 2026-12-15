@@ -59,3 +59,11 @@ create policy "journal : ajouter les siennes" on public.logins for insert with c
 -- Vue pratique pour toi : qui s'est connecté, quand, d'où (Table Editor → logins_view)
 create or replace view public.logins_view with (security_invoker = true) as
   select l.at, p.pseudo, l.src, l.v, l.ua from public.logins l left join public.profiles p on p.id = l.user_id order by l.at desc;
+
+-- Accès de l'API (utile si « Grant API access to new tables automatically » était décoché)
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.scores to anon, authenticated;
+grant insert, update on public.profiles, public.scores to authenticated;
+grant select, insert, update, delete on public.saves to authenticated;
+grant insert on public.logins to authenticated;
+grant usage, select on sequence public.logins_id_seq to authenticated;
