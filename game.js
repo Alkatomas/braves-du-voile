@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zi", d: "15 décembre 2026", t: "Sous la jungle", l: [
+    "Nouveau décor HD du Cœur de l'Irkan : le complexe-ville enfoui dans une grotte géante, éclairé par les puits de lumière du plafond."
+  ] },
   { v: "2026-12-15zh", d: "15 décembre 2026", t: "Le crépuscule du Cœur", l: [
     "Nouveau décor HD pour les zones finales du Cœur de l'Irkan : la clairière d'Eclipse au crépuscule, arbres lacérés et armures vides.",
     "Kael 6★ porte un nouveau titre : « Jared Amedda, Héritier du dernier soleil »."
