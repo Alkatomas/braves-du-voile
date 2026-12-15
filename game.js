@@ -20,6 +20,13 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15p", d: "15 décembre 2026", t: "Essai : les combats façon Brave Frontier", l: [
+    "Essai sur Kael uniquement : dis-nous ce que tu en penses avant qu'on l'étende à tous les héros !",
+    "Son SBB déclenche une coupure : écran assombri, bandeau diagonal à la couleur de son élément, buste et nom de l'attaque.",
+    "Ses attaques : ruée avec images rémanentes, arcs de lame colorés par élément, chiffres de dégâts stylés, flash et secousse sur les critiques et les Sparks.",
+    "Quand il achève un ennemi, le butin tombe au sol, rebondit puis file vers ton compteur.",
+    "Son sprite respire, prend son élan avant la ruée et rebondit en revenant."
+  ] },
   { v: "2026-12-15o", d: "15 décembre 2026", t: "Trois nouveaux boss HD", l: [
     "Le Traître du conseil a son grand format définitif : calme, souriant, la main sur le cœur… et la lame cachée derrière lui.",
     "Boss HD : le Colosse du RAG, appuyé sur son poing, canon chargé, attend la Meute au cœur du réacteur de Nyssara.",
@@ -1046,14 +1053,16 @@ function act(a, mode) {
       const T = cb.app + dl, big = cb.w[h] / ws > 0.45;
       if (rg.fly) { const s0 = Math.max(Math.min(cb.app * 0.7, T), T - rg.fly); later(s0, () => { if (!tg.dead) spawnProj(a, tg, T - s0, pk); }); }
       else later(Math.max(0, T - 70), () => { a.pose = { k: "swing", t: now() }; });
-      later(T, () => { if (!rg.fly && !tg.dead) slash(tg, EL[a.el].l, big); hitEnemy(a, tg, cb.w[h] / ws, false); });
+      later(T, () => { if (!rg.fly && !tg.dead) { if (fxOn(a)) bladeArc(tg, a.el, big); else slash(tg, EL[a.el].l, big); } hitEnemy(a, tg, cb.w[h] / ws, false); });
     });
     later(cb.app + last + 460, () => { B.busy--; checkEnd(); });
   } else {
     const sb = mode === "sbb"; if (sb) a.bb = 0; else a.bb -= a.cost; bump("bb");
     const fx = bbFx(a.d, a.u.s, sb); a.aura = now(); B.flash = { c: EL[a.el].c, t0: now() }; sfx("bb");
-    bannerTxt(sb ? a.d.sbb : a.d.bb, EL[a.el].c === "#f4f1ff" ? "#fff4c0" : EL[a.el].c, a.name + (sb ? " · Super Brave Burst " : " · Brave Burst ") + ROMAN[a.u.s]);
-    later(500, () => {
+    const CD = sb && fxOn(a) ? 1150 : 0; // coupure de SBB : les effets partent quand elle se termine
+    if (CD) { B.cut = { a, t0: now(), dur: CD / SPEED, title: a.d.sbb, sub: "SUPER BRAVE BURST " + ROMAN[a.u.s] }; shake(5, 260); later(CD, () => { a.aura = now(); B.flash = { c: "#ffffff", t0: now() }; shake(7, 320); }); }
+    else bannerTxt(sb ? a.d.sbb : a.d.bb, EL[a.el].c === "#f4f1ff" ? "#fff4c0" : EL[a.el].c, a.name + (sb ? " · Super Brave Burst " : " · Brave Burst ") + ROMAN[a.u.s]);
+    later(500 + CD, () => {
       const team = alive(B.allies);
       if (fx.buf) for (const k in fx.buf) for (const m of team) { const [v, t] = fx.buf[k]; if (k === "shd") { const p = Math.round(m.max * v); if (!m.buf.shd || m.buf.shd.p <= p) m.buf.shd = { v, t, p }; } else if (!m.buf[k] || m.buf[k].v <= v) m.buf[k] = { v, t }; }
       if (fx.heal) { sfx("heal"); for (const m of team) { const h = Math.round(a.rec * fx.heal[0] + m.max * fx.heal[1]); a.heal = (a.heal || 0) + Math.min(h, m.max - m.hp); m.hp = Math.min(m.max, m.hp + h); pop(m, "+" + fmt(h), "#7dff9a"); burst(m.x, m.y - m.h / 2, "#7dff9a", 6); } }
@@ -1063,11 +1072,11 @@ function act(a, mode) {
       if (fx.buf) { const names = { atk: "ATK ↑", def: "DEF ↑", mit: "Protection", regen: "Régén.", bcf: "Flux BC", crit: "Crit ↑", spark: "Spark ↑", shd: "Bouclier", ange: "Sursis" }, ks = Object.keys(fx.buf), k0 = ks.includes("ange") ? "ange" : ks.includes("shd") ? "shd" : ks[0]; team.forEach(m => pop(m, names[k0], k0 === "ange" ? "#fff4c0" : "#9fe8ff")); }
       if (fx.deb && fx.deb.atkr) { const tg2 = fx.dmg && !fx.dmg.aoe ? [tg] : alive(B.enemies); tg2.forEach(e => { if (!e.dead) pop(e, "ATK ↓", "#d9b8ff"); }); }
     });
-    let end = 700;
+    let end = 700 + CD;
     if (fx.dmg) {
       const targets = fx.dmg.aoe ? alive(B.enemies) : [B.tgt && !B.tgt.dead ? B.tgt : alive(B.enemies).sort((p, q) => (q.boss - p.boss) || (q.hp - p.hp))[0] || tg];
-      for (let h = 0; h < fx.dmg.h; h++) later(700 + h * 140, () => { for (const e of targets) hitEnemy(a, e, fx.dmg.m / fx.dmg.h, true, h === 0 ? fx.deb : null); });
-      end = 700 + fx.dmg.h * 140;
+      for (let h = 0; h < fx.dmg.h; h++) later(700 + CD + h * 140, () => { for (const e of targets) { if (fxOn(a) && !e.dead) bladeArc(e, a.el, h === fx.dmg.h - 1); hitEnemy(a, e, fx.dmg.m / fx.dmg.h, true, h === 0 ? fx.deb : null); } });
+      end = 700 + CD + fx.dmg.h * 140;
     }
     later(end + 450, () => { B.busy--; checkEnd(); });
   }
@@ -1083,7 +1092,9 @@ function hitEnemy(a, e, mult, isBB, deb) {
   const crit = Math.random() < 0.08 + bufv(a, "crit"); if (crit) d *= 1.5;
   if (spark) { d *= 1.5 * (1 + B.lsSpark + bufv(a, "spark")); B.sparks++; }
   d = Math.round(d); a.dmg = (a.dmg || 0) + Math.min(d, Math.max(0, e.hp)); a.hits = (a.hits || 0) + 1; if (spark) a.sparks = (a.sparks || 0) + 1; e.hp -= d; e.sh = 1; e.fl = 1;
-  pop(e, fmt(d), spark ? "#fff36a" : crit ? "#ff9a5a" : "#ffffff", crit);
+  e.lastA = a;
+  if (fxOn(a)) { B.pops.push({ x: e.x + rnd(-22, 22), y: e.y - e.h * 0.7 + rnd(-12, 8), txt: fmt(d), c: spark ? "#ffb800" : crit ? "#ff5a2a" : EL[a.el].c, c2: spark ? "#fff36a" : crit ? "#ffb08a" : EL[a.el].l, t0: t, big: crit || spark, fancy: 1, rot: rnd(-0.12, 0.08) }); shake(isBB ? 3 : crit || spark ? 5 : 2, crit || spark ? 220 : 140); if (crit || spark) B.flash = { c: "#ffffff", t0: t - 300 }; }
+  else pop(e, fmt(d), spark ? "#fff36a" : crit ? "#ff9a5a" : "#ffffff", crit);
   if (spark && t - (e.sl || 0) > 350) { e.sl = t; B.pops.push({ x: e.x, y: e.y - e.h - 8, txt: "SPARK !", c: "#fff36a", t0: t, big: 1 }); }
   if (crit && !spark) B.pops.push({ x: e.x + 18, y: e.y - e.h, txt: "CRIT", c: "#ff9a5a", t0: t });
   burst(e.x, e.y - e.h / 2, spark ? "#fff36a" : EL[a.el].c, spark ? 5 : 3);
@@ -1133,6 +1144,7 @@ function flee(e) {
 }
 function kill(e) {
   if (e.dead) return; e.dead = true; e.hp = 0; e.deadT = now(); sfx("ko");
+  if (fxOn(e.lastA)) { dropLoot(e, e.boss ? 9 : 4, ["zel", "zel", "sh"]); shake(e.boss ? 9 : 4, e.boss ? 450 : 200); }
   if (B.tgt === e) B.tgt = null;
   burst(e.x, e.y - e.h / 2, EL[e.el].c, 14);
   for (const a of alive(B.allies)) { gainBC(a, 2.2); a.hp = Math.min(a.max, a.hp + Math.round(a.max * 0.04)); B.parts.push({ x: e.x, y: e.y - 10, vx: 0, vy: 0, c: "#ff9ad0", t0: now() + rnd(0, 200), life: 700, home: a }); }
@@ -1302,17 +1314,116 @@ function dashOff(e, t) {
   const f = k < 0.25 ? k / 0.25 : k > 0.8 ? (1 - k) / 0.2 : 1; const ease = f * f * (3 - 2 * f);
   return [dx * ease * (e.side === "a" ? 0.9 : 0.85), dy * ease];
 }
+// ================= Effets de combat « façon Brave Frontier » (essai sur Kael) =================
+// Coupure de SBB, ruée avec rémanences, arcs de lame par élément, chiffres stylés, butin au sol,
+// flash d'impact, secousse de caméra, respiration / élan / rebond du sprite.
+const FXT = new Set([1]); // héros qui profitent des nouveaux effets (essai)
+const fxOn = e => !!(e && e.side === "a" && e.u && FXT.has(e.u.id));
+const CUTIMG = {};
+function cutImg(a) { const p = hdPath(a.u.id, a.u.s) || portrait(a.u.id, a.u.s); if (!p) return null; if (!CUTIMG[p]) { const im = new Image(); im.src = p; CUTIMG[p] = im; } const im = CUTIMG[p]; return im.complete && im.naturalWidth ? im : null; }
+function shake(amp, ms) { if (!B) return; if (!B.shk || amp >= B.shk.amp * (1 - (now() - B.shk.t0) / B.shk.ms)) B.shk = { amp, ms, t0: now() }; }
+function shakeOff(t) { const s = B.shk; if (!s) return [0, 0]; const k = (t - s.t0) / s.ms; if (k >= 1) { B.shk = null; return [0, 0]; } const a = s.amp * (1 - k) * (1 - k); return [Math.sin(t * 0.13) * a, Math.cos(t * 0.17) * a * 0.6]; }
+// coupure de SBB : fond assombri, bandeau diagonal à la couleur de l'élément, buste qui glisse, cartouche du nom
+function drawCut(x, W, H, t) {
+  const c = B.cut; if (!c) return; const D = c.dur, k = (t - c.t0) / D; if (k >= 1) { B.cut = null; return; } if (k < 0) return;
+  const E = EL[c.a.el], inn = Math.min(1, k / 0.16), out = k > 0.82 ? (k - 0.82) / 0.18 : 0, ease = v => 1 - (1 - v) ** 3;
+  x.save(); x.globalAlpha = 0.55 * (1 - out); x.fillStyle = "#05030c"; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
+  const cy = H * 0.4, bh = H * 0.26, sl = W * 0.28, dx = (1 - ease(inn)) * -W * 1.2 + out * W * 1.2;
+  x.translate(dx, 0);
+  // bandeau diagonal
+  x.beginPath(); x.moveTo(-sl, cy - bh / 2 + sl * 0.35); x.lineTo(W + sl, cy - bh / 2 - sl * 0.35); x.lineTo(W + sl, cy + bh / 2 - sl * 0.35); x.lineTo(-sl, cy + bh / 2 + sl * 0.35); x.closePath();
+  const g = x.createLinearGradient(0, cy - bh, W, cy + bh); g.addColorStop(0, E.c2); g.addColorStop(0.5, E.c); g.addColorStop(1, E.c2); x.fillStyle = g; x.fill();
+  x.save(); x.clip();
+  // lignes de vitesse
+  x.globalCompositeOperation = "lighter"; x.strokeStyle = E.l; for (let i = 0; i < 26; i++) { const yy = cy - bh + ((i * 37.7) % (bh * 2)), len = 40 + (i * 53) % 120, xx = ((t * 1.6 + i * 97) % (W + 300)) - 150; x.globalAlpha = 0.25; x.lineWidth = 1 + (i % 3); x.beginPath(); x.moveTo(W - xx, yy - (W - xx) * 0.0); x.lineTo(W - xx + len, yy); x.stroke(); }
+  x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+  // buste : portrait si disponible, sinon le haut du sprite
+  const im = cutImg(c.a), drift = k * 18;
+  if (im) { const hd = /art\//.test(im.src), sh0 = hd ? im.naturalHeight * 0.42 : im.naturalHeight, ih = bh * (hd ? 1.25 : 1.1), iw = ih * im.naturalWidth / sh0; x.drawImage(im, 0, 0, im.naturalWidth, sh0, W * 0.04 - drift, cy - ih * 0.5 + bh * 0.05, iw, ih); }
+  else { const sp = c.a.spr, sw = sp.width, shh = sp.height * 0.5, ih = bh * 1.5, iw = ih * sw / shh; x.imageSmoothingEnabled = false; x.drawImage(sp, 0, 0, sw, shh, W * 0.05 - drift, cy - bh * 0.62, iw, ih); }
+  x.restore();
+  // liserés
+  x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath(); x.moveTo(-sl, cy - bh / 2 + sl * 0.35); x.lineTo(W + sl, cy - bh / 2 - sl * 0.35); x.moveTo(-sl, cy + bh / 2 + sl * 0.35); x.lineTo(W + sl, cy + bh / 2 - sl * 0.35); x.stroke();
+  // cartouche du nom
+  const tx = W - 14, ty = cy + bh * 0.18; x.textAlign = "right";
+  x.font = `700 ${Math.round(Math.min(26, W / 15))}px 'Chakra Petch'`; x.lineWidth = 5; x.strokeStyle = "#000"; x.strokeText(c.title, tx, ty); x.fillStyle = "#fff"; x.fillText(c.title, tx, ty);
+  x.font = "700 12px 'Chakra Petch'"; const sub = c.sub, sw2 = x.measureText(sub).width + 18; x.fillStyle = "#000c"; x.fillRect(tx - sw2, ty + 8, sw2, 18); x.fillStyle = E.l; x.fillText(sub, tx - 9, ty + 21);
+  x.restore();
+}
+// arcs de lame par élément : croissant plein + particules propres à l'élément
+const ELPART = { F: ["#ffcf6a", "#ff6b3d"], E: ["#a9dcff", "#3fa9ff"], T: ["#bff2b4", "#5fd068"], D: ["#fff3a8", "#ffd93d"], L: ["#ffffff", "#fff4c0"], O: ["#d9b8ff", "#a45cff"] };
+function bladeArc(e, el, big) {
+  const r = Math.max(22, e.w * 0.55) * (big ? 1.35 : 1);
+  B.slashes.push({ x: e.x, y: e.y - e.h * 0.55, r, c: EL[el].c, t0: now(), rot: rnd(-0.5, 0.5), fx: el, big });
+  const [c1, c2] = ELPART[el];
+  for (let i = 0; i < (big ? 12 : 7); i++) { const a = rnd(-Math.PI, Math.PI), v = rnd(1.5, 4.5); B.parts.push({ x: e.x, y: e.y - e.h * 0.55, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (el === "F" ? 1.5 : 0), c: i % 2 ? c1 : c2, t0: now(), life: rnd(350, 700), kind: el }); }
+}
+function drawArc(x, s, t) {
+  const k = (t - s.t0) / (260 / SPEED); if (k >= 1) return false;
+  x.save(); x.translate(s.x, s.y); x.rotate(s.rot); x.globalCompositeOperation = "lighter";
+  const a0 = -1.3 + k * 0.5, a1 = a0 + 2.4 * Math.min(1, k * 4), E = EL[s.fx];
+  x.globalAlpha = (1 - k) * 0.9; x.fillStyle = E.c;
+  x.beginPath(); x.arc(-s.r * 0.25, 0, s.r, a0, a1); x.arc(-s.r * 0.25 + s.r * 0.18, 0, s.r * 0.86, a1, a0, true); x.closePath(); x.fill();
+  x.globalAlpha = 1 - k; x.strokeStyle = "#fff"; x.lineWidth = 2.5 * (1 - k) + 0.5; x.beginPath(); x.arc(-s.r * 0.25, 0, s.r, a0, a1); x.stroke();
+  if (s.big) { x.globalAlpha = (1 - k) * 0.5; x.lineWidth = 6 * (1 - k); x.strokeStyle = E.l; x.beginPath(); x.arc(-s.r * 0.25, 0, s.r * 1.12, a0 + 0.2, a1 - 0.2); x.stroke(); }
+  x.restore(); return true;
+}
+// chiffres de dégâts stylés : apparition en rebond, contour épais, dégradé blanc → élément, légère inclinaison
+function drawFancyPop(x, p, t) {
+  const k = (t - p.t0) / 1000; if (k >= 1) return false;
+  const pop = k < 0.12 ? 0.6 + (k / 0.12) * 0.7 : k < 0.22 ? 1.3 - (k - 0.12) / 0.1 * 0.3 : 1, size = (p.big ? 24 : 19) * pop;
+  const yy = p.y - Math.min(1, k * 3) * 22 - k * 8;
+  x.save(); x.translate(p.x, yy); x.rotate(p.rot || 0); x.globalAlpha = k > 0.75 ? (1 - k) / 0.25 : 1;
+  x.font = `italic 700 ${size.toFixed(1)}px 'Chakra Petch'`; x.textAlign = "center"; x.lineJoin = "round";
+  x.lineWidth = 6; x.strokeStyle = "#140a1e"; x.strokeText(p.txt, 0, 0);
+  const g = x.createLinearGradient(0, -size, 0, 2); g.addColorStop(0, "#ffffff"); g.addColorStop(0.55, p.c2 || "#ffffff"); g.addColorStop(1, p.c); x.fillStyle = g; x.fillText(p.txt, 0, 0);
+  x.restore(); return true;
+}
+// butin qui tombe au sol, rebondit, puis file vers le compteur
+function dropLoot(e, n, kinds) {
+  if (!B) return; B.gnd = B.gnd || [];
+  for (let i = 0; i < n; i++) B.gnd.push({ x: e.x + rnd(-10, 10), y: e.y - e.h * 0.5, vx: rnd(-2.4, 2.4), vy: rnd(-6, -3.5), gy: e.hy + rnd(-6, 10), t0: now() + i * 40, kind: kinds[i % kinds.length], el: e.el, b: 0 });
+}
+function drawLoot(x, W, t) {
+  if (!B.gnd) return; B.gnd = B.gnd.filter(g => {
+    const k = t - g.t0; if (k < 0) return true; if (k > 1500) return false;
+    if (k < 1000) { g.vy += 0.35; g.x += g.vx; g.y += g.vy; if (g.y > g.gy) { g.y = g.gy; g.vy *= -0.45; g.vx *= 0.6; g.b++; } }
+    else { const f = (k - 1000) / 500; g.x += (W - 30 - g.x) * f * 0.35; g.y += (14 - g.y) * f * 0.35; }
+    x.save(); x.translate(g.x, g.y); const s = 1 + Math.sin(t * 0.02 + g.t0) * 0.1;
+    if (g.kind === "zel") { x.fillStyle = "#ffd25e"; x.beginPath(); x.ellipse(0, 0, 5 * Math.abs(Math.cos(t * 0.01 + g.t0)) + 1, 5, 0, 0, 7); x.fill(); x.strokeStyle = "#8a5a10"; x.lineWidth = 1; x.stroke(); }
+    else { x.rotate(Math.PI / 4); x.scale(s, s); x.fillStyle = EL[g.el].c; x.fillRect(-4, -4, 8, 8); x.fillStyle = "#fff"; x.fillRect(-4, -4, 3, 3); }
+    x.restore(); return true;
+  });
+}
+// respiration, élan (accroupi avant la ruée), étirement pendant la ruée, rebond à l'arrivée
+function bodyAnim(e, t) {
+  let sx = 1, sy = 1;
+  const br = Math.sin(t * 0.0032 + (e.idx || 0)); sy += br * 0.018; sx -= br * 0.01;
+  const D = e.dash;
+  if (D && D.app) { const el = t - D.t0, f = el / D.app;
+    if (f < 0.22) { const q = Math.sin(f / 0.22 * Math.PI); sy -= 0.14 * q; sx += 0.1 * q; } // élan : il s'accroupit
+    else if (f < 1) { sy += 0.06; sx -= 0.06; } // ruée : il s'étire
+    else if (el < D.app + 160) { const q = Math.sin((el - D.app) / 160 * Math.PI); sy -= 0.1 * q; sx += 0.08 * q; } // impact
+    else if (el > D.dur - D.ret && el < D.dur) { const q = (el - (D.dur - D.ret)) / D.ret; if (q > 0.75) { const r = Math.sin((q - 0.75) / 0.25 * Math.PI); sy -= 0.12 * r; sx += 0.09 * r; } } // rebond au retour
+  }
+  if (e.aura && t - e.aura < 500) { const q = Math.sin((t - e.aura) / 500 * Math.PI); sy += 0.08 * q; sx -= 0.05 * q; }
+  return [sx, sy];
+}
 function drawEnt(x, e, t) {
   if (e.dead && e.side === "e" && t - e.deadT > (e.fled ? 900 : 500)) return;
   const [ox, oy] = dashOff(e, t); const sh = e.sh > 0 ? Math.sin(t * 0.09) * 4 * e.sh : 0; e.sh = Math.max(0, e.sh - 0.06);
   const bob = e.dead || e.ch ? 0 : e.u && e.u.id === 5 ? Math.sin(t * 0.0025 + (e.idx || 0)) * 4 - 4 : Math.sin(t * 0.004 + (e.idx || e.hx)) * 1.5; // Syntara lévite
   e.x = e.hx + ox + sh + (e.fled ? (t - e.deadT) * 0.35 : 0); e.y = e.hy + oy;
   x.fillStyle = "#0006"; x.beginPath(); x.ellipse(e.x, e.hy + 2, e.w * 0.38, e.w * 0.1, 0, 0, 7); x.fill();
+  const fxe = fxOn(e) && !e.dead;
+  if (fxe) { e.trail = e.trail || []; const mv = e.dash && e.dash.app && Math.abs(ox) > 6; if (mv) e.trail.push({ x: e.x, y: e.y, t }); e.trail = e.trail.filter(p => t - p.t < 160); 
+    for (const p of e.trail) { const q = 1 - (t - p.t) / 160; x.save(); x.globalAlpha = 0.35 * q; x.globalCompositeOperation = "lighter"; x.translate(Math.round(p.x), Math.round(p.y - e.h + bob)); x.drawImage(e.spr, -Math.round(e.w / 2), 0, Math.round(e.w), Math.round(e.h)); x.restore(); } }
   x.save(); x.globalAlpha = e.dead ? (e.side === "e" ? 1 - (t - e.deadT) / 500 : 0.35) : 1;
   if (e.aura && t - e.aura < 900) { const k = (t - e.aura) / 900; x.strokeStyle = EL[e.el].c; x.lineWidth = 3; x.globalAlpha *= 1 - k; x.beginPath(); x.ellipse(e.x, e.y - 4, e.w * (0.4 + k), e.w * (0.12 + k * 0.3), 0, 0, 7); x.stroke(); x.globalAlpha = e.dead ? 0.35 : 1; }
   x.translate(Math.round(e.x), Math.round(e.y - e.h + bob));
   if (e.side === "e") x.scale(-1, 1);
   if (e.dead && e.side === "a") { x.translate(0, e.h * 0.6); x.rotate(-Math.PI / 2 * 0.9); }
+  if (fxe) { const [bx, by] = bodyAnim(e, t); x.translate(0, e.h); x.scale(bx, by); x.translate(0, -e.h); }
   let img = e.spr;
   if (e.art && !e.dead) { const atkg = (e.dash && !e.dash.aoe) || (e.aura && t - e.aura < 700); x.translate(0, e.h); if (atkg && !e.pose) x.rotate(0.05); x.translate(0, -e.h); }
   const pz = !e.dead && poseOf(e, t); if (pz) { x.translate(pz.dx, e.h); x.rotate(pz.rot); x.translate(0, -e.h); }
@@ -1351,6 +1462,7 @@ function drawPuppet(x, e, img, t) {
 }
 function drawBattle(c, t) {
   const [x, W, H] = fit(c); layout(W, H);
+  const [shx, shy] = shakeOff(t); x.save(); x.translate(shx, shy);
   const bgi = bgFor(B.wid, B.zi); if (bgi) drawCover(x, bgi, W, H, t); else { sky(x, W, H, t, B.W.sky); suns(x, W, H * 0.7, t); }
   const gy = H * 0.38; if (!bgi) { const g = x.createLinearGradient(0, gy, 0, H); g.addColorStop(0, B.W.ground); g.addColorStop(1, "#000"); x.fillStyle = g; x.fillRect(0, gy, W, H - gy);
   x.strokeStyle = "#ffffff10"; x.lineWidth = 1; for (let i = 0; i < 9; i++) { const yy = gy + (H - gy) * (i / 8) ** 1.6; x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke(); } }
@@ -1376,6 +1488,7 @@ function drawBattle(c, t) {
     x.restore(); return true;
   });
   B.slashes = B.slashes.filter(s => {
+    if (s.fx) return drawArc(x, s, t);
     const k = (t - s.t0) / (200 / SPEED); if (k >= 1) return false;
     x.save(); x.translate(s.x, s.y); x.rotate(s.rot); x.globalCompositeOperation = "lighter"; x.globalAlpha = 1 - k; x.strokeStyle = s.c; x.lineWidth = 5 * (1 - k) + 1;
     x.beginPath(); x.arc(-s.r * 0.3, 0, s.r, -1.1 + k * 0.6, -1.1 + k * 0.6 + 2.0 * Math.min(1, k * 3)); x.stroke();
@@ -1388,9 +1501,12 @@ function drawBattle(c, t) {
     x.globalAlpha = 1 - k * 0.6; x.fillStyle = p.c; x.fillRect(p.x - 2, p.y - 2, 4, 4); return true;
   });
   x.globalAlpha = 1; x.textAlign = "center";
-  B.pops = B.pops.filter(p => { const k = (t - p.t0) / 900; if (k >= 1) return false; x.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; x.font = `700 ${p.big ? 17 : 14}px 'Chakra Petch'`; x.lineWidth = 3; x.strokeStyle = "#000"; const yy = p.y - k * 28; x.strokeText(p.txt, p.x, yy); x.fillStyle = p.c; x.fillText(p.txt, p.x, yy); return true; });
+  drawLoot(x, W, t); x.globalAlpha = 1; x.textAlign = "center";
+  B.pops = B.pops.filter(p => { if (p.fancy) return drawFancyPop(x, p, t); const k = (t - p.t0) / 900; if (k >= 1) return false; x.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; x.font = `700 ${p.big ? 17 : 14}px 'Chakra Petch'`; x.lineWidth = 3; x.strokeStyle = "#000"; const yy = p.y - k * 28; x.strokeText(p.txt, p.x, yy); x.fillStyle = p.c; x.fillText(p.txt, p.x, yy); return true; });
   x.globalAlpha = 1;
+  x.restore();
   if (B.flash) { const k = (t - B.flash.t0) / 450; if (k >= 1) B.flash = null; else { x.globalAlpha = (1 - k) * 0.35; x.fillStyle = B.flash.c; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }
+  drawCut(x, W, H, t);
   $("#bhint").style.opacity = B.turn > 2 || B.wave > 0 ? 0 : 1;
   if (B.phase === "enemy") { x.fillStyle = "#ff5a6acc"; x.font = "700 12px 'Chakra Petch'"; x.textAlign = "right"; x.fillText("Tour ennemi", W - 10, H - 10); }
   updCards();
