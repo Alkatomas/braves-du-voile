@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zg", d: "15 décembre 2026", t: "L'Irkan en HD", l: [
+    "Nouveaux décors HD de l'Irkan : la jungle aux statues sous l'orage figé, et le Seuil d'AUG-033 avec sa grande porte scellée."
+  ] },
   { v: "2026-12-15zf", d: "15 décembre 2026", t: "La première pomme", l: [
     "Pomme 2★ redessiné en Cyralis : un gosse des rues trempé qui croque la première pomme de sa vie. Toute la lignée de Pomme est maintenant en Cyralis."
   ] },
