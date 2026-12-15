@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15m", d: "15 décembre 2026", t: "Le vrai visage du Traître", l: [
+    "Le Traître du conseil a son grand format définitif : calme, souriant, la main sur le cœur… et la lame cachée derrière lui."
+  ] },
   { v: "2026-12-15l", d: "15 décembre 2026", t: "Nyssara en HD et les derniers boss", l: [
     "Deux nouveaux décors HD pour Nyssara : la grande terrasse d'Orsalis, entre les dômes bleus et la mer, puis le cœur du réacteur pour la zone du boss.",
     "Boss HD, version provisoire : le Traître du conseil (Orya divisée) et le Héraut du Dominion (la bataille du Dernier Soleil). Tous les ennemis du jeu ont maintenant leur sprite."
