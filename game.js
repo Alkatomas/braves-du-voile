@@ -20,6 +20,8 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15u", d: "15 décembre 2026", t: "Vignettes des donjons de mékhans", l: [
+    "Les six donjons de mékhans élémentaires ont leur illustration : salle de lave, salle inondée, serre, salle des bobines, hall de lumière et salle d'ombre."] },
   { v: "2026-12-15t", d: "15 décembre 2026", t: "Le Krynn retrouve sa planète", l: [
     "Le Krynn alpha est maintenant le boss d'Eralith, comme dans le livre : il attend Kael dans l'enclave en ruines, avec ses chiens Krynn.",
     "Velaris : les chiens Krynn laissent la place aux miliciens de Qesh'taar, un peu trop zélés.",
