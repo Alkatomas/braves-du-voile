@@ -20,6 +20,12 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zk", d: "15 décembre 2026", t: "Nouvel espace Unités", l: [
+    "L'onglet Unités a deux espaces : Équipes et Collection.",
+    "Équipes : 4 équipes à composer, et « Combattre avec cette équipe » choisit celle qui part au combat (★).",
+    "Collection : toutes tes unités, avec un verrou 🔒 sur la fiche de chacune. Une unité verrouillée ou placée dans une équipe ne peut être ni vendue, ni fusionnée, ni consommée comme doublon d'évolution.",
+    "Bouton « Améliorer (fusion)… » : touche une unité et la fusion s'ouvre directement."
+  ] },
   { v: "2026-12-15zj", d: "15 décembre 2026", t: "Le jeu sait attendre", l: [
     "Quand tu changes d'onglet ou que ton téléphone se met en veille, le jeu se met en pause : la musique s'arrête et le combat attend ton retour. Tout reprend là où tu l'avais laissé."
   ] },
@@ -256,12 +262,17 @@ const EVO_SH = [0, 1, 2, 4, 6, 10], EVO_LA = [0, 0, 0, 0, 1, 3], EVO_Z = [0, 300
 // ================= Sauvegarde =================
 const KEY = "hds-braves-v1";
 let S;
-function fresh() { return { mus: true, en: { v: 50, t: Date.now() }, ev: { flo: 0, adv: {}, shop: {} }, tan: { rooms: {}, t: {}, acc: {}, keys: 1 }, res: { fer: 50, comp: 0 }, st: {}, q: { day: "", list: [], bonus: false }, ach: {}, havre: { forge: { l: 1, t: Date.now() }, sanct: { l: 1, t: Date.now(), acc: 0 }, table: { l: 1, t: Date.now() }, keys: 1 }, faille: null, v: 1, gems: 0, zel: 5000, lp: 0, lvl: 1, xp: 0, units: [], squad: [], mats: { F: 0, E: 0, T: 0, D: 0, L: 0, O: 0, larme: 0 }, clr: {}, seen: {}, uid: 1, day: "", sfx: true, started: false, pulls: 0, wins: 0 }; }
+function fresh() { return { lock: {}, tsel: 0, teams: [[], [], [], []], mus: true, en: { v: 50, t: Date.now() }, ev: { flo: 0, adv: {}, shop: {} }, tan: { rooms: {}, t: {}, acc: {}, keys: 1 }, res: { fer: 50, comp: 0 }, st: {}, q: { day: "", list: [], bonus: false }, ach: {}, havre: { forge: { l: 1, t: Date.now() }, sanct: { l: 1, t: Date.now(), acc: 0 }, table: { l: 1, t: Date.now() }, keys: 1 }, faille: null, v: 1, gems: 0, zel: 5000, lp: 0, lvl: 1, xp: 0, units: [], squad: [], mats: { F: 0, E: 0, T: 0, D: 0, L: 0, O: 0, larme: 0 }, clr: {}, seen: {}, uid: 1, day: "", sfx: true, started: false, pulls: 0, wins: 0 }; }
 function load() { try { const t = localStorage.getItem(KEY); if (t) { S = Object.assign(fresh(), JSON.parse(t)); migrate(); try { save(); } catch (e) {} return; } } catch (e) {} S = fresh(); }
 function migrate() { // Jared (79) fusionné dans Kael (1)
   S.units.forEach(u => { if (u.id === 79) u.id = 1; }); if (S.seen[79]) { S.seen[1] = 1; delete S.seen[79]; } if (S.maxs && S.maxs[79]) { S.maxs[1] = Math.max(S.maxs[1] || 0, S.maxs[79]); delete S.maxs[79]; }
-  S.units = S.units.filter(u => DEF[u.id]); S.squad = S.squad.filter(uid => S.units.some(u => u.u === uid)); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} CLOUD_DIRTY = 1; }
+  S.units = S.units.filter(u => DEF[u.id]); S.squad = S.squad.filter(uid => S.units.some(u => u.u === uid));
+  S.lock = S.lock || {}; S.tsel = S.tsel || 0; S.teams = S.teams || [S.squad.slice(), [], [], []]; S.teams = S.teams.map(t => (t || []).filter(uid => S.units.some(u => u.u === uid))); while (S.teams.length < NTEAMS) S.teams.push([]); }
+const NTEAMS = 4;
+// Une unité est protégée si elle est verrouillée ou dans une des équipes : ni fusion, ni vente, ni doublon d'évolution
+const inTeam = uid => S.squad.includes(uid) || (S.teams || []).some(t => t.includes(uid)), prot = uid => !!(S.lock && S.lock[uid]) || inTeam(uid);
+const teamArr = i => i === S.tsel ? S.squad : S.teams[i];
+function save() { try { if (S.teams) S.teams[S.tsel || 0] = S.squad.slice(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} CLOUD_DIRTY = 1; }
 // Vanika, la banque honnête : le seul héros qui augmente les chances de butin (s'il est dans l'équipe)
 const VANIKA_LOOT = { 3: 1.3, 4: 1.3, 5: 1.4, 6: 1.5 };
 // Pomme, la nuit blanche : le seul héros qui augmente l'XP gagnée par l'équipe
@@ -608,13 +619,13 @@ function sfx(type) {
 }
 
 // ================= Interface : cadre =================
-let VIEW = "monde", VARG = null, UI = { sort: "rar", pickSlot: -1, codexEl: "", fuseBase: null, fuseSel: [], rf: [], multi: false, msel: [] };
+let VIEW = "monde", VARG = null, UI = { utab: "equipes", tview: -1, fpick: false, sort: "rar", pickSlot: -1, codexEl: "", fuseBase: null, fuseSel: [], rf: [], multi: false, msel: [] };
 const rfOk = r => !UI.rf.length || UI.rf.includes(r);
 const rfBar = max => `<div class="tools rf"><button class="${!UI.rf.length ? "on" : ""}" data-a="rf" data-x="0">Toutes</button>${Array.from({ length: max }, (_, i) => i + 1).map(r => `<button class="r${r} ${UI.rf.includes(r) ? "on" : ""}" data-a="rf" data-x="${r}">${r}★</button>`).join("")}</div>`;
 function toast(m) { const t = $("#toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.opacity = 0, m.length > 60 ? 4500 : 2200); }
 function chip(el) { return `<span class="chip" style="background:${EL[el].c}" title="${EL[el].n}">${EL[el].n[0]}</span>`; }
 function stars(s, max) { return `<span class="stars">${"★".repeat(s)}<i>${"★".repeat(Math.max(0, (max || s) - s))}</i></span>`; }
-function card(u, extra) { const d = DEF[u.id]; return `<div class="uc r${u.s} ${extra || ""}" data-a="unit" data-x="${u.u}"><span class="rb">${u.s}★</span>${chip(d.el)}<img class="pix${artPath(u.id, u.s) ? " asp" : ""}" src="${unitURL(u.id, u.s)}" alt="">${stars(u.s)}<span class="lv">Niv. ${u.lvl}</span></div>`; }
+function card(u, extra) { const d = DEF[u.id]; return `<div class="uc r${u.s} ${extra || ""}" data-a="unit" data-x="${u.u}"><span class="rb">${u.s}★</span>${chip(d.el)}<img class="pix${artPath(u.id, u.s) ? " asp" : ""}" src="${unitURL(u.id, u.s)}" alt="">${stars(u.s)}${S.lock && S.lock[u.u] ? '<span class="lk">🔒</span>' : ""}<span class="lv">Niv. ${u.lvl}</span></div>`; }
 // ================= Énergie =================
 // Assez pour jouer matin, midi et soir : 1 point toutes les 4 minutes, réserve qui grandit avec le niveau.
 const EN_MIN = 4, enMax = () => Math.min(120, 40 + 2 * S.lvl);
@@ -808,21 +819,37 @@ VIEWS.zones = wid => {
   $("#view").innerHTML = `<button class="ghost" data-a="nav" data-x="${wid === "dj-noel" ? "noel" : isD ? "donj" : "monde"}">${wid === "dj-noel" ? "← Noël" : isD ? "← Donjons" : "← Histoire"}</button><div class="hero" style="height:120px;margin-top:10px"><canvas id="heroc" data-w="${wid}"></canvas><div class="t"><h1 style="font-size:24px">${esc(W.n)}</h1><p>${esc(W.sub)}</p></div></div>${W.story ? `<p class="story">${esc(W.story)}</p>` : ""}${zl}`;
 };
 VIEWS.unites = () => {
-  const sq = [0, 1, 2, 3, 4].map(i => { const u = byUid(S.squad[i]); return u ? `<div style="position:relative">${card(u, UI.pickSlot === i ? "sel" : "").replace('data-a="unit"', 'data-a="slot" data-i="' + i + '"').replace(`data-x="${u.u}"`, `data-x="${i}"`)}${i === 0 ? '<span class="lead">CHEF</span>' : ""}</div>` : `<div class="slot ${UI.pickSlot === i ? "sel" : ""}" data-a="slot" data-x="${i}">Vide</div>`; }).join("");
+  if (UI.tview < 0 || UI.tview >= NTEAMS) UI.tview = S.tsel || 0;
+  const tab = UI.utab === "coll" ? "coll" : "equipes", so = UI.sort;
+  const tabs = `<div class="utabs"><button class="${tab === "equipes" ? "on" : ""}" data-a="utab" data-x="equipes">Équipes</button><button class="${tab === "coll" ? "on" : ""}" data-a="utab" data-x="coll">Collection · ${S.units.length}</button></div>`;
   let list = S.units.filter(u => rfOk(u.s));
-  const so = UI.sort;
+  if (tab === "equipes") list = list.filter(u => !DEF[u.id].fodder);
   list.sort((a, b) => so === "lvl" ? b.lvl - a.lvl : so === "el" ? "FETDLO".indexOf(DEF[a.id].el) - "FETDLO".indexOf(DEF[b.id].el) || b.s - a.s : so === "new" ? b.u - a.u : so === "perso" ? (DEF[a.id].fodder ? 1 : 0) - (DEF[b.id].fodder ? 1 : 0) || DEF[a.id].n.localeCompare(DEF[b.id].n, "fr") || a.id - b.id || b.s - a.s || b.lvl - a.lvl : b.s - a.s || b.lvl - a.lvl);
-  const lead = byUid(S.squad[0]);
-  $("#view").innerHTML = `<div class="soon"><b>Équipements</b><span>Prochainement</span><p>Un objet par héros, trouvé en donjon ou fabriqué à l'Atelier de Tariq, pour personnaliser tes builds.</p></div><div class="sec">Équipe ${UI.pickSlot >= 0 ? "· choisis une unité pour l'emplacement " + (UI.pickSlot + 1) : "· touche un emplacement pour le changer"}</div><div class="squad">${sq}</div>
-  ${lead ? `<div class="skill" style="margin-top:10px"><span class="k">CHEF</span><b>${esc(uname(lead))}</b><p>${esc(lsOf(DEF[lead.id], lead.s).txt)}</p></div>` : ""}
-  <div class="sec">Unités (${list.length}${list.length !== S.units.length ? "/" + S.units.length : ""})</div>${UI.pickSlot < 0 && !UI.multi ? '<div class="sellrow"><button class="ghost sm" data-a="multi">Vendre en lot…</button></div>' : ""}
-  <div class="tools">${[["rar", "Rareté"], ["lvl", "Niveau"], ["el", "Élément"], ["perso", "Personnage"], ["new", "Récentes"]].map(([k, n]) => `<button class="${so === k ? "on" : ""}" data-a="sort" data-x="${k}">${n}</button>`).join("")}${UI.pickSlot >= 0 ? '<button data-a="unslot">Vider l\'emplacement</button>' : ""}</div>
-  ${rfBar(6)}
-  ${UI.multi ? `<div class="tools"><button data-a="mall">Tout sélectionner (hors équipe)</button><button data-a="mnone">Rien</button></div>` : ""}
-  ${(() => { const cc = u => card(u, (S.squad.includes(u.u) ? "insq " : "") + (UI.multi && UI.msel.includes(u.u) ? "sel" : "") + (UI.multi && S.squad.includes(u.u) ? " dim" : ""));
-    if (so !== "perso") return `<div class="ugrid">${list.map(cc).join("")}</div>`;
+  const sortBar = `<div class="tools">${[["rar", "Rareté"], ["lvl", "Niveau"], ["el", "Élément"], ["perso", "Personnage"], ["new", "Récentes"]].map(([k, n]) => `<button class="${so === k ? "on" : ""}" data-a="sort" data-x="${k}">${n}</button>`).join("")}${tab === "equipes" && UI.pickSlot >= 0 ? '<button data-a="unslot">Vider l\'emplacement</button>' : ""}</div>${rfBar(6)}`;
+  const T = teamArr(UI.tview);
+  const cc = u => card(u, (T.includes(u.u) && tab === "equipes" ? "insq " : inTeam(u.u) && tab === "coll" ? "insq " : "") + (UI.multi && UI.msel.includes(u.u) ? "sel" : "") + (UI.multi && prot(u.u) ? " dim" : ""));
+  const grid = () => { if (so !== "perso") return `<div class="ugrid">${list.map(cc).join("")}</div>`;
     const g = []; list.forEach(u => { const l = g[g.length - 1]; if (l && l.id === u.id) l.us.push(u); else g.push({ id: u.id, us: [u] }); });
-    return g.map(x => `<div class="pgrp"><b>${esc(DEF[x.id].n)}</b>${x.us.length > 1 ? `<span class="pdup">×${x.us.length}</span>` : ""}<span class="pst">max ${Math.max(...x.us.map(u => u.s))}★</span></div><div class="ugrid">${x.us.map(cc).join("")}</div>`).join(""); })()}
+    return g.map(x => `<div class="pgrp"><b>${esc(DEF[x.id].n)}</b>${x.us.length > 1 ? `<span class="pdup">×${x.us.length}</span>` : ""}<span class="pst">max ${Math.max(...x.us.map(u => u.s))}★</span></div><div class="ugrid">${x.us.map(cc).join("")}</div>`).join(""); };
+  if (tab === "equipes") {
+    const tsw = `<div class="tools tsw">${[...Array(NTEAMS).keys()].map(i => `<button class="${UI.tview === i ? "on" : ""}" data-a="tview" data-x="${i}">${i === S.tsel ? "★ " : ""}Équipe ${i + 1}${teamArr(i).length ? "" : " · vide"}</button>`).join("")}</div>`;
+    const sq = [0, 1, 2, 3, 4].map(i => { const u = byUid(T[i]); return u ? `<div style="position:relative">${card(u, UI.pickSlot === i ? "sel" : "").replace('data-a="unit"', 'data-a="slot" data-i="' + i + '"').replace(`data-x="${u.u}"`, `data-x="${i}"`)}${i === 0 ? '<span class="lead">CHEF</span>' : ""}</div>` : `<div class="slot ${UI.pickSlot === i ? "sel" : ""}" data-a="slot" data-x="${i}">Vide</div>`; }).join("");
+    const lead = byUid(T[0]), act = UI.tview === S.tsel;
+    $("#view").innerHTML = `${tabs}${tsw}
+    <div class="sec">Équipe ${UI.tview + 1} ${act ? "· active (c'est elle qui combat)" : ""}${UI.pickSlot >= 0 ? " · choisis une unité pour l'emplacement " + (UI.pickSlot + 1) : " · touche un emplacement pour le changer"}</div><div class="squad">${sq}</div>
+    ${lead ? `<div class="skill" style="margin-top:10px"><span class="k">CHEF</span><b>${esc(uname(lead))}</b><p>${esc(lsOf(DEF[lead.id], lead.s).txt)}</p></div>` : ""}
+    <div class="btns" style="margin-top:10px">${act ? `<button class="gold" disabled>Équipe active</button>` : `<button class="gold" data-a="tuse">Combattre avec cette équipe</button>${T.length ? "" : `<button data-a="tcopy">Copier l'équipe active</button>`}`}</div>
+    <div class="sec">${UI.pickSlot >= 0 ? "Choisis une unité" : "Tes héros"} (${list.length})</div>${sortBar}${grid()}`;
+    return;
+  }
+  const nl = Object.keys(S.lock || {}).filter(k => byUid(+k)).length;
+  $("#view").innerHTML = `${tabs}<div class="soon"><b>Équipements</b><span>Prochainement</span><p>Un objet par héros, trouvé en donjon ou fabriqué à l'Atelier de Tariq, pour personnaliser tes builds.</p></div>
+  <div class="sec">Toutes les unités (${list.length}${list.length !== S.units.length ? "/" + S.units.length : ""}) · ${nl} verrouillée${nl > 1 ? "s" : ""}</div>
+  ${UI.multi ? "" : `<div class="tools"><button class="${UI.fpick ? "on" : ""}" data-a="fupick">${UI.fpick ? "Touche l'unité à améliorer…" : "Améliorer (fusion)…"}</button><button data-a="multi">Vendre en lot…</button></div>`}
+  <p class="rates" style="margin:0 0 8px">Touche une unité pour la voir, la verrouiller 🔒, la faire évoluer ou la fusionner. Une unité verrouillée ou placée dans une équipe ne peut être ni vendue ni utilisée en fusion.</p>
+  ${sortBar}
+  ${UI.multi ? `<div class="tools"><button data-a="mall">Tout sélectionner (hors protégées)</button><button data-a="mnone">Rien</button></div>` : ""}
+  ${grid()}
   ${UI.multi ? multiBar() : ""}`;
 };
 VIEWS.invoc = () => {
@@ -873,13 +900,13 @@ function unitSheet(uid) {
   ${skillHTML(d, u.s)}
   <p class="lore">${esc(d.lore)}</p>`}
   <div class="btns ubtns">${fod ? "" : `<button data-a="fuse" data-x="${u.u}">Fusion</button><button class="gold" data-a="evo" data-x="${u.u}" ${u.s >= (d.mx || 6) ? "disabled" : ""}>${u.s >= (d.mx || 6) ? "Forme ultime" : "Évolution"}</button><button data-a="toggleSq" data-x="${u.u}">${insq ? "Retirer de l'équipe" : "Ajouter à l'équipe"}</button>`}
-  <button class="ghost" data-a="sell" data-x="${u.u}" ${insq ? "disabled" : ""}>Vendre (${fmt(sellVal(u))})</button><button class="ghost" data-a="close">Fermer</button></div>`);
+  ${fod ? "" : `<button data-a="lockt" data-x="${u.u}">${S.lock[u.u] ? "🔓 Déverrouiller" : "🔒 Verrouiller"}</button>`}<button class="ghost" data-a="sell" data-x="${u.u}" ${prot(u.u) ? "disabled" : ""}>${S.lock[u.u] ? "Verrouillée" : inTeam(u.u) && !insq ? "Dans une équipe" : "Vendre (" + fmt(sellVal(u)) + ")"}</button><button class="ghost" data-a="close">Fermer</button></div>`);
 }
 const sellVal = u => DEF[u.id].fodder ? 200 * u.s : 100 * u.s * u.s + 10 * u.lvl;
 function fuseVal(m, base) { const d = DEF[m.id]; let v = d.fodder ? d.xp : [0, 300, 800, 2000, 5000, 12000, 30000][m.s] * (1 + m.lvl / 20); if (d.el === DEF[base.id].el) v *= 1.5; return Math.round(v); }
 function fuseSheet(keep) {
   const base = byUid(UI.fuseBase); if (!base) return closeModal(); const sy = keep ? $("#sheet").scrollTop : 0;
-  const cands = S.units.filter(u => u.u !== base.u && !S.squad.includes(u.u) && rfOk(u.s)).sort((a, b) => (DEF[b.id].fodder ? 1 : 0) - (DEF[a.id].fodder ? 1 : 0) || a.s - b.s);
+  const cands = S.units.filter(u => u.u !== base.u && !prot(u.u) && rfOk(u.s)).sort((a, b) => (DEF[b.id].fodder ? 1 : 0) - (DEF[a.id].fodder ? 1 : 0) || a.s - b.s);
   const xp = UI.fuseSel.reduce((t, uid) => t + fuseVal(byUid(uid), base), 0), cost = 15 * base.lvl * UI.fuseSel.length;
   const sim = Object.assign({}, base); const ups = UI.fuseSel.length ? gainXp(sim, xp) : 0;
   const d = DEF[base.id], maxed = base.lvl >= CAP[base.s], canEvo = base.s < (d.mx || 6), slots = [0, 1, 2, 3, 4].map(k => { const m = byUid(UI.fuseSel[k]); return m ? `<button class="fslot on" data-a="fsel" data-x="${m.u}" aria-label="Retirer"><img class="pix" src="${unitURL(m.id, m.s)}" alt=""><i>×</i></button>` : '<span class="fslot"></span>'; }).join("");
@@ -891,7 +918,7 @@ function fuseSheet(keep) {
   if (sy) $("#sheet").scrollTop = sy;
 }
 // doublon requis pour 4★→5★ et 5★→6★ : n'importe quel exemplaire du même héros, hors équipe (le plus faible est utilisé)
-function dupFor(u) { return S.units.filter(v => v.id === u.id && v.u !== u.u && !S.squad.includes(v.u)).sort((a, b) => a.s - b.s || a.lvl - b.lvl)[0]; }
+function dupFor(u) { return S.units.filter(v => v.id === u.id && v.u !== u.u && !prot(v.u)).sort((a, b) => a.s - b.s || a.lvl - b.lvl)[0]; }
 function evoSheet(uid) {
   const u = byUid(uid), d = DEF[u.id], s = u.s, nx = { id: u.id, s: s + 1, lvl: 1 };
   const sh = EVO_SH[s], la = EVO_LA[s], z = EVO_Z[s], max = u.lvl >= CAP[s];
@@ -900,7 +927,7 @@ function evoSheet(uid) {
   modal(`<h2 class="f">Évolution</h2><div class="row" style="justify-content:center;gap:16px;margin:14px 0"><div style="text-align:center"><img class="pix" src="${unitURL(u.id, s)}" width="72" alt=""><br>${stars(s)}</div><span style="font-size:28px;color:var(--gold)">→</span><div style="text-align:center"><img class="pix" src="${unitURL(u.id, s + 1)}" width="90" style="filter:drop-shadow(0 0 10px ${EL[d.el].c})" alt=""><br>${stars(s + 1)}</div></div>
   <p style="text-align:center;font:700 17px 'Chakra Petch'">${esc(uname(nx))}<br><small style="color:var(--mute)">${TIER[s + 1]}${s + 1 >= 5 ? " · débloque le Super BB" : ""}</small></p>
   <div class="mats"><span class="mat ${max ? "have" : "need"}">Niveau max ${u.lvl}/${CAP[s]}</span><span class="mat"><span class="shard" style="background:${EL[d.el].c}"></span><span class="${S.mats[d.el] >= sh ? "have" : "need"}">${S.mats[d.el]}/${sh}</span> Éclats ${EL[d.el].n}</span>${la ? `<span class="mat"><span class="shard" style="background:#5ee6d0;border-radius:50% 0 50% 50%"></span><span class="${S.mats.larme >= la ? "have" : "need"}">${S.mats.larme}/${la}</span> Larmes</span>` : ""}<span class="mat"><span class="zel"></span><span class="${S.zel >= z ? "have" : "need"}">${fmt(z)}</span></span>${needDup ? `<span class="mat"><img class="pix" src="${unitURL(u.id)}" width="20" alt=""><span class="${dup ? "have" : "need"}">${dup ? "Doublon : " + dup.s + "★ niv. " + dup.lvl : "Doublon requis (0/1)"}</span></span>` : ""}</div>
-  ${needDup ? `<p style="color:var(--mute);font-size:13px">À partir de 4★, l'évolution absorbe un autre exemplaire du même héros, quelles que soient ses étoiles${dup ? "" : " (il ne doit pas être dans l'équipe)"}.</p>` : ""}
+  ${needDup ? `<p style="color:var(--mute);font-size:13px">À partir de 4★, l'évolution absorbe un autre exemplaire du même héros, quelles que soient ses étoiles${dup ? "" : " (il ne doit être ni dans une équipe, ni verrouillé)"}.</p>` : ""}
   <p style="color:var(--mute);font-size:13px">L'unité revient au niveau 1, mais avec de bien meilleures stats de base.</p>
   <div class="btns"><button class="gold" data-a="evoGo" data-x="${u.u}" ${ok ? "" : "disabled"}>Faire évoluer</button><button class="ghost" data-a="unit" data-x="${u.u}">Retour</button></div>`);
 }
@@ -1867,20 +1894,26 @@ const ACT = {
   zone: x => { const [w, z] = x.split("|"); if (!S.squad.length) return toast("Ton équipe est vide !"); friendSheet(w, +z); },
   fpick: x => { const [w, z, i] = x.split("|"); const f = +i >= 0 ? friendSheet.list[+i] : null; LAST_FRIEND = f; closeModal(); startBattle(w, +z, f); },
   again: x => { const [w, z] = x.split("|"); closeModal(); friendSheet(w, +z); },
-  unit: uid => { if (VIEW === "unites" && UI.multi) { uid = +uid; if (S.squad.includes(uid)) return toast("Cette unité est dans l'équipe"); const i = UI.msel.indexOf(uid); if (i >= 0) UI.msel.splice(i, 1); else UI.msel.push(uid); const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y; return; } if (VIEW === "unites" && UI.pickSlot >= 0) { const u = +uid, i = UI.pickSlot; if (DEF[byUid(u).id].fodder) return toast("Un mékhan d'exercice ne combat pas"); const j = S.squad.indexOf(u); if (j >= 0) S.squad[j] = S.squad[i]; S.squad[i] = u; S.squad = S.squad.filter(Boolean); UI.pickSlot = -1; save(); return go("unites"); } unitSheet(+uid); },
+  unit: uid => { if (VIEW === "unites" && UI.fpick) { UI.fpick = false; const b = byUid(+uid); if (b && DEF[b.id].fodder) return toast("Choisis un héros à améliorer"); return ACT.fuse(uid); } if (VIEW === "unites" && UI.multi) { uid = +uid; if (prot(uid)) return toast(S.lock[uid] ? "Cette unité est verrouillée" : "Cette unité est dans une équipe"); const i = UI.msel.indexOf(uid); if (i >= 0) UI.msel.splice(i, 1); else UI.msel.push(uid); const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y; return; } if (VIEW === "unites" && UI.pickSlot >= 0) { const u = +uid, i = UI.pickSlot, T = teamArr(UI.tview); if (DEF[byUid(u).id].fodder) return toast("Un mékhan d'exercice ne combat pas"); const j = T.indexOf(u); if (j >= 0) T[j] = T[i]; T[i] = u; const nt = T.filter(Boolean); T.length = 0; T.push(...nt); UI.pickSlot = -1; save(); return go("unites"); } unitSheet(+uid); },
   slot: i => { UI.pickSlot = UI.pickSlot === +i ? -1 : +i; go("unites"); },
-  unslot: () => { if (S.squad.length <= 1) return toast("Il faut au moins une unité"); S.squad.splice(UI.pickSlot, 1); UI.pickSlot = -1; save(); go("unites"); },
+  unslot: () => { const T = teamArr(UI.tview); if (UI.tview === S.tsel && T.length <= 1) return toast("Il faut au moins une unité dans l'équipe active"); T.splice(UI.pickSlot, 1); UI.pickSlot = -1; save(); go("unites"); },
   sort: k => { UI.sort = k; go("unites"); },
+  utab: k => { UI.utab = k; UI.pickSlot = -1; UI.multi = false; UI.fpick = false; go("unites"); },
+  tview: i => { UI.tview = +i; UI.pickSlot = -1; go("unites"); },
+  tuse: () => { const i = UI.tview; if (i === S.tsel) return; if (!S.teams[i].length) return toast("Cette équipe est vide : ajoute au moins une unité"); S.teams[S.tsel] = S.squad.slice(); S.tsel = i; S.squad = S.teams[i].slice(); save(); go("unites"); toast("Équipe " + (i + 1) + " active"); },
+  tcopy: () => { const T = teamArr(UI.tview); const src = S.squad.slice(); T.length = 0; T.push(...src); save(); go("unites"); toast("Équipe active copiée"); },
+  lockt: uid => { uid = +uid; if (S.lock[uid]) delete S.lock[uid]; else S.lock[uid] = 1; save(); unitSheet(uid); if (VIEW === "unites") { const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y; } },
+  fupick: () => { UI.fpick = !UI.fpick; UI.multi = false; go("unites"); },
   rf: r => { r = +r; if (!r) UI.rf = []; else { const i = UI.rf.indexOf(r); if (i >= 0) UI.rf.splice(i, 1); else UI.rf.push(r); } const y = $("#view").scrollTop; go(VIEW, VARG); $("#view").scrollTop = y; },
   rff: r => { r = +r; if (!r) UI.rf = []; else { const i = UI.rf.indexOf(r); if (i >= 0) UI.rf.splice(i, 1); else UI.rf.push(r); } fuseSheet(); },
   multi: () => { UI.multi = !UI.multi; UI.msel = []; UI.pickSlot = -1; go("unites"); },
-  mall: () => { UI.msel = S.units.filter(u => rfOk(u.s) && !S.squad.includes(u.u)).map(u => u.u); go("unites"); },
+  mall: () => { UI.msel = S.units.filter(u => rfOk(u.s) && !prot(u.u)).map(u => u.u); go("unites"); },
   mnone: () => { UI.msel = []; go("unites"); },
-  msell: () => { const sel = UI.msel.map(byUid).filter(u => u && !S.squad.includes(u.u)); if (!sel.length) return; const rare = sel.filter(u => u.s >= 4).length; if (ACT.msell.armed !== sel.length) { ACT.msell.armed = sel.length; return toast(rare ? `Attention : ${rare} unité(s) 4★ ou plus. Touche encore pour confirmer` : "Touche encore « Vendre » pour confirmer"); } ACT.msell.armed = null; const z = sel.reduce((t, u) => t + sellVal(u), 0); S.zel += z; S.units = S.units.filter(u => !UI.msel.includes(u.u)); UI.msel = []; save(); renderTop(); go("unites"); toast(`${sel.length} unités vendues · +${fmt(z)} crédits`); },
-  fall: () => { const base = byUid(UI.fuseBase); UI.fuseSel = S.units.filter(u => u.u !== base.u && !S.squad.includes(u.u) && rfOk(u.s)).sort((a, b) => (DEF[b.id].fodder ? 1 : 0) - (DEF[a.id].fodder ? 1 : 0) || a.s - b.s).slice(0, 5).map(u => u.u); fuseSheet(); },
+  msell: () => { const sel = UI.msel.map(byUid).filter(u => u && !prot(u.u)); if (!sel.length) return; const rare = sel.filter(u => u.s >= 4).length; if (ACT.msell.armed !== sel.length) { ACT.msell.armed = sel.length; return toast(rare ? `Attention : ${rare} unité(s) 4★ ou plus. Touche encore pour confirmer` : "Touche encore « Vendre » pour confirmer"); } ACT.msell.armed = null; const z = sel.reduce((t, u) => t + sellVal(u), 0); S.zel += z; S.units = S.units.filter(u => !UI.msel.includes(u.u)); UI.msel = []; save(); renderTop(); go("unites"); toast(`${sel.length} unités vendues · +${fmt(z)} crédits`); },
+  fall: () => { const base = byUid(UI.fuseBase); UI.fuseSel = S.units.filter(u => u.u !== base.u && !prot(u.u) && rfOk(u.s)).sort((a, b) => (DEF[b.id].fodder ? 1 : 0) - (DEF[a.id].fodder ? 1 : 0) || a.s - b.s).slice(0, 5).map(u => u.u); fuseSheet(); },
   fnone: () => { UI.fuseSel = []; fuseSheet(true); },
   toggleSq: uid => { uid = +uid; const i = S.squad.indexOf(uid); if (i >= 0) { if (S.squad.length <= 1) return toast("Il faut au moins une unité"); S.squad.splice(i, 1); } else { if (S.squad.length >= 5) return toast("Équipe complète (5). Retire quelqu'un d'abord."); S.squad.push(uid); } save(); closeModal(); go(VIEW, VARG); },
-  sell: uid => { uid = +uid; const u = byUid(uid); if (!u || S.squad.includes(uid)) return; if (ACT.sell.armed !== uid) { ACT.sell.armed = uid; return toast("Touche encore « Vendre » pour confirmer"); } ACT.sell.armed = null; S.zel += sellVal(u); S.units = S.units.filter(v => v.u !== uid); save(); closeModal(); go(VIEW, VARG); toast("Vendu"); },
+  sell: uid => { uid = +uid; const u = byUid(uid); if (!u || prot(uid)) return; if (ACT.sell.armed !== uid) { ACT.sell.armed = uid; return toast("Touche encore « Vendre » pour confirmer"); } ACT.sell.armed = null; S.zel += sellVal(u); S.units = S.units.filter(v => v.u !== uid); save(); closeModal(); go(VIEW, VARG); toast("Vendu"); },
   fuse: uid => { UI.fuseBase = +uid; UI.fuseSel = []; fuseSheet(); },
   fsel: uid => { uid = +uid; const i = UI.fuseSel.indexOf(uid); if (i >= 0) UI.fuseSel.splice(i, 1); else if (UI.fuseSel.length < 5) UI.fuseSel.push(uid); else toast("5 unités maximum par fusion"); fuseSheet(true); },
   fuseGo: () => { bump("fuse"); const base = byUid(UI.fuseBase), cost = 15 * base.lvl * UI.fuseSel.length; if (S.zel < cost) return; const xp = UI.fuseSel.reduce((t, uid) => t + fuseVal(byUid(uid), base), 0); S.zel -= cost; S.units = S.units.filter(u => !UI.fuseSel.includes(u.u)); const ups = gainXp(base, xp); UI.fuseSel = []; save(); sfx("heal"); toast(ups ? `+${ups} niveaux ! Niv. ${base.lvl}` : `+${fmt(xp)} XP`); renderTop(); if (VIEW === "unites") go("unites"); fuseSheet(); },

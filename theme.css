@@ -194,3 +194,6 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 #binfo .bi-h{border-left:4px solid;padding-left:8px;margin-bottom:8px}#binfo .bi-h b{display:block;font-size:15px}#binfo .bi-h span{opacity:.75;font-size:12px}
 #binfo .bi-g{display:grid;grid-template-columns:auto 1fr;gap:2px 12px}#binfo .bi-g span{opacity:.7}#binfo .bi-g b{text-align:right}
 #binfo .bi-l{margin-top:8px;font-size:12px;opacity:.85}#binfo .bon{color:#8ef0a8}#binfo .mal{color:#ff9a9a}
+.utabs{display:flex;gap:6px;margin:0 0 12px}.utabs button{flex:1;min-height:42px;font:700 15px "Chakra Petch",sans-serif}.utabs button.on{border-color:var(--cyan);color:var(--cyan);background:#5ee6d014}
+.tsw button{flex:1;min-width:0}
+.uc .lk{position:absolute;top:22px;right:3px;z-index:3;font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px #000)}
