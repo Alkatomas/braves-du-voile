@@ -21,7 +21,7 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
   { v: "2026-12-15zq", d: "15 décembre 2026", t: "Les boss font face", l: [
-    "Le Colosse de la ruelle et le Gardien du vide regardent enfin les héros (ils fixaient le mur)."
+    "Le Colosse de la ruelle, le Gardien du vide et le Protocole du Seuil (ses deux phases) regardent enfin les héros (ils fixaient le mur)."
   ] },
   { v: "2026-12-15zp", d: "15 décembre 2026", t: "Classement et filtres", l: [
     "Sur GitHub Pages, le classement du raid s'affiche enfin : il utilise les comptes en ligne (ton pseudo de compte). Connecte-toi pour y apparaître.",
