@@ -20,8 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
-  { v: "2026-12-15j", d: "15 décembre 2026", t: "Nyssara en haute définition", l: [
-    "Deux nouveaux décors HD pour Nyssara : la grande terrasse d'Orsalis, entre les dômes bleus et la mer, puis le cœur du réacteur pour la zone du boss."
+  { v: "2026-12-15l", d: "15 décembre 2026", t: "Nyssara en HD et les derniers boss", l: [
+    "Deux nouveaux décors HD pour Nyssara : la grande terrasse d'Orsalis, entre les dômes bleus et la mer, puis le cœur du réacteur pour la zone du boss.",
+    "Boss HD, version provisoire : le Traître du conseil (Orya divisée) et le Héraut du Dominion (la bataille du Dernier Soleil). Tous les ennemis du jeu ont maintenant leur sprite."
   ] },
   { v: "2026-12-15h", d: "15 décembre 2026", t: "Vanika porte chance, et deux boss HD", l: [
     "Vanika porte chance : son SBB « Garantie totale » déclenche un JACKPOT. Jusqu'à la fin du combat, les chances de recruter le boss et le butin du boss sont doublées, en plus de son bonus de butin habituel.",
