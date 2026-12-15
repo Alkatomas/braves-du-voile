@@ -82,13 +82,13 @@ WORLD = [
 ]
 
 VELARIS = [
- ("Chien Krynn", "L", "a Krynn hound from the desert planet Velaris, huge and gaunt, pure white hide stretched over a knotted body vibrating with contained energy, burning red eyes, it is a dog in name only, lunging forward"),
+ ("Chien Krynn", "L", "a Krynn hound from the ruins of a monastery enclave on the green planet Eralith, huge and gaunt, pure white hide stretched over a knotted body vibrating with contained energy, burning red eyes, it is a dog in name only, lunging forward"),
  ("Guerrier de la tribu", "F", "a warrior of the desert cannibal tribe of Velaris, sun-scorched skin painted with ochre and white, a mask made from an old ship's visor, bone and scrap armor, a jagged spear made from a ship antenna, hungry grin"),
  ("Chamane dévoreur", "F", "the devourer shaman of the desert tribe, a thin elder wrapped in sun-bleached rags and strings of bones and teeth, a smoking bowl of embers in one hand, a curved knife in the other, unsettling smile"),
  ("Charognard des dunes", "T", "a dune scavenger creature, a large vulture-like beast with leathery wings, a bald scarred head and metal scraps embedded in its hide, perched and hissing"),
  ("Contrebandier de Qesh'taar", "D", "a smuggler from the clandestine markets of Qesh'taar, desert robes over a light armored vest, face wrapped in a scarf, goggles, a crackling stun pistol and a satchel of contraband"),
 ]
-VELARIS_BOSS = ("Krynn alpha", "L", "the Krynn alpha, the pack leader of the white hounds of Velaris, twice the size of the others, white hide crossed with old scars and glowing cracks of energy, a mane of bone spikes, three burning red eyes, howling, the boss of the desert")
+VELARIS_BOSS = ("Krynn alpha", "L", "the Krynn alpha, the pack leader of the white hounds of Eralith, twice the size of the others, white hide crossed with old scars and glowing cracks of energy, a mane of bone spikes, three burning red eyes, howling among broken monastery walls, the boss of the planet")
 
 # Donjons : ennemis encore sans sprite (Salle des mékhans, Chambre forte de Corvin, Forge des Éclats, Salle des Larmes, Parade dorée)
 DONJ2 = [
@@ -101,3 +101,5 @@ DONJ2 = [
  ("Garde de Corvin", "T", "a bulky bodyguard of a black-market fence, wearing a cheap flashy suit over light armor plates, golden chains, dark visor glasses, a stun baton crackling with electricity, arms crossed in an intimidating stance"),
  ("Gardien des Larmes", "E", "the guardian of the Tears of the Souffle: a tall serene spirit made of flowing clear liquid light, a long veil of water falling from its head, many glowing teardrops orbiting it, holding a large crystal vessel filled with light"),
 ]
+
+VELARIS_MIL = ("Milicien de Qesh'taar", "D", "an overzealous militiaman of the desert town of Qesh'taar, patched sand-colored armor over a dusty uniform, a mismatched helmet with a cracked visor, a crackling shock baton raised in one hand and a riot shield made from a car door in the other, an aggressive scowl, trigger-happy")

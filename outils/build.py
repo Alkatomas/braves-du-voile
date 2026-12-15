@@ -256,10 +256,12 @@ EGROUPS+=[("Velaris",VELARIS[:4]),("Velaris",VELARIS[4:]+[VELARIS_BOSS])]
 EGROUPS+=[("Donjons",DONJ2[:4]),("Donjons",DONJ2[4:])]
 from media import ACTE3
 EGROUPS+=[("Acte III",ACTE3[:4]),("Acte III",ACTE3[4:])]
+from enemies import VELARIS_MIL
+EGROUPS+=[("Velaris · milice",[VELARIS_MIL])]
 ENEMS=[]; ESHEETS=[]
 for k,(t,lst) in enumerate(EGROUPS):
     ENEMS.append({"n":"Ennemis "+str(k+1),"title":t+" : "+", ".join(n for n,_,_ in lst)+(" · joins un sprite d'ennemi existant comme référence de style" if k==0 else ""),"done":_edone(lst),"prompt":eprompt(lst)})
-    ESHEETS.append({"n":920+k if k<24 else 946+k,"ids":[["E:"+n,0] for n,_,_ in lst],"grid":{1:"1x1",2:"1x2",3:"1x3",4:"2x2"}[len(lst)]})
+    ESHEETS.append({"n":978 if t=="Velaris · milice" else 920+k if k<24 else 946+k,"ids":[["E:"+n,0] for n,_,_ in lst],"grid":{1:"1x1",2:"1x2",3:"1x3",4:"2x2"}[len(lst)]})
 _j.dump(ESHEETS,open("/home/claude/prompts/esheets.json","w"),ensure_ascii=False)
 H2=lambda i,t,sub="": '<h2 class="sub" id="'+i+'">'+t+'</h2>'+('<p class="who">'+sub+'</p>' if sub else '')
 cards=('<nav class="jump"><a href="#s-h">Héros</a><a href="#s-l">Lignées</a><a href="#s-e">Ennemis</a><a href="#s-pl">Planètes</a><a href="#s-dj">Donjons</a><a href="#s-bhd">Boss HD</a><a href="#s-dhd">Décors HD</a><a href="#s-d">Décors</a><a href="#s-m">Musique</a><a href="#s-s">Bruitages</a><a href="#s-a">Animations</a><a href="#s-x">Extras</a></nav>'

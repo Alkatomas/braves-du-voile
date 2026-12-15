@@ -20,6 +20,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15t", d: "15 décembre 2026", t: "Le Krynn retrouve sa planète", l: [
+    "Le Krynn alpha est maintenant le boss d'Eralith, comme dans le livre : il attend Kael dans l'enclave en ruines, avec ses chiens Krynn.",
+    "Velaris : les chiens Krynn laissent la place aux miliciens de Qesh'taar, un peu trop zélés (sprite à venir).",
+    "Velaris a un nouveau boss : le Grand Dévoreur, chef de la tribu qui a failli manger Kael et Mira (sprite HD à venir).",
+    "Velaris a son décor HD : le désert, l'épave et Qesh'taar sous les arches."] },
   { v: "2026-12-15s", d: "15 décembre 2026", t: "Effets de combat pour tous", l: [
     "Les nouveaux effets testés sur Kael s'appliquent maintenant à tous les héros : ruée avec rémanences, chiffres stylés, butin qui tombe au sol, secousses, sprites qui respirent et prennent leur élan.",
     "Chaque style de combat a son impact : croissant de lame pour les combattants, onde de choc pour les tireurs et stratèges, cercle magique pour les soigneurs et chanteurs.",
