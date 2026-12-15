@@ -23,6 +23,8 @@ const PATCH = [
   { v: "2026-12-15zb", d: "15 décembre 2026", t: "Sparks calmés et boss à phases", l: [
     "Les Sparks des BB et SBB passent de ×1,5 à ×1,2, et les bonus de Spark (chef et buffs) sont plafonnés à +40 %. Avant, une salve de SBB lancés ensemble pouvait vider 97 % des PV du boss final en un seul tour ; maintenant, c'est environ la moitié.",
     "Les Sparks en attaque normale ne changent pas (×1,5).",
+    "Tous les boss ont maintenant des phases : 2 barres de vie, et 3 pour le boss final de chaque acte. Même règle que Xethir : pas de débordement, intouchable jusqu'à la fin du tour du changement de phase, et plus fort à chaque phase.",
+    "Plus → Musique d'accueil : choisis la musique des menus parmi celles du jeu (celle d'un monde se débloque quand tu l'as atteint).",
     "Les amis proposés dans l'histoire ont maintenant le niveau de la zone (fini l'ami niveau 100 qui fait tout le travail dès Morn'zaar). En donjon, rien ne change.",
     "Les boss résistent mieux aux baisses de DEF : elles ne leur font que la moitié de l'effet.",
     "Boss à phases (idée de Berzy) : Xethir, dans le corps de Rhein, a maintenant 3 barres de vie. Les dégâts ne débordent pas d'une barre sur l'autre, et à chaque nouvelle phase il devient intouchable jusqu'à la fin du tour, se purifie, frappe plus fort, puis en forme finale lance une attaque de zone tous les 2 tours. Le Protocole du Seuil passe sur le même système (2 barres).",
@@ -817,7 +819,7 @@ VIEWS.plus = () => {
   <p style="margin:0"><b class="f">Progression.</b> Les unités gagnent de l'XP en combat et en fusion. Au niveau max, fais-les évoluer avec des Éclats de leur élément (et des Larmes du Souffle pour 5★ et 6★). Pour passer en 5★ puis en 6★, il faut en plus un doublon du même héros (peu importe ses étoiles) : invoque et farme ! Les héros principaux et les natifs 3★ et plus montent jusqu'à 6★ ; les plus modestes plafonnent plus tôt (leur fiche l'indique).</p></div>
   <div class="sec">Réglages</div>
   <div class="panel vol"><label><span>Musique</span><input type="range" id="vm" min="0" max="100" step="5" value="${S.vm ?? 70}"><b id="vmo">${S.vm ?? 70} %</b></label><label><span>Bruitages</span><input type="range" id="vs" min="0" max="100" step="5" value="${S.vs ?? 70}"><b id="vso">${S.vs ?? 70} %</b></label></div>
-  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="fxt">Effets de combat : ${S.fx === "lite" ? "légers" : "complets"}</button><button data-a="animt">Animations : ${S.anim === "on" ? "toujours" : "auto (selon l'appareil)"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
+  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="menumus">Musique d'accueil : ${esc(MUSNAME[S.menuMus] || MUSNAME.menu)}</button><button data-a="fxt">Effets de combat : ${S.fx === "lite" ? "légers" : "complets"}</button><button data-a="animt">Animations : ${S.anim === "on" ? "toujours" : "auto (selon l'appareil)"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
   ${cloudHTML()}
   <div id="plusbox" style="margin-top:12px"></div>
   <p class="rates" style="margin-top:16px">Univers, personnages et lore : Héritage du Dernier Soleil, par Alkatom. ${cloudOn() && CS ? "Sauvegarde locale et en ligne." : "Sauvegarde locale dans ce navigateur."} ${S.wins} victoires · ${S.pulls} invocations.</p>`;
@@ -950,11 +952,22 @@ let MUSPEND = "";
 const volM = () => 0.65 * (S.vm ?? 70) / 100, volS = () => 1.4 * (S.vs ?? 70) / 100;
 document.addEventListener("input", e => { const el = e.target; if (el.id !== "vm" && el.id !== "vs") return; S[el.id] = +el.value; const o = document.getElementById(el.id + "o"); if (o) o.textContent = el.value + " %"; if (el.id === "vm" && MUS) MUS.volume = volM(); });
 document.addEventListener("change", e => { const el = e.target; if (el.id === "vm" || el.id === "vs") { save(); if (el.id === "vs") sfx("tap"); } });
+// Musique d'accueil au choix : une musique de monde se débloque quand on a atteint ce monde
+const MUSNAME = { menu: "Accueil (d'origine)", taniere: "La Tanière", "battle-morn": "Combat · Morn'zaar", "battle-vydos": "Combat · Vydos", "battle-eralith": "Combat · Eralith", "battle-nyssara": "Combat · Nyssara", "battle-fyrath": "Combat · Fyrath", "boss-fyrath": "Boss · Fyrath", "battle-aurora": "Combat · Orya", "battle-voile": "Combat · Mal'tar", "boss-voile": "Boss · Mal'tar", battle: "Combat", boss: "Boss" };
+const MUSWORLD = { "battle-morn": "morn", "battle-vydos": "vydos", "battle-eralith": "eralith", "battle-nyssara": "nyssara", "battle-fyrath": "fyrath", "boss-fyrath": "fyrath", "battle-aurora": "aurora", "battle-voile": "voile", "boss-voile": "voile" };
+const musOpen = k => !MUSWORLD[k] || Object.keys(S.clr || {}).some(c => c.startsWith(MUSWORLD[k]) && !c.startsWith("dj-"));
+function menuMusSheet() {
+  const M = window.MUSIC || {}, ks = Object.keys(MUSNAME).filter(k => M[k]);
+  modal(`<h2 class="f">Musique d'accueil</h2><p style="color:var(--mute);margin:6px 0 10px">Choisis la musique des menus. Celle d'un monde se débloque quand tu l'as atteint.</p>
+  ${ks.map(k => musOpen(k) ? `<button class="zone${(S.menuMus || "menu") === k ? " on" : ""}" data-a="menumusSet" data-x="${k}" style="text-align:left">${(S.menuMus || "menu") === k ? "♪ " : ""}${esc(MUSNAME[k])}</button>` : `<button class="zone" disabled style="text-align:left;opacity:.45">??? (monde pas encore atteint)</button>`).join("")}
+  <div class="btns"><button class="ghost" data-a="close">Fermer</button></div>`);
+}
 function music(key) {
   const M = window.MUSIC || {}, bt = M.battle2 && Math.random() < 0.5 ? M.battle2 : M.battle, bs = M.boss2 && Math.random() < 0.5 ? M.boss2 : M.boss; // deux versions, tirées au hasard
   const MALIAS = { "battle-strates": "battle-morn", "battle-s82": "battle-morn", "battle-coeur": "battle-irkan", "boss-coeur": "boss", "battle-orya2": "battle-aurora", "battle-dsoleil": "battle-voile", "boss-dsoleil": "boss-voile" }; // mondes qui partagent une musique
   const pick = k => M[k + "2"] && Math.random() < 0.5 ? M[k + "2"] : M[k], wk = M[key] ? key : MALIAS[key] && M[MALIAS[key]] ? MALIAS[key] : key;
-  const src = (key === "boss" ? bs : pick(wk)) || (key === "battle" || key.startsWith("battle-") || key === "boss" ? bt : null);
+  const home = key === "menu" && S.menuMus && M[S.menuMus] ? M[S.menuMus] : null; // musique d'accueil choisie par le joueur
+  const src = home || (key === "boss" ? bs : pick(wk)) || (key === "battle" || key.startsWith("battle-") || key === "boss" ? bt : null);
   const isB = key === "battle" || key.startsWith("battle-"), same = M[wk] ? [M[wk], M[wk + "2"]] : [M.battle, M.battle2];
   if (S.mus && MUSK && ((isB && same.includes(MUSK)) || (key === "boss" && (MUSK === M.boss || MUSK === M.boss2)))) return; // on ne coupe pas le combat en cours
   // la fanfare de victoire va jusqu'au bout : la musique des menus attend sa fin (un nouveau combat, lui, la coupe)
@@ -1052,7 +1065,19 @@ function mkEnemy(name, el, lv, boss, kind, sp) {
     ch: kind === "n" && window.CHIBI ? CHIBI.frames("noctis") : null,
     spr: name.startsWith("Vekar") && artSpr(8, vkStage(name)) ? artSpr(8, vkStage(name)) : ea ? ea : kind === "n" && window.CHIBI ? CHIBI.frames("noctis").idle[0] : SPR["e" + name] || (SPR["e" + name] = kind === "n" ? humanoid(seed, "noctis", el, "BRK") : kind === "h" ? humanoid(seed, sp || "humain", el, boss ? "BRK" : pick(["ATK", "DEF", "BRK"])) : creature(seed, el, boss ? 26 : 18)), hum: kind === "h" };
 }
-function withPh(e) { if (e && e.boss && BOSS_PH[e.name]) { e.phs = BOSS_PH[e.name]; e.ph = 0; } return e; }
+// Tous les boss ont des phases : 3 pour le boss final d'un acte, 2 pour les autres (Vekar : 2 par forme, il en a déjà plusieurs).
+// Les boss de BOSS_PH ont leurs propres phases (et sprites) ; les autres prennent une teinte de plus en plus sombre.
+const PH_GEN = [
+  { filt: "saturate(1.35) brightness(0.9)", atk: 1.15, def: 1.05, s: "Il se relève, plus enragé que jamais.", c: "#ff9a3c" },
+  { filt: "saturate(1.6) brightness(0.72) contrast(1.2)", atk: 1.2, def: 1.05, aoe: 2, s: "Il jette ses dernières forces dans la bataille.", c: "#ff4d6a" }
+];
+const actFinal = wid => { const i = WORLDS.findIndex(w => w.id === wid); return i >= 0 && (!WORLDS[i + 1] || WORLDS[i + 1].act !== WORLDS[i].act); };
+function withPh(e, wid) {
+  if (!e || !e.boss || e.raid || e.static) return e;
+  if (BOSS_PH[e.name]) e.phs = BOSS_PH[e.name];
+  else { const n = actFinal(wid) && !e.name.startsWith("Vekar") ? 3 : 2; e.phs = PH_GEN.slice(0, n - 1).map((P, i) => Object.assign({}, P, { t: e.name + (i === n - 2 ? " : dernière phase" : " : phase " + (i + 2)) })); }
+  e.ph = 0; return e;
+}
 function makeWave(wid, zi, k, lv) {
   if (wid === "dj-raid") { const e = mkEnemy(RAID_N[1], "O", 50, true, "h", "mekhan"); Object.assign(e, { raid: 1, ph: 1, pm: 1, a0: 1250, atk: 1250, def: 600, max: 1e9, hp: 1e9, static: 1 }); return [e]; }
   if (wid === "dj-noel") { const n = ri(2, Math.min(5, 3 + zi)); if (k === 2 && zi === 3) { const b = mkEnemy("Père Néon", "D", lv + 5, true, "h", "humain"); return [mkEnemy("Renne mécanique", "F", lv + 2, false, "h", "mekhan"), b, mkEnemy("Livreur pressé", "D", lv + 2, false, "h", "humain")]; } if (k === 2) { const b = mkEnemy("Mékhan-traîneau de Corvin", "L", lv + 3, true, "h", "mekhan"); return [mkEnemy("Lutin de ferraille", "T", lv, false, "h", "mekhan"), b, mkEnemy("Bonhomme de neige mékhan", "E", lv, false, "h", "mekhan")]; } return Array.from({ length: n }, () => mkEnemy(pick(["Lutin de ferraille", "Bonhomme de neige mékhan", "Renne mécanique", "Livreur pressé"]), pick(["E", "L", "T", "F"]), lv, false, pick(["h", "c"]), pick(["mekhan", "humain"]))); }
@@ -1114,7 +1139,7 @@ function startBattle(wid, zi, friend) {
   applyLiens();
   const solo = wid === "dj-raid", nw = nWaves(wid, zi), gaunt = isBossZ(wid, zi) && !SCRIPTED.has(wid);
   B.waves = Array.from({ length: nw }, (_, k) => makeWave(wid, zi, k, lv + (nw > 3 ? Math.round(2 * k / (nw - 1)) : k)));
-  B.waves.forEach(w => w.forEach(withPh));
+  B.waves.forEach(w => w.forEach(e => withPh(e, wid)));
   B.enemies = B.waves[0];
   $("#battle").hidden = false; $("#bauto").classList.toggle("on", false); $("#bspd").textContent = "×" + SPEED; $("#bw").textContent = solo ? "Boss" : "Vague 1/" + nw;
   buildCards(); if (gaunt) bannerTxt("Zone de boss · " + nw + " vagues", "#ff5a6a", "Un lieutenant toutes les 3 vagues, puis " + W.boss[0] + "."); else bannerTxt("Vague 1", "#f5b642");
@@ -1819,6 +1844,8 @@ const ACT = {
   cel: k => { UI.codexEl = k; go("codex"); },
   codex: id => { const d = DEF[+id]; if (!S.seen[d.id]) return toast(whereTxt(d)); const max = d.mx || 6; modal(`${artPanel(d.id, d.r, false, esc((d.forms && d.forms[d.r]) || d.n))}<div class="sec">Lignée · ${d.r}★ → ${max}★</div><div class="evrow">${Array.from({ length: max - d.r + 1 }, (_, i) => d.r + i).map(st => { const ok = (S.maxs[d.id] || 0) >= st; return `<div class="evc r${st} ${ok ? "" : "lockd"} ${st === d.r ? "sel" : ""}" data-a="cdxart" data-x="${d.id}|${st}"><span class="rb">${st}★</span><img class="pix${artPath(d.id, st) ? " asp" : ""}" src="${unitURL(d.id, st)}" alt=""><b>${esc((d.forms && d.forms[st]) || d.n)}</b><small>${ok ? TIER[st] : "Pas encore atteinte"}</small></div>`; }).join("")}</div><div class="det"><div class="por r${d.r}" style="background:radial-gradient(circle,${EL[d.el].c}44,#0a0818)">${artImg(d.id, d.r)}</div><div><h2>${esc(d.n)}</h2><div class="row" style="margin:6px 0">${chip(d.el)}<span>${EL[d.el].n} · ${ROLES[d.role].n} · ${esc(SPECIES[d.sp].n)}</span></div>${stars(d.r, max)}<br><small style="color:var(--mute)">Natif ${d.r}★ · évolue jusqu'à ${max}★</small></div></div><p class="lore">${esc(d.lore)}</p><div id="cdxsk">${skillHTML(d, d.r)}</div><div class="btns"><button class="ghost" data-a="close">Fermer</button></div>`); },
   sfxt: () => { S.sfx = !S.sfx; save(); go("plus"); },
+  menumus: () => menuMusSheet(),
+  menumusSet: k => { if (!musOpen(k)) return; S.menuMus = k === "menu" ? "" : k; save(); MUSK = ""; music("menu"); menuMusSheet(); toast("Musique d'accueil : " + MUSNAME[k]); },
   must: () => { S.mus = !S.mus; save(); music(VIEW === "battle" ? "battle" : "menu"); go("plus"); },
   export: () => { const code = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $("#plusbox").innerHTML = `<textarea id="savetxt" readonly>${esc(code)}</textarea><div class="btns"><button data-a="copy">Copier</button></div>`; },
   copy: () => { const t = $("#savetxt"); try { navigator.clipboard.writeText(t.value).then(() => toast("Copié"), () => { t.select(); toast("Sélectionné, copie-le à la main"); }); } catch (e) { t.select(); } },
