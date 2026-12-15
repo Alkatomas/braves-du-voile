@@ -20,6 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15w", d: "15 décembre 2026", t: "Liens : toutes les versions et des liens de groupe", l: [
+    "Un lien suit maintenant le personnage, pas l'unité : toutes les versions d'un héros (Noël compris) partagent ses liens.",
+    "Nouveaux liens de groupe : ils s'activent dès que deux membres combattent ensemble et se renforcent avec chaque membre en plus.",
+    "Quatre nouveaux liens cachés sont à découvrir. Indices : une meute, un petit garçon courageux, une armure entretenue avec soin, et trois sièges à Orya."] },
   { v: "2026-12-15v", d: "15 décembre 2026", t: "Décors HD d'Eralith et de Velaris", l: [
     "Eralith : la cour ensoleillée du cloître Lucens, puis l'enclave souterraine en ruines où rôde le Krynn alpha.",
     "Velaris : le festin de la tribu, pour les dernières zones et le Grand Dévoreur.",
@@ -334,25 +338,43 @@ function fxTxt(f, t) {
   const s = out.join(", "); return s.charAt(0).toUpperCase() + s.slice(1);
 }
 // Liens cachés : deux héros liés par l'histoire, dans la même équipe (ami compris), se renforcent. On les découvre en combat.
+// ---- Liens ----
+// Un lien relie des PERSONNAGES, pas des unités : toutes leurs versions comptent (Mira de Noël = Mira).
+// PERSO ramène chaque version alternative à son personnage de base.
+const PERSO = { 110: 1, 111: 2, 112: 14, 113: 82, 117: 10 };
+const perso = id => PERSO[id] || id;
+// Champs d'un lien :
+//   ids : personnages concernés · min : nombre de présents requis (défaut : tous)
+//   grp : lien de groupe, les bonus montent avec le nombre de présents (plein effet quand tous sont là)
+//   atk, def, crit, bc (jauge BB), stp (chance d'altération) : bonus pour tous les membres présents
+//   per : { id: { ...bonus } } bonus propres à un membre (remplacent ceux du groupe)
+//   echo : n de jauge donnés aux autres membres quand un membre lance son BB · echoFrom : seul ce membre déclenche l'écho
 const LIENS = [
   { ids: [122, 119], n: "Rouages jumeaux", txt: "Écrou et Boulon : DEF +20 % et gain de jauge BB +20 % pour les deux. Quand l'un lance son BB, l'autre gagne 6 de jauge.", def: 0.2, bc: 0.2, echo: 6 },
-  { ids: [100, 2], n: "Il touche le sol", txt: "Caillou et Mira : Mira gagne +20 % de critiques et +15 % d'ATK, Caillou +30 % de DEF. Quand Mira lance son BB, Caillou gagne 6 de jauge.", per: { 2: { crit: 0.2, atk: 0.15 }, 100: { def: 0.3 } }, echoFrom: 2, echo: 6 },
-  { ids: [121, 118], n: "L'orage et la chaîne", txt: "Orvel et Vaer'Khan : ATK +20 % pour les deux, et leurs altérations ont 20 % de chances en plus de toucher.", atk: 0.2, stp: 0.2 }
+  { ids: [100, 2], n: "Il touche le sol", txt: "Caillou et Mira (toutes ses versions) : Mira gagne +20 % de critiques et +15 % d'ATK, Caillou +30 % de DEF. Quand Mira lance son BB, Caillou gagne 6 de jauge.", per: { 2: { crit: 0.2, atk: 0.15 }, 100: { def: 0.3 } }, echoFrom: 2, echo: 6 },
+  { ids: [121, 118], n: "L'orage et la chaîne", txt: "Orvel et Vaer'Khan : ATK +20 % pour les deux, et leurs altérations ont 20 % de chances en plus de toucher.", atk: 0.2, stp: 0.2 },
+  { ids: [1, 14, 12, 13, 21], min: 2, grp: 1, n: "La Meute", txt: "Kael, Alesha, Tariq, Sam et Darel (toutes leurs versions) : dès que deux d'entre eux combattent ensemble, ATK et gain de jauge BB augmentent pour chacun. Plus ils sont nombreux, plus c'est fort : jusqu'à ATK +15 % et jauge +20 % quand les cinq sont là.", atk: 0.15, bc: 0.2 },
+  { ids: [1, 21], n: "Le cran de Rel", txt: "Kael et Darel : Kael gagne +15 % de critiques, Darel +25 % de DEF. Quand Darel lance son BB, Kael gagne 8 de jauge.", per: { 1: { crit: 0.15 }, 21: { def: 0.25 } }, echoFrom: 21, echo: 8 },
+  { ids: [6, 7], n: "Sur mesure", txt: "Serek et Nari : Nari entretient l'armure de Serek. Serek gagne +30 % de DEF, Nari +20 % de gain de jauge BB. Quand Nari lance son BB, Serek gagne 6 de jauge.", per: { 6: { def: 0.3 }, 7: { bc: 0.2 } }, echoFrom: 7, echo: 6 },
+  { ids: [3, 101, 102], min: 2, grp: 1, n: "Le triumvirat d'Orya", txt: "Elya, Malkyr et Helara : dès que deux d'entre eux combattent ensemble, DEF et chance d'altération augmentent. Au complet : DEF +25 %, altérations +15 %, et chaque BB donne 5 de jauge aux deux autres.", def: 0.25, stp: 0.15, echo: 5 }
 ];
 function applyLiens() {
-  const ids = new Set(B.allies.map(a => a.u.id)); S.liens = S.liens || {}; let nb = 0;
+  const here = new Set(B.allies.map(a => perso(a.u.id))); S.liens = S.liens || {}; let nb = 0;
+  for (const a of B.allies) a.lk = { crit: 0, bc: 0, stp: 0, echo: [] };
   for (const L of LIENS) {
-    if (!L.ids.every(i => ids.has(i))) continue;
-    for (const a of B.allies) if (L.ids.includes(a.u.id)) {
-      const P = Object.assign({ atk: L.atk || 0, def: L.def || 0, crit: 0, bc: L.bc || 0 }, (L.per || {})[a.u.id] || {});
-      a.atk *= 1 + P.atk; a.def *= 1 + P.def; a.lk = { crit: P.crit, bc: P.bc, stp: L.stp || 0, echo: L.echo && (!L.echoFrom || L.echoFrom === a.u.id) ? { n: L.echo, to: L.ids.find(i => i !== a.u.id) } : null };
+    const cnt = L.ids.filter(i => here.has(i)).length; if (cnt < (L.min || L.ids.length)) continue;
+    const k = L.grp ? (cnt - 1) / (L.ids.length - 1) : 1; // lien de groupe : plein effet au complet
+    for (const a of B.allies) { const pid = perso(a.u.id); if (!L.ids.includes(pid)) continue;
+      const P = Object.assign({ atk: L.atk || 0, def: L.def || 0, crit: L.crit || 0, bc: L.bc || 0, stp: L.stp || 0 }, (L.per || {})[pid] || {});
+      a.atk *= 1 + P.atk * k; a.def *= 1 + P.def * k; a.lk.crit += P.crit * k; a.lk.bc += P.bc * k; a.lk.stp += P.stp * k;
+      if (L.echo && (!L.echoFrom || L.echoFrom === pid)) for (const to of L.ids) if (to !== pid && here.has(to)) a.lk.echo.push({ n: Math.round(L.echo * (L.grp ? k : 1)) || 1, to });
     }
     const first = !S.liens[L.n]; S.liens[L.n] = 1; save();
-    later((first ? 1600 : 1200) + 1400 * nb++, () => bannerTxt((first ? "Lien caché découvert : " : "Lien : ") + L.n, "#5ee6d0", L.txt));
+    later((first ? 1600 : 1200) + 1400 * nb++, () => bannerTxt((first ? "Lien caché découvert : " : "Lien : ") + L.n + (L.grp ? " (" + cnt + "/" + L.ids.length + ")" : ""), "#5ee6d0", L.txt));
   }
 }
 function lienHTML(d) {
-  const L = LIENS.filter(l => l.ids.includes(d.id)); if (!L.length) return "";
+  const L = LIENS.filter(l => l.ids.includes(perso(d.id))); if (!L.length) return "";
   return L.map(l => (S.liens || {})[l.n] ? `<div class="skill"><span class="k">LIEN</span><b>${esc(l.n)}</b><p>${esc(l.txt)}</p></div>` : `<div class="skill lock"><span class="k">LIEN CACHÉ</span><b>???</b><p>Ce héros partage un lien avec quelqu'un. Combattez ensemble pour le découvrir.</p></div>`).join("");
 }
 function skillHTML(d, s) {
@@ -1105,7 +1127,7 @@ function act(a, mode) {
     later(cb.app + last + 460, () => { B.busy--; checkEnd(); });
   } else {
     const sb = mode === "sbb"; if (sb) a.bb = 0; else a.bb -= a.cost; bump("bb");
-    if (a.lk && a.lk.echo) { const p = B.allies.find(m => m.u.id === a.lk.echo.to && !m.dead); if (p) { gainBC(p, a.lk.echo.n); pop(p, "Lien +" + a.lk.echo.n + " BC", "#5ee6d0"); } }
+    if (a.lk) for (const ec of a.lk.echo) { const p = B.allies.find(m => perso(m.u.id) === ec.to && m !== a && !m.dead); if (p) { gainBC(p, ec.n); pop(p, "Lien +" + ec.n + " BC", "#5ee6d0"); } }
     const fx = bbFx(a.d, a.u.s, sb); a.aura = now(); B.flash = { c: EL[a.el].c, t0: now() }; sfx("bb");
     const cut = fxCut(a, sb), CD = Math.max(0, cut); // coupure de SBB : les effets partent quand elle se termine ; le bandeau de BB ne retarde rien
     if (CD) { shake(5, 260); later(CD, () => { a.aura = now(); B.flash = { c: "#ffffff", t0: now() }; shake(7, 320); }); }
