@@ -25,6 +25,7 @@ const PATCH = [
     "Les Sparks en attaque normale ne changent pas (×1,5).",
     "Tous les boss ont maintenant des phases : 2 barres de vie, et 3 pour le boss final de chaque acte. Même règle que Xethir : pas de débordement, intouchable jusqu'à la fin du tour du changement de phase, et plus fort à chaque phase.",
     "Plus → Musique d'accueil : choisis la musique des menus parmi celles du jeu (celle d'un monde se débloque quand tu l'as atteint).",
+    "Pomme devient un cyralis (comme Tariq) et Azylyss une lynthera. Leurs histoires sont à lire dans le Codex. Nouveau lien : « Deux paires d'yeux rouges » (Pomme et Tariq).",
     "Les amis proposés dans l'histoire ont maintenant le niveau de la zone (fini l'ami niveau 100 qui fait tout le travail dès Morn'zaar). En donjon, rien ne change.",
     "Les boss résistent mieux aux baisses de DEF : elles ne leur font que la moitié de l'effet.",
     "Boss à phases (idée de Berzy) : Xethir, dans le corps de Rhein, a maintenant 3 barres de vie. Les dégâts ne débordent pas d'une barre sur l'autre, et à chaque nouvelle phase il devient intouchable jusqu'à la fin du tour, se purifie, frappe plus fort, puis en forme finale lance une attaque de zone tous les 2 tours. Le Protocole du Seuil passe sur le même système (2 barres).",
@@ -398,6 +399,7 @@ const LIENS = [
   { ids: [1, 21], n: "Le cran de Rel", txt: "Kael et Darel : Kael gagne +15 % de critiques, Darel +25 % de DEF. Quand Darel lance son BB, Kael gagne 8 de jauge.", per: { 1: { crit: 0.15 }, 21: { def: 0.25 } }, echoFrom: 21, echo: 8 },
   { ids: [6, 7], n: "Sur mesure", txt: "Serek et Nari : Nari entretient l'armure de Serek. Serek gagne +30 % de DEF, Nari +20 % de gain de jauge BB. Quand Nari lance son BB, Serek gagne 6 de jauge.", per: { 6: { def: 0.3 }, 7: { bc: 0.2 } }, echoFrom: 7, echo: 6 },
   { ids: [110, 111, 112, 113], exact: 1, min: 2, grp: 1, n: "La tournée de Noël", txt: "Kael, Mira, Alesha et Grelot de Noël : dès que deux d'entre eux combattent ensemble, ATK, DEF et jauge BB augmentent, et chaque BB offre un peu de jauge aux autres. Au complet : ATK +10 %, DEF +10 %, jauge +20 %, et 4 de jauge en cadeau par BB.", atk: 0.1, def: 0.1, bc: 0.2, echo: 4 },
+  { ids: [125, 12], n: "Deux paires d'yeux rouges", txt: "Pomme et Tariq, deux gamins cyralis qui ont grandi dans le noir : critiques +10 % et gain de jauge BB +15 % pour les deux. Quand l'un lance son BB, l'autre gagne 5 de jauge.", crit: 0.1, bc: 0.15, echo: 5 },
   { ids: [124, 125, 126], min: 2, grp: 1, n: "Les bêta-testeurs", txt: "Vanika, Pomme et Azylyss : ceux qui ont tout testé avant tout le monde. Dès que deux d'entre eux combattent ensemble, critiques et jauge BB augmentent. Au complet : critiques +15 %, gain de jauge BB +20 %, et chaque BB donne 4 de jauge aux deux autres.", crit: 0.15, bc: 0.2, echo: 4 },
   { ids: [3, 101, 102], min: 2, grp: 1, n: "Le triumvirat d'Orya", txt: "Elya, Malkyr et Helara : dès que deux d'entre eux combattent ensemble, DEF et chance d'altération augmentent. Au complet : DEF +25 %, altérations +15 %, et chaque BB donne 5 de jauge aux deux autres.", def: 0.25, stp: 0.15, echo: 5 }
 ];
