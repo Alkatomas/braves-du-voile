@@ -20,6 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zo", d: "15 décembre 2026", t: "Le raid retrouve ses Sparks", l: [
+    "Dans le raid, les Sparks et les baisses de DEF reprennent leurs valeurs d'avant le 15 décembre : le Destructeur ne meurt jamais, il n'y a donc pas de risque de le raser en un tour, et les records restent comparables avec ceux d'avant.",
+    "Partout ailleurs, rien ne change."
+  ] },
   { v: "2026-12-15zn", d: "15 décembre 2026", t: "Le Dévoreur se retourne", l: [
     "Le Grand Dévoreur regarde enfin ses proies en face : il tournait la tête vers le décor pendant son combat."
   ] },
@@ -1259,7 +1263,7 @@ function gainBC(a, n) { if (a.dead) return; a.bb = Math.min(a.sbbOk ? a.cost * 2
 function elMod(a, t) { if ((a === "L" && t === "O") || (a === "O" && t === "L")) return 1.5; if (ADV[a] === t) return 1.5; if (ADV[t] === a) return 0.75; return 1; }
 function dmgCalc(att, tgt, mult) {
   const atk = att.atk * (1 + bufv(att, "atk")) * (att.st.atkd ? 0.6 : 1) * (1 - (att.deb && att.deb.atkr ? att.deb.atkr.v : 0));
-  const def = tgt.def * Math.max(0.2, 1 + bufv(tgt, "def") - (tgt.deb.defd ? tgt.deb.defd.v * (tgt.boss ? 0.5 : 1) : 0)); // les boss encaissent mieux la baisse de DEF (moitié moins)
+  const def = tgt.def * Math.max(0.2, 1 + bufv(tgt, "def") - (tgt.deb.defd ? tgt.deb.defd.v * (tgt.boss && !tgt.raid ? 0.5 : 1) : 0)); // les boss encaissent mieux la baisse de DEF (moitié moins)
   if (att.st && att.st.blind && Math.random() < 0.3) { pop(tgt, "Raté", "#c8c8d8"); return 0; } // aveuglé : 30 % de coups ratés
   return Math.max(atk * 0.12, atk - def / 3) * mult * elMod(att.el, tgt.el) * rnd(0.93, 1.07) * (tgt.st && tgt.st.frag ? 1.25 : 1); // fragilité : +25 % de dégâts subis
 }
@@ -1317,7 +1321,7 @@ function act(a, mode) {
 }
 // Spark : ×1,5 en attaque normale, ×1,2 sur les coups de BB/SBB (sinon une salve de SBB synchronisés rase un boss final),
 // et les bonus de Spark (chef + buffs) sont plafonnés à +40 %.
-const SPARK_CAP = 0.4;
+const SPARK_CAP = 0.4; // le raid garde les anciennes règles de Spark (pas de plafond, ×1,5 en BB) : ses records restent comparables
 function hitEnemy(a, e, mult, isBB, deb) {
   if (!B || B.phase === "done") return;
   if (!e || e.dead) { if (isBB) return; e = targetOf(); if (!e) return; }
@@ -1327,7 +1331,7 @@ function hitEnemy(a, e, mult, isBB, deb) {
   if (e.inv === B.turn && e.phs) { if (t - (e.ip || 0) > 400) { e.ip = t; pop(e, "Intouchable", "#c8c8d8"); } return; }
   let d = dmgCalc(a, e, mult);
   const crit = Math.random() < 0.08 + bufv(a, "crit") + (a.lk ? a.lk.crit : 0); if (crit) d *= 1.5;
-  if (spark) { d *= (isBB ? 1.2 : 1.5) * (1 + Math.min(SPARK_CAP, B.lsSpark + bufv(a, "spark"))); B.sparks++; }
+  if (spark) { d *= (isBB && !B.raid ? 1.2 : 1.5) * (1 + Math.min(B.raid ? 9 : SPARK_CAP, B.lsSpark + bufv(a, "spark"))); B.sparks++; }
   d = Math.round(d); a.dmg = (a.dmg || 0) + Math.min(d, Math.max(0, e.hp)); a.hits = (a.hits || 0) + 1; if (spark) a.sparks = (a.sparks || 0) + 1; e.hp -= d; e.sh = 1; e.fl = 1;
   e.lastA = a;
   if (fxOn(a)) { B.pops.push({ x: e.x + rnd(-22, 22), y: e.y - e.h * 0.7 + rnd(-12, 8), txt: fmt(d), c: spark ? "#ffb800" : crit ? "#ff5a2a" : EL[a.el].c, c2: spark ? "#fff36a" : crit ? "#ffb08a" : EL[a.el].l, t0: t, big: crit || spark, fancy: 1, rot: rnd(-0.12, 0.08) }); shake(isBB ? 3 : crit || spark ? 5 : 2, crit || spark ? 220 : 140); if (crit || spark) B.flash = { c: "#ffffff", t0: t - 300 }; }
