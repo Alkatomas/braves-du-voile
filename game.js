@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zn", d: "15 décembre 2026", t: "Le Dévoreur se retourne", l: [
+    "Le Grand Dévoreur regarde enfin ses proies en face : il tournait la tête vers le décor pendant son combat."
+  ] },
   { v: "2026-12-15zm", d: "15 décembre 2026", t: "Mal'tar en HD", l: [
     "Nouveaux décors HD de Mal'tar : le plus gros fragment de la planète brisée, et l'esprit de Rhein avec son échiquier fissuré et ses miroirs qui reflètent la planète en feu."
   ] },
