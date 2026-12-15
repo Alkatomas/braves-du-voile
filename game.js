@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zq", d: "15 décembre 2026", t: "Le Colosse fait face", l: [
+    "Le Colosse de la ruelle regarde enfin les héros (il fixait le mur). Tous les autres boss HD ont été vérifiés : ils sont dans le bon sens."
+  ] },
   { v: "2026-12-15zp", d: "15 décembre 2026", t: "Classement et filtres", l: [
     "Sur GitHub Pages, le classement du raid s'affiche enfin : il utilise les comptes en ligne (ton pseudo de compte). Connecte-toi pour y apparaître.",
     "Onglet Unités : nouveau filtre par élément (Brasier, Marée, Sylve, Foudre, Lucens, Umbrens), dans les Équipes comme dans la Collection. On peut en cocher plusieurs."
