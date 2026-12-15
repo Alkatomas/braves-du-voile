@@ -20,6 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15g", d: "15 décembre 2026", t: "Vanika porte chance", l: [
+    "Vanika porte chance : son SBB « Garantie totale » déclenche un JACKPOT. Jusqu'à la fin du combat, les chances de recruter le boss et le butin du boss sont doublées, en plus de son bonus de butin habituel.",
+    "Nouvelles illustrations de planètes : Orya divisée, la bataille du Dernier Soleil, Mal'tar, et l'acte IV."
+  ] },
   { v: "2026-12-15f", d: "15 décembre 2026", t: "Refonte des BB et SBB", l: [
     "Chaque héros a maintenant un style de compétence, affiché dans sa fiche et dans le Codex : Lame, Salve, Traque, Rempart, Sentinelle, Soin, Aube, Chant, Tactique, Lien, Brise-garde ou Fléau.",
     "Monocible : les Lames et les Traques frappent une seule cible beaucoup plus fort. En auto, elles visent le boss, sinon l'ennemi le plus solide.",
@@ -257,7 +261,7 @@ const VARK = {
   111: (f, sb, { V, stt }) => { delete f.deb[stt]; f.deb.para = [V(0.4, 0.7), 2]; if (sb) f.buf.mit = [V(0.3, 0.5), 3]; }, // Mira de Noël : le cadeau assomme tout le monde
   112: (f, sb, { V, t }) => { if (sb) f.buf.atk = [V(0.4), t]; else f.bcGain = 3; }, // Alesha de Noël : le chant qui veille
   113: (f, sb, { g }) => { f.heal = [(sb ? 0.5 : 0.3) * g, sb ? 0.1 : 0.05]; }, // Grelot de Noël : la bûche partagée
-  124: (f, sb, { V, t }) => { f.buf.mit = [V(sb ? 0.35 : 0.2, sb ? 0.5 : 0.35), t]; if (sb) { f.buf.regen = [0.05, t]; f.bcGain = 3; } }, // Vanika : le coffre-bouclier
+  124: (f, sb, { V, t }) => { f.buf.mit = [V(sb ? 0.35 : 0.2, sb ? 0.5 : 0.35), t]; if (sb) { f.buf.regen = [0.05, t]; f.bcGain = 3; f.jack = 2; } }, // Vanika : le coffre-bouclier
   117: (f, sb, { V, t }) => { if (sb) f.buf.atk = [V(0.5), t]; else f.bcGain = 2; }, // Rhein pantin : les fils corrompent et affaiblissent
   10: (f, sb, { g, hb }) => { f.dmg = { aoe: 1, m: (sb ? 2.6 : 1.4) * g, h: 3 + hb }; } // Rhein : l'ordre de bataille frappe aussi
 };
@@ -285,6 +289,7 @@ function fxTxt(f, t) {
   if (bs.length) out.push(bs.join(", ") + ` (${t} tours)`);
   if (f.buf && f.buf.ange) out.push("sursis : l'équipe survit à un coup fatal pendant 1 tour");
   if (f.bcGain) out.push(`jauge BB +${f.bcGain} immédiate pour l'équipe`);
+  if (f.jack) out.push(`Garantie totale : jusqu'à la fin du combat, chances de recruter le boss et butin du boss ×${f.jack}`);
   const s = out.join(", "); return s.charAt(0).toUpperCase() + s.slice(1);
 }
 function skillHTML(d, s) {
@@ -539,7 +544,7 @@ VIEWS.monde = () => {
   }).join("");
   $("#view").innerHTML = `<div class="hero"><canvas id="heroc"></canvas><div class="t"><h1>Braves du Voile</h1><p>Héritage du Dernier Soleil · ${cdxSeen()}/${CDX().length} héros rencontrés</p></div></div>
   <div class="soon"><b>Scènes d'histoire</b><span>Prochainement</span><p>Des dialogues entre les personnages avant et après chaque boss, tirés des tomes, façon Tales of Berseria.</p></div>
-  ${wl}<div class="sec">Acte IV · La Réalité fracturée</div><button class="world lock" data-a="locked" data-x=""><span class="ball" style="background:radial-gradient(circle at 35% 35%,#5a3a8a,#0a0612)"></span><span class="grow"><h3>La faille ne se referme pas</h3><small>Le Rhein totalitaire est trop puissant. La Meute et Syntara tiennent bon… en attendant de l'aide.</small></span><span class="prog">Arrive bientôt</span></button>`;
+  ${wl}<div class="sec">Acte IV · La Réalité fracturée</div><button class="world lock" data-a="locked" data-x="">${ballOf("acte4", "#5a3a8a", "#0a0612")}<span class="grow"><h3>La faille ne se referme pas</h3><small>Le Rhein totalitaire est trop puissant. La Meute et Syntara tiennent bon… en attendant de l'aide.</small></span><span class="prog">Arrive bientôt</span></button>`;
 };
 const ballOf = (id, c1, c2) => (window.PLANET || {})[id] ? `<img class="planet" src="${PLANET[id]}" alt="">` : `<span class="ball" style="background:radial-gradient(circle at 35% 35%,${c1},${c2})"></span>`;
 const djBtn = (dj, tag) => { const done = dj.tiers.filter((_, z) => S.clr[dj.id + z]).length; return `<button class="world" data-a="world" data-x="${dj.id}">${ballOf(dj.id, dj.ball[0], dj.ball[1])}<span class="grow"><h3>${esc(dj.n)}${tag ? ` <span class="evt">${tag}</span>` : ""}</h3><small>${esc(dj.sub)} · ${esc(dj.desc)}</small></span><span class="prog">${done}/${dj.tiers.length}</span></button>`; };
@@ -701,7 +706,7 @@ function unitSheet(uid) {
   ${fod ? `<p class="lore">${esc(d.lore)}</p><p>Valeur en fusion : <b>${fmt(d.xp)} XP</b> (×1,5 si même élément).</p>` : `
   <div class="stat"><div>${fmt(s.hp)}<small>PV</small></div><div>${fmt(s.atk)}<small>ATK</small></div><div>${fmt(s.def)}<small>DEF</small></div><div>${fmt(s.rec)}<small>REC</small></div></div>
   <div class="skill"><span class="k">RYTHME</span><p><b>${comboOf(u.id, u.s).n}</b> · ${comboOf(u.id, u.s).x} · <b>${rangeOf(u.id, u.s).n}</b>${rzStrip(comboOf(u.id, u.s), EL[d.el].c)}</p></div>
-  <div class="skill"><span class="k">CHEF</span><p>${esc(ls.txt)}</p></div>${d.id === 124 ? `<div class="skill"><span class="k">BANQUE</span><p>Dans l'équipe (ou en ami) : chances de butin ×${VANIKA_LOOT[u.s] || 1.3} (éclats, héros, mékhans, gemmes et recrues de boss). Le seul héros à le faire.</p></div>` : ""}
+  <div class="skill"><span class="k">CHEF</span><p>${esc(ls.txt)}</p></div>${d.id === 124 ? `<div class="skill"><span class="k">BANQUE</span><p>Dans l'équipe (ou en ami) : chances de butin ×${VANIKA_LOOT[u.s] || 1.3} (éclats, héros, mékhans, gemmes et recrues de boss).${u.s >= 5 ? " Son SBB « Garantie totale » double en plus, pour tout le combat, les chances de recruter le boss et le butin du boss." : " À 5★, son SBB doublera en plus les chances de recruter le boss."} Le seul héros à le faire.</p></div>` : ""}
   ${skillHTML(d, u.s)}
   <p class="lore">${esc(d.lore)}</p>`}
   <div class="btns ubtns">${fod ? "" : `<button data-a="fuse" data-x="${u.u}">Fusion</button><button class="gold" data-a="evo" data-x="${u.u}" ${u.s >= (d.mx || 6) ? "disabled" : ""}>${u.s >= (d.mx || 6) ? "Forme ultime" : "Évolution"}</button><button data-a="toggleSq" data-x="${u.u}">${insq ? "Retirer de l'équipe" : "Ajouter à l'équipe"}</button>`}
@@ -1044,6 +1049,7 @@ function act(a, mode) {
       if (fx.heal) { sfx("heal"); for (const m of team) { const h = Math.round(a.rec * fx.heal[0] + m.max * fx.heal[1]); a.heal = (a.heal || 0) + Math.min(h, m.max - m.hp); m.hp = Math.min(m.max, m.hp + h); pop(m, "+" + fmt(h), "#7dff9a"); burst(m.x, m.y - m.h / 2, "#7dff9a", 6); } }
       if (fx.cure) for (const m of team) m.st = {};
       if (fx.bcGain) for (const m of team) if (m !== a) gainBC(m, fx.bcGain);
+      if (fx.jack && !(B.jack >= fx.jack)) { B.jack = fx.jack; B.pops.push({ x: a.x, y: a.y - a.h - 14, txt: "JACKPOT ×" + fx.jack + " !", c: "#ffd25e", t0: now(), big: 1 }); burst(a.x, a.y - a.h / 2, "#ffd25e", 18); }
       if (fx.buf) { const names = { atk: "ATK ↑", def: "DEF ↑", mit: "Protection", regen: "Régén.", bcf: "Flux BC", crit: "Crit ↑", spark: "Spark ↑", shd: "Bouclier", ange: "Sursis" }, ks = Object.keys(fx.buf), k0 = ks.includes("ange") ? "ange" : ks.includes("shd") ? "shd" : ks[0]; team.forEach(m => pop(m, names[k0], k0 === "ange" ? "#fff4c0" : "#9fe8ff")); }
       if (fx.deb && fx.deb.atkr) { const tg2 = fx.dmg && !fx.dmg.aoe ? [tg] : alive(B.enemies); tg2.forEach(e => { if (!e.dead) pop(e, "ATK ↓", "#d9b8ff"); }); }
     });
@@ -1124,7 +1130,7 @@ function kill(e) {
   B.zel += Math.round((100 + e.lv * 50) * (e.boss ? 5 : RF) * rnd(0.8, 1.2));
   // gemme rare : 0,001 % au premier stage → 1 % au dernier (par ennemi vaincu, ×5 sur un boss)
   const gp = 0.00001 + (0.01 - 0.00001) * clamp((e.lv - 1) / (GEM_LV - 1), 0, 1);
-  if (Math.random() < gp * (e.boss ? 5 * (B.loot || 1) : RF)) { B.drops.push("gem"); pop(e, "GEMME !", "#9ff", true); }
+  if (Math.random() < gp * (e.boss ? 5 * (B.loot || 1) * (B.jack || 1) : RF)) { B.drops.push("gem"); pop(e, "GEMME !", "#9ff", true); }
   // butin
   if (B.wid === "dj-noel") { const t = B.zi; B.flo = (B.flo || 0) + ri([1, 2, 3, 5][t], [2, 4, 6, 10][t]) * (e.boss ? (t === 3 ? 6 : 3) : 1); if (Math.random() < 0.25) B.drops.push("sh:" + e.el);  if (e.boss && e.name === "Père Néon") { S.ev.pn = (S.ev.pn || 0) + 1; if (Math.random() < 0.04 || S.ev.pn >= 25) { S.ev.pn = 0; B.drops.push("u:116"); pop(e, "IL REJOINT LA MEUTE !", "#ff5ec8", true); } } }
   else if (B.wid === "dj-parade") { const r = Math.random(); if (r < 0.03) B.drops.push(MK(3)); else if (r < 0.5) B.drops.push(MK(2)); }
@@ -1138,7 +1144,7 @@ function kill(e) {
   } else {
     if (e.boss) B.drops.push("sh:" + e.el, "sh:" + e.el, "sh:" + e.el); else if (Math.random() < 0.6 * RF) B.drops.push("sh:" + e.el);
     if (e.boss) B.drops.push("larme");
-    if (Math.random() < 0.15 * (e.boss ? (B.loot || 1) : RF)) { const wi = WORLDS.findIndex(w => w.id === B.wid), maxR = wi >= 3 ? 3 : 2; const pool = UNITS_P.filter(u => u.r <= maxR && B.W.els.includes(u.el) && (u.r < 3 || Math.random() < 0.3)); if (pool.length) B.drops.push("u:" + pickWeighted(pool).id); }
+    if (Math.random() < 0.15 * (e.boss ? (B.loot || 1) * (B.jack || 1) : RF)) { const wi = WORLDS.findIndex(w => w.id === B.wid), maxR = wi >= 3 ? 3 : 2; const pool = UNITS_P.filter(u => u.r <= maxR && B.W.els.includes(u.el) && (u.r < 3 || Math.random() < 0.3)); if (pool.length) B.drops.push("u:" + pickWeighted(pool).id); }
     if (Math.random() < 0.15 * RF) B.drops.push(MK(Math.random() < 0.1 ? 2 : 1));
   }
 }
@@ -1225,7 +1231,7 @@ function victory() {
   const fer = Math.round(6 + B.lv * 0.6 * rnd(0.8, 1.2)), comp = Math.random() < (isBossZ(B.wid, B.zi) || isDj(B.wid) ? 0.5 : 0.15) ? 1 : 0; S.res.fer += fer; S.res.comp += comp;
   if (first && isBossZ(B.wid, B.zi)) B.drops.push("larme");
   const GIFT = { irkan: 103, s82: 13 }; if (first && isBossZ(B.wid, B.zi) && GIFT[B.wid]) B.drops.push("u:" + GIFT[B.wid]);
-  if (isBossZ(B.wid, B.zi) && BOSS_REC[B.wid]) { S.bp = S.bp || {}; for (const [id, c] of BOSS_REC[B.wid]) { S.bp[id] = (S.bp[id] || 0) + 1; if (Math.random() < c * (B.loot || 1) || S.bp[id] >= BOSS_PITY) { S.bp[id] = 0; B.drops.push("u:" + id); toast(DEF[id].n + " rejoint la Meute !"); } } }
+  if (isBossZ(B.wid, B.zi) && BOSS_REC[B.wid]) { S.bp = S.bp || {}; for (const [id, c] of BOSS_REC[B.wid]) { S.bp[id] = (S.bp[id] || 0) + 1; if (Math.random() < c * (B.loot || 1) * (B.jack || 1) || S.bp[id] >= BOSS_PITY) { S.bp[id] = 0; B.drops.push("u:" + id); toast(DEF[id].n + " rejoint la Meute !"); } } }
   const xp = Math.round((1 + 0.03 * roomLv("repos")) * (200 + 9 * Math.pow(B.lv, 1.5)) * (B.wid.startsWith("dj-xp") ? 1.5 : 1));
   B.zel += Math.round(500 + B.lv * 60); B.zel = Math.round(B.zel * (1 + 0.04 * roomLv("infirmerie")));
   const tot = B.allies.reduce((t, a) => t + (a.dmg || 0), 0) || 1, best = Math.max(...B.allies.map(a => a.dmg || 0));
