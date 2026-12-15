@@ -20,6 +20,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15z", d: "15 décembre 2026", t: "Compte en ligne", l: [
+    "Nouveau dans Plus : crée un compte avec un pseudo et un mot de passe pour sauvegarder ta partie en ligne et la retrouver sur tous tes appareils.",
+    "Ta progression s'envoie toute seule (au plus une fois par minute, et quand tu quittes le jeu).",
+    "Classement des Braves : record de raid, zones terminées et niveau de chaque joueur.",
+    "Orya a ses décors HD : le parc intérieur et l'arène des épreuves."] },
   { v: "2026-12-15y", d: "15 décembre 2026", t: "Les pieds sur terre", l: [
     "Héros et ennemis se placent maintenant sur le sol des décors : plus personne ne flotte sur l'horizon.",
     "Les rangs du fond sont légèrement plus petits, pour donner de la profondeur au champ de bataille."] },
@@ -1786,7 +1791,7 @@ $("#bquit").addEventListener("click", () => { if (!B || B.phase === "done") retu
 // Tout passe par fetch, sans bibliothèque. Si SUPA est vide, le jeu reste 100 % local.
 // key = clé PUBLIQUE (anon / publishable) : elle est faite pour être visible, ce sont les règles RLS qui protègent.
 // Ne JAMAIS mettre ici la clé secrète (service_role).
-const SUPA = { url: "", key: "" };
+const SUPA = { url: "https://pifwhffjnbxcvqgsqbgx.supabase.co", key: "sb_publishable_eetiCpBwLwfxu_A_tBeaoA_fnd_Cg7s" };
 const cloudOn = () => !!(SUPA.url && SUPA.key);
 const CLOUD_KEY = "hds-cloud-v1"; // session gardée à part de la sauvegarde du jeu
 var CLOUD_DIRTY = 0, CLOUD_T = 0;
