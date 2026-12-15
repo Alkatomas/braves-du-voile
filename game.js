@@ -20,6 +20,13 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15r", d: "15 décembre 2026", t: "Quatre boss HD et un boss à deux phases", l: ["Nouveaux sprites HD : le Simulacre parfait, le Haut-Inquisiteur Caldren et le Héraut du Dominion (version définitive, mains enfin en place).", "Le Protocole du Seuil passe en phase 2 à mi-vie : nouveau sprite, ATK +25 %, DEF −15 %."] },
+  { v: "2026-12-15q", d: "15 décembre 2026", t: "Liens cachés et rééquilibrage", l: [
+    "Liens cachés : trois duos de héros se renforcent quand ils combattent ensemble (un ami compte aussi). À toi de les trouver ! Une fois découvert, le lien s'affiche dans la fiche des deux héros.",
+    "Fléau : à 5★, le BB frappe toujours tous les ennemis, mais avec une puissance réduite (il dépassait les SBB). En échange, le SBB Fléau frappe plus fort.",
+    "Sentinelle : la réduction des dégâts du SBB passe de 30-50 % à 20-35 %, et l'éveil 6★ donne ATK +30 % au lieu d'un bouclier. Cumulée avec la baisse d'ATK ennemie, elle rendait l'équipe presque invincible.",
+    "Vanika : la réduction des dégâts de son SBB passe de 35-50 % à 25-40 %. Son jackpot ne change pas."
+  ] },
   { v: "2026-12-15p", d: "15 décembre 2026", t: "Essai : les combats façon Brave Frontier", l: [
     "Essai sur Kael uniquement : dis-nous ce que tu en penses avant qu'on l'étende à tous les héros !",
     "Son SBB déclenche une coupure : écran assombri, bandeau diagonal à la couleur de son élément, buste et nom de l'attaque.",
@@ -248,14 +255,14 @@ const KITS = {
   salve: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 5.2 * g, h: 6 + hb }, buf: { atk: [V(0.6), t] } } : { dmg: { aoe: 1, m: 2.8 * g, h: 4 + hb }, buf: { atk: [V(0.3), t] } },
   traque: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 0, m: 8 * g, h: 7 + hb }, deb: { defd: [V(0.45, 0.7), 3], atkr: [V(0.35, 0.55), 3] }, buf: { spark: [V(0.4), t] } } : { dmg: { aoe: 0, m: 4.2 * g, h: 4 + hb }, deb: { defd: [V(0.3, 0.55), 2], atkr: [V(0.2, 0.4), 2] } },
   rempart: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 2.2 * g, h: 3 + hb }, buf: { shd: [V(0.3, 0.55), t], def: [V(0.6), t] } } : { dmg: { aoe: 1, m: 1.3 * g, h: 2 + hb }, buf: { shd: [V(0.15, 0.3), t], def: [V(0.3), t] } },
-  sentinelle: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 2.4 * g, h: 3 + hb }, deb: { atkr: [V(0.4, 0.6), 3] }, buf: { mit: [V(0.3, 0.5), t], def: [V(0.6), t] } } : { dmg: { aoe: 1, m: 1.5 * g, h: 2 + hb }, deb: { atkr: [V(0.25, 0.45), 2] }, buf: { def: [V(0.4), t] } },
+  sentinelle: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 2.4 * g, h: 3 + hb }, deb: { atkr: [V(0.4, 0.6), 3] }, buf: { mit: [V(0.2, 0.35), t], def: [V(0.6), t] } } : { dmg: { aoe: 1, m: 1.5 * g, h: 2 + hb }, deb: { atkr: [V(0.25, 0.45), 2] }, buf: { def: [V(0.4), t] } },
   soin: (sb, { g, V, t }) => sb ? { heal: [0.9 * g, 0.25], cure: 1, buf: { regen: [V(0.08, 0.15), t], bcf: [3, t] } } : { heal: [0.6 * g, 0.12], buf: { regen: [V(0.05, 0.1), t] } },
   aube: (sb, { g, V, t }) => sb ? { heal: [0.75 * g, 0.2], cure: 1, buf: { shd: [V(0.25, 0.45), t], regen: [V(0.05, 0.1), t] } } : { heal: [0.45 * g, 0.08], buf: { shd: [V(0.12, 0.25), t] } },
   chant: (sb, { V, t }) => sb ? { buf: { atk: [V(0.6), t], crit: [V(0.3, 0.5), t], spark: [V(0.3), t], bcf: [3, t] }, bcGain: 4 } : { buf: { atk: [V(0.35), t], crit: [V(0.15, 0.3), t] }, bcGain: 2 },
   tactique: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 3.8 * g, h: 5 + hb }, buf: { atk: [V(0.5), t], def: [V(0.5), t], bcf: [2, t] } } : { dmg: { aoe: 1, m: 2.1 * g, h: 3 + hb }, buf: { atk: [V(0.3), t], def: [V(0.3), t] } },
   lien: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 3 * g, h: 4 + hb }, buf: { atk: [V(0.45), t], shd: [V(0.22, 0.4), t], bcf: [2, t] } } : { dmg: { aoe: 1, m: 1.8 * g, h: 3 + hb }, buf: { atk: [V(0.25), t], shd: [V(0.1, 0.2), t] } },
   brise: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 3.6 * g, h: 6 + hb }, deb: { defd: [V(0.4, 0.6), 3], atkr: [V(0.35, 0.55), 3] }, buf: { spark: [V(0.5), t] } } : { dmg: { aoe: 1, m: 2.4 * g, h: 4 + hb }, deb: { defd: [V(0.25, 0.5), 2], atkr: [V(0.2, 0.4), 2] } },
-  fleau: (sb, { g, V, t, hb, stt }) => sb ? { dmg: { aoe: 1, m: 3.8 * g, h: 6 + hb }, deb: { [stt]: [V(0.5, 0.85), 2], defd: [V(0.35, 0.6), 2] }, buf: { spark: [V(0.6), t] } } : { dmg: { aoe: 0, m: 3.8 * g, h: 5 + hb }, deb: { [stt]: [V(0.4, 0.75), 2], defd: [V(0.3, 0.55), 2] } }
+  fleau: (sb, { g, V, t, hb, stt }) => sb ? { dmg: { aoe: 1, m: 4.6 * g, h: 6 + hb }, deb: { [stt]: [V(0.5, 0.85), 2], defd: [V(0.35, 0.6), 2] }, buf: { spark: [V(0.6), t] } } : { dmg: { aoe: 0, m: 3.8 * g, h: 5 + hb }, deb: { [stt]: [V(0.4, 0.75), 2], defd: [V(0.3, 0.55), 2] } }
 };
 // Effets débloqués avec les étoiles, par style
 const BBUNL = {
@@ -263,14 +270,14 @@ const BBUNL = {
   salve: { bb: [[3, "Critiques +20 %", (f, t) => f.buf.crit = [0.2, t]], [5, "Jauge BB +4 pour toute l'équipe", f => f.bcGain = 4]], sbb: [[6, "Éveil : critiques +30 %", (f, t) => f.buf.crit = [0.3, t]]] },
   traque: { bb: [[3, "Dégâts de Spark +30 %", (f, t) => f.buf.spark = [0.3, t]], [5, "Inflige l'altération de son élément", (f, t, stt) => f.deb[stt] = [0.5, 2]]], sbb: [[6, "Éveil : critiques +30 %", (f, t) => f.buf.crit = [0.3, t]]] },
   rempart: { bb: [[3, "Régénération 3 %/tour", (f, t) => f.buf.regen = [0.03, t]], [5, "Dégâts reçus -15 %", (f, t) => f.buf.mit = [0.15, t]]], sbb: [[6, "Éveil : ATK de l'équipe +40 %", (f, t) => f.buf.atk = [0.4, t]]] },
-  sentinelle: { bb: [[3, "Dégâts reçus -15 %", (f, t) => f.buf.mit = [0.15, t]], [5, "Régénération 3 %/tour", (f, t) => f.buf.regen = [0.03, t]]], sbb: [[6, "Éveil : bouclier 25 %", (f, t) => f.buf.shd = [0.25, t]]] },
+  sentinelle: { bb: [[3, "Dégâts reçus -15 %", (f, t) => f.buf.mit = [0.15, t]], [5, "Régénération 3 %/tour", (f, t) => f.buf.regen = [0.03, t]]], sbb: [[6, "Éveil : ATK de l'équipe +30 %", (f, t) => f.buf.atk = [0.3, t]]] },
   soin: { bb: [[3, "Purifie les altérations", f => f.cure = 1], [5, "DEF de l'équipe +30 %", (f, t) => f.buf.def = [0.3, t]]], sbb: [[6, "Éveil : ATK de l'équipe +40 %", (f, t) => f.buf.atk = [0.4, t]]] },
   aube: { bb: [[3, "Purifie les altérations", f => f.cure = 1], [5, "Dégâts reçus -15 %", (f, t) => f.buf.mit = [0.15, t]]], sbb: [[6, "Éveil : critiques +25 %", (f, t) => f.buf.crit = [0.25, t]]] },
   chant: { bb: [[3, "DEF de l'équipe +30 %", (f, t) => f.buf.def = [0.3, t]], [5, "Jauge BB +1 par tour", (f, t) => f.buf.bcf = [1, t]]], sbb: [[6, "Éveil : dégâts reçus -25 %", (f, t) => f.buf.mit = [0.25, t]]] },
   tactique: { bb: [[3, "Critiques +15 %", (f, t) => f.buf.crit = [0.15, t]], [5, "Jauge BB +1 par tour", (f, t) => f.buf.bcf = [1, t]]], sbb: [[6, "Éveil : critiques +25 %", (f, t) => f.buf.crit = [0.25, t]]] },
   lien: { bb: [[3, "DEF de l'équipe +30 %", (f, t) => f.buf.def = [0.3, t]], [5, "Jauge BB +1 par tour", (f, t) => f.buf.bcf = [1, t]]], sbb: [[6, "Éveil : critiques +25 %", (f, t) => f.buf.crit = [0.25, t]]] },
   brise: { bb: [[3, "Dégâts de Spark +30 %", (f, t) => f.buf.spark = [0.3, t]], [5, "Inflige l'altération de son élément", (f, t, stt) => f.deb[stt] = [0.4, 2]]], sbb: [[6, "Éveil : critiques +25 %", (f, t) => f.buf.crit = [0.25, t]]] },
-  fleau: { bb: [[3, "Dégâts de Spark +30 %", (f, t) => f.buf.spark = [0.3, t]], [5, "Frappe tous les ennemis", f => f.dmg.aoe = 1]], sbb: [[6, "Éveil : critiques +25 %", (f, t) => f.buf.crit = [0.25, t]]] }
+  fleau: { bb: [[3, "Dégâts de Spark +30 %", (f, t) => f.buf.spark = [0.3, t]], [5, "Frappe tous les ennemis (puissance réduite)", f => { f.dmg.aoe = 1; f.dmg.m *= 0.6; }]], sbb: [[6, "Éveil : critiques +25 %", (f, t) => f.buf.crit = [0.25, t]]] }
 };
 // Retouches propres à certains héros (dont les versions alternatives : leurs BB/SBB ne copient pas ceux du personnage de base)
 const VARK = {
@@ -278,7 +285,7 @@ const VARK = {
   111: (f, sb, { V, stt }) => { delete f.deb[stt]; f.deb.para = [V(0.4, 0.7), 2]; if (sb) f.buf.mit = [V(0.3, 0.5), 3]; }, // Mira de Noël : le cadeau assomme tout le monde
   112: (f, sb, { V, t }) => { if (sb) f.buf.atk = [V(0.4), t]; else f.bcGain = 3; }, // Alesha de Noël : le chant qui veille
   113: (f, sb, { g }) => { f.heal = [(sb ? 0.5 : 0.3) * g, sb ? 0.1 : 0.05]; }, // Grelot de Noël : la bûche partagée
-  124: (f, sb, { V, t }) => { f.buf.mit = [V(sb ? 0.35 : 0.2, sb ? 0.5 : 0.35), t]; if (sb) { f.buf.regen = [0.05, t]; f.bcGain = 3; f.jack = 2; } }, // Vanika : le coffre-bouclier
+  124: (f, sb, { V, t }) => { f.buf.mit = [V(sb ? 0.25 : 0.2, sb ? 0.4 : 0.3), t]; if (sb) { f.buf.regen = [0.05, t]; f.bcGain = 3; f.jack = 2; } }, // Vanika : le coffre-bouclier
   117: (f, sb, { V, t }) => { if (sb) f.buf.atk = [V(0.5), t]; else f.bcGain = 2; }, // Rhein pantin : les fils corrompent et affaiblissent
   10: (f, sb, { g, hb }) => { f.dmg = { aoe: 1, m: (sb ? 2.6 : 1.4) * g, h: 3 + hb }; } // Rhein : l'ordre de bataille frappe aussi
 };
@@ -309,12 +316,34 @@ function fxTxt(f, t) {
   if (f.jack) out.push(`Garantie totale : jusqu'à la fin du combat, chances de recruter le boss et butin du boss ×${f.jack}`);
   const s = out.join(", "); return s.charAt(0).toUpperCase() + s.slice(1);
 }
+// Liens cachés : deux héros liés par l'histoire, dans la même équipe (ami compris), se renforcent. On les découvre en combat.
+const LIENS = [
+  { ids: [122, 119], n: "Rouages jumeaux", txt: "Écrou et Boulon : DEF +20 % et gain de jauge BB +20 % pour les deux. Quand l'un lance son BB, l'autre gagne 6 de jauge.", def: 0.2, bc: 0.2, echo: 6 },
+  { ids: [100, 2], n: "Il touche le sol", txt: "Caillou et Mira : Mira gagne +20 % de critiques et +15 % d'ATK, Caillou +30 % de DEF. Quand Mira lance son BB, Caillou gagne 6 de jauge.", per: { 2: { crit: 0.2, atk: 0.15 }, 100: { def: 0.3 } }, echoFrom: 2, echo: 6 },
+  { ids: [121, 118], n: "L'orage et la chaîne", txt: "Orvel et Vaer'Khan : ATK +20 % pour les deux, et leurs altérations ont 20 % de chances en plus de toucher.", atk: 0.2, stp: 0.2 }
+];
+function applyLiens() {
+  const ids = new Set(B.allies.map(a => a.u.id)); S.liens = S.liens || {}; let nb = 0;
+  for (const L of LIENS) {
+    if (!L.ids.every(i => ids.has(i))) continue;
+    for (const a of B.allies) if (L.ids.includes(a.u.id)) {
+      const P = Object.assign({ atk: L.atk || 0, def: L.def || 0, crit: 0, bc: L.bc || 0 }, (L.per || {})[a.u.id] || {});
+      a.atk *= 1 + P.atk; a.def *= 1 + P.def; a.lk = { crit: P.crit, bc: P.bc, stp: L.stp || 0, echo: L.echo && (!L.echoFrom || L.echoFrom === a.u.id) ? { n: L.echo, to: L.ids.find(i => i !== a.u.id) } : null };
+    }
+    const first = !S.liens[L.n]; S.liens[L.n] = 1; save();
+    later((first ? 1600 : 1200) + 1400 * nb++, () => bannerTxt((first ? "Lien caché découvert : " : "Lien : ") + L.n, "#5ee6d0", L.txt));
+  }
+}
+function lienHTML(d) {
+  const L = LIENS.filter(l => l.ids.includes(d.id)); if (!L.length) return "";
+  return L.map(l => (S.liens || {})[l.n] ? `<div class="skill"><span class="k">LIEN</span><b>${esc(l.n)}</b><p>${esc(l.txt)}</p></div>` : `<div class="skill lock"><span class="k">LIEN CACHÉ</span><b>???</b><p>Ce héros partage un lien avec quelqu'un. Combattez ensemble pour le découvrir.</p></div>`).join("");
+}
 function skillHTML(d, s) {
   const bb = bbFx(d, s, false), sbb = bbFx(d, s, true);
   const ul = (list) => `<div class="unl">${list.map(([st, txt]) => `<span class="${s >= st ? "on" : ""}">${st}★ · ${esc(txt)}</span>`).join("")}</div>`;
   const ky = kitOf(d), bbl = BBUNL[ky].bb.filter(([st]) => st <= (d.mx || 6)), sbl = BBUNL[ky].sbb.filter(([st]) => st <= (d.mx || 6));
   return `<div class="kitl">Style : <b>${STYLE[ky]}</b> · ${esc(STYLE_D[ky])}</div><div class="skill"><span class="k">BB · ${ROMAN[s]}</span><b>${esc(d.bb)}</b><p>${esc(bb.txt)} · Jauge ${bbCost(d, s)} BC</p>${bbl.length ? ul(bbl) : ""}</div>` +
-    (hasSBB(d) ? `<div class="skill ${s < sbbAt(d) ? "lock" : ""}"><span class="k">SBB${s >= 5 ? " · " + ROMAN[s] : ""}</span><b>${esc(d.sbb)}</b><p>${s < sbbAt(d) ? "Se débloque à " + sbbAt(d) + "★. " : ""}${esc(sbb.txt)}</p>${sbl.length ? ul(sbl) : ""}</div>` : "");
+    (hasSBB(d) ? `<div class="skill ${s < sbbAt(d) ? "lock" : ""}"><span class="k">SBB${s >= 5 ? " · " + ROMAN[s] : ""}</span><b>${esc(d.sbb)}</b><p>${s < sbbAt(d) ? "Se débloque à " + sbbAt(d) + "★. " : ""}${esc(sbb.txt)}</p>${sbl.length ? ul(sbl) : ""}</div>` : "") + lienHTML(d);
 }
 
 // ================= Sprites pixel art =================
@@ -993,6 +1022,7 @@ function startBattle(wid, zi, friend) {
   B.lsSpark = ls.reduce((t, l) => t + (l.spark || 0), 0); B.lsBc = ls.reduce((t, l) => t + (l.bc || 0), 0); B.lsRegen = ls.reduce((t, l) => t + (l.regen || 0), 0);
   party.forEach((u, i) => B.allies.push(mkAlly(u, false, ls, i)));
   if (friend) B.allies.push(mkAlly({ u: -1, id: friend.id, s: friend.s, lvl: friend.lvl }, true, ls, B.allies.length));
+  applyLiens();
   const solo = wid === "dj-raid", nw = nWaves(wid, zi), gaunt = isBossZ(wid, zi) && !SCRIPTED.has(wid);
   B.waves = Array.from({ length: nw }, (_, k) => makeWave(wid, zi, k, lv + (nw > 3 ? Math.round(2 * k / (nw - 1)) : k)));
   B.enemies = B.waves[0];
@@ -1027,7 +1057,7 @@ function updCards() {
 const canBB = a => !a.dead && a.bb >= a.cost, canSBB = a => !a.dead && a.sbbOk && a.bb >= a.cost * 2;
 const alive = arr => arr.filter(e => !e.dead);
 const bufv = (e, k) => e.buf[k] ? e.buf[k].v : 0;
-function gainBC(a, n) { if (a.dead) return; a.bb = Math.min(a.sbbOk ? a.cost * 2 : a.cost, a.bb + n * (1 + B.lsBc)); }
+function gainBC(a, n) { if (a.dead) return; a.bb = Math.min(a.sbbOk ? a.cost * 2 : a.cost, a.bb + n * (1 + B.lsBc + (a.lk ? a.lk.bc : 0))); }
 function elMod(a, t) { if ((a === "L" && t === "O") || (a === "O" && t === "L")) return 1.5; if (ADV[a] === t) return 1.5; if (ADV[t] === a) return 0.75; return 1; }
 function dmgCalc(att, tgt, mult) {
   const atk = att.atk * (1 + bufv(att, "atk")) * (att.st.atkd ? 0.6 : 1) * (1 - (att.deb && att.deb.atkr ? att.deb.atkr.v : 0));
@@ -1058,6 +1088,7 @@ function act(a, mode) {
     later(cb.app + last + 460, () => { B.busy--; checkEnd(); });
   } else {
     const sb = mode === "sbb"; if (sb) a.bb = 0; else a.bb -= a.cost; bump("bb");
+    if (a.lk && a.lk.echo) { const p = B.allies.find(m => m.u.id === a.lk.echo.to && !m.dead); if (p) { gainBC(p, a.lk.echo.n); pop(p, "Lien +" + a.lk.echo.n + " BC", "#5ee6d0"); } }
     const fx = bbFx(a.d, a.u.s, sb); a.aura = now(); B.flash = { c: EL[a.el].c, t0: now() }; sfx("bb");
     const CD = sb && fxOn(a) ? 1150 : 0; // coupure de SBB : les effets partent quand elle se termine
     if (CD) { B.cut = { a, t0: now(), dur: CD / SPEED, title: a.d.sbb, sub: "SUPER BRAVE BURST " + ROMAN[a.u.s] }; shake(5, 260); later(CD, () => { a.aura = now(); B.flash = { c: "#ffffff", t0: now() }; shake(7, 320); }); }
@@ -1089,7 +1120,7 @@ function hitEnemy(a, e, mult, isBB, deb) {
   if (e.last.by !== a.idx && t - e.last.t < 200 / SPEED) spark = true;
   e.last = { t, by: a.idx };
   let d = dmgCalc(a, e, mult);
-  const crit = Math.random() < 0.08 + bufv(a, "crit"); if (crit) d *= 1.5;
+  const crit = Math.random() < 0.08 + bufv(a, "crit") + (a.lk ? a.lk.crit : 0); if (crit) d *= 1.5;
   if (spark) { d *= 1.5 * (1 + B.lsSpark + bufv(a, "spark")); B.sparks++; }
   d = Math.round(d); a.dmg = (a.dmg || 0) + Math.min(d, Math.max(0, e.hp)); a.hits = (a.hits || 0) + 1; if (spark) a.sparks = (a.sparks || 0) + 1; e.hp -= d; e.sh = 1; e.fl = 1;
   e.lastA = a;
@@ -1101,8 +1132,9 @@ function hitEnemy(a, e, mult, isBB, deb) {
   const bc = (isBB ? 0.5 : 1.1 * ROLES[a.d.role].hits * mult) * (spark ? 2 : 1) * rnd(0.8, 1.3);
   gainBC(a, bc); B.parts.push({ x: e.x, y: e.y - e.h / 2, vx: 0, vy: 0, c: "#5ee6d0", t0: now(), life: 600, home: a });
   sfx(spark ? "spark" : "hit");
-  if (deb) for (const k in deb) { const [v, tt] = deb[k]; if (k === "defd" || k === "atkr") { if (!e.deb[k] || e.deb[k].v <= v) e.deb[k] = { v, t: tt }; } else if (Math.random() < v && !(e.boss && (k === "para" || k === "gel") && Math.random() < 0.5)) { e.st[k] = tt; pop(e, STN[k], "#d9b8ff"); } }
+  if (deb) for (const k in deb) { const [v, tt] = deb[k]; if (k === "defd" || k === "atkr") { if (!e.deb[k] || e.deb[k].v <= v) e.deb[k] = { v, t: tt }; } else if (Math.random() < v + (a.lk ? a.lk.stp : 0) && !(e.boss && (k === "para" || k === "gel") && Math.random() < 0.5)) { e.st[k] = tt; pop(e, STN[k], "#d9b8ff"); } }
   if (e.raid) return raidTick(e);
+  if (e.name === "Protocole du Seuil" && !e.p2 && e.hp > 0 && e.hp < e.max * 0.5) seuilP2(e);
   if (e.flee && !e.dead && e.hp <= e.max * e.flee) return flee(e);
   if (e.hp <= 0) kill(e);
 }
@@ -1141,6 +1173,12 @@ function flee(e) {
   e.dead = true; e.fled = true; e.deadT = now(); if (B.tgt === e) B.tgt = null; sfx("ko");
   B.pops.push({ x: e.x, y: e.y - e.h - 10, txt: "S'ENFUIT !", c: "#ffd25e", t0: now(), big: 1 }); bannerTxt(e.name + " s'enfuit !", "#ffd25e", "Elle disparaît dans la fumée");
   for (const a of alive(B.allies)) gainBC(a, 3); B.zel += Math.round((100 + e.lv * 50) * 2);
+}
+function seuilP2(e) {
+  e.p2 = 1; const im = enemyArt("Protocole du Seuil, phase 2"); if (im) { e.spr = im; e.w = im.width * e.sc; e.h = im.height * e.sc; }
+  e.atk = Math.round(e.atk * 1.25); e.def = Math.round(e.def * 0.85); e.sh = 1; e.fl = 1;
+  B.flash = { c: EL[e.el].c, t0: now() }; burst(e.x, e.y - e.h / 2, EL[e.el].c, 30); sfx("ko");
+  bannerTxt("Protocole du Seuil : phase 2", "#ffcf5a", "Les sceaux tombent. Ses lames s'allument, il frappe plus fort mais sa coque se fend.");
 }
 function kill(e) {
   if (e.dead) return; e.dead = true; e.hp = 0; e.deadT = now(); sfx("ko");
