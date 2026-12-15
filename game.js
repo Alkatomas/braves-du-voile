@@ -20,6 +20,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15y", d: "15 décembre 2026", t: "Les pieds sur terre", l: [
+    "Héros et ennemis se placent maintenant sur le sol des décors : plus personne ne flotte sur l'horizon.",
+    "Les rangs du fond sont légèrement plus petits, pour donner de la profondeur au champ de bataille."] },
   { v: "2026-12-15x", d: "15 décembre 2026", t: "Liens de Noël et décors de Fyrath", l: [
     "Nouveau lien caché pour les héros de Noël. Indice : une tournée.",
     "Deux exemplaires du même héros ne cumulent plus les bonus d'un lien : seul le premier en profite.",
@@ -1384,16 +1387,23 @@ function defeat() {
 }
 
 // ---- rendu du champ de bataille ----
+// Sol : les pieds sont ramenés dans la bande du sol des décors HD (le sol commence vers 55 % de la hauteur),
+// pour que les rangs du fond ne « flottent » plus sur l'horizon. Les rangs du fond sont un peu plus petits (profondeur).
+// FLOORY[id du monde] permet d'ajuster un monde dont le sol commence plus haut ou plus bas.
+const FLOOR = 0.6, FLOORY = {}, FLOOR_LO = 0.42, FLOOR_HI = 0.97, FLOOR_END = 0.975;
+const floorTop = () => FLOORY[B.wid] || FLOOR;
+const floorY = y => floorTop() + (Math.min(FLOOR_HI, Math.max(FLOOR_LO, y)) - FLOOR_LO) * (FLOOR_END - floorTop()) / (FLOOR_HI - FLOOR_LO);
+const depthSc = fy => 0.86 + 0.14 * (fy - floorTop()) / (FLOOR_END - floorTop());
 function layout(W, H) {
   const sc = Math.max(2, Math.floor(Math.min(H / 95, W / 120)));
   const AP = [[0.33, 0.47], [0.15, 0.56], [0.33, 0.68], [0.15, 0.77], [0.33, 0.89], [0.15, 0.97]];
-  B.allies.forEach((a, i) => { a.hx = W * AP[i][0]; a.hy = H * AP[i][1]; a.sc = a.art ? Math.max(1, Math.round(sc * 36 / 96)) / SPR_RES : a.ch ? Math.max(1, Math.round(sc * 0.9) / 2) : sc; a.w = a.spr.width * a.sc; a.h = a.spr.height * a.sc; });
+  B.allies.forEach((a, i) => { const fy = floorY(AP[i][1]); a.hx = W * AP[i][0]; a.hy = H * fy; a.sc = (a.art ? Math.max(1, Math.round(sc * 36 / 96)) / SPR_RES : a.ch ? Math.max(1, Math.round(sc * 0.9) / 2) : sc) * depthSc(fy); a.w = a.spr.width * a.sc; a.h = a.spr.height * a.sc; });
   const es = B.enemies, n = es.length, hasBoss = es.some(e => e.boss);
   const EP = n === 1 ? [[0.7, 0.72]] : n <= 2 ? [[0.72, 0.6], [0.86, 0.84]] : n === 3 ? [[0.74, 0.5], [0.88, 0.7], [0.72, 0.92]] : [[0.7, 0.48], [0.88, 0.58], [0.72, 0.78], [0.88, 0.94]];
   // boss au centre, sbires autour
   const BP = [[0.68, 0.74], [0.9, 0.48], [0.9, 0.95], [0.6, 0.42]];
   let mi = 1;
-  es.forEach((e, i) => { const p = hasBoss ? (e.boss ? BP[0] : BP[mi++] || BP[1]) : (EP[i] || EP[0]); e.hx = W * p[0]; e.hy = H * p[1]; e.sc = (e.art ? Math.max(1, Math.round(sc * 36 / 96)) / SPR_RES : e.ch ? Math.max(1, Math.round(sc * 0.9) / 2) : sc) * (e.boss ? 1.4 : e.elite ? 1.2 : 1); e.w = e.spr.width * e.sc; e.h = e.spr.height * e.sc; });
+  es.forEach((e, i) => { const p = hasBoss ? (e.boss ? BP[0] : BP[mi++] || BP[1]) : (EP[i] || EP[0]); const fy = floorY(p[1]); e.hx = W * p[0]; e.hy = H * fy; e.sc = depthSc(fy) * (e.art ? Math.max(1, Math.round(sc * 36 / 96)) / SPR_RES : e.ch ? Math.max(1, Math.round(sc * 0.9) / 2) : sc) * (e.boss ? 1.4 : e.elite ? 1.2 : 1); e.w = e.spr.width * e.sc; e.h = e.spr.height * e.sc; });
 }
 function dashOff(e, t) {
   if (!e.dash) return [0, 0]; const k = (t - e.dash.t0) / e.dash.dur; if (k >= 1) { e.dash = null; return [0, 0]; }
