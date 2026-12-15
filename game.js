@@ -20,6 +20,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-15zc", d: "15 décembre 2026", t: "Pomme et Azylyss changent de peau", l: [
+    "Pomme 3★ redessiné en vrai Cyralis : peau gris-bleu, yeux rouges, capuche et cristal volé.",
+    "Azylyss 3★ redessinée en Lynthera : fourrure fauve, cornes, queue annelée, et ses deux fidèles compagnons, le renard et le chat (qui juge).",
+    "Les autres formes suivent bientôt, dessinées à partir de ces modèles."
+  ] },
   { v: "2026-12-15zb", d: "15 décembre 2026", t: "Sparks calmés et boss à phases", l: [
     "Les Sparks des BB et SBB passent de ×1,5 à ×1,2, et les bonus de Spark (chef et buffs) sont plafonnés à +40 %. Avant, une salve de SBB lancés ensemble pouvait vider 97 % des PV du boss final en un seul tour ; maintenant, c'est environ la moitié.",
     "Les Sparks en attaque normale ne changent pas (×1,5).",
