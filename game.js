@@ -20,9 +20,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
-  { v: "2026-12-16b", d: "16 décembre 2026", t: "Deux nouveaux décors", l: [
+  { v: "2026-12-16b", d: "16 décembre 2026", t: "Quatre nouveaux décors", l: [
     "Orya : le quartier du triumvirat, une salle du trône sous verrière avec ses trois sièges et ses bannières.",
-    "Fyrath : le terminal Ashkaari, le couloir souterrain qui descend vers la salle ronde du chapitre, comme dans le livre."
+    "Fyrath : le terminal Ashkaari, le couloir souterrain qui descend vers la salle ronde du chapitre, comme dans le livre.",
+    "L'Irkan : le lac aux ruines, où les failles du Voile tombent du ciel comme des éclairs figés.",
+    "Orya divisée : le hangar des réfugiés, ses tentes sous la verrière, et le dôme qui brûle au loin."
   ] },
   { v: "2026-12-16a", d: "16 décembre 2026", t: "Ils tombent le masque", l: [
     "Nouveaux sprites de deuxième phase : le Traître du conseil abandonne sa robe pour la brute du Dominion, et le Héraut jette marteau et armure, le dos hérissé de piques violettes.",
