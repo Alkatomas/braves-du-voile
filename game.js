@@ -28,6 +28,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16j", d: "16 décembre 2026", t: "Le vrai visage du Râle", l: [
+    "L'Écho du Râle a enfin son apparence : une silhouette d'ombre et de cristaux, un cœur qui aspire les fils de lumière.",
+    "Prologue : Morn'zaar grouille de vie quand tu y arrives, avant que la caméra ne descende vers le gamin qui t'interpelle."
+  ] },
   { v: "2026-12-16i", d: "16 décembre 2026", t: "Pas de seconde chance", l: [
     "L'Écho du Râle : plus de relance avec les gemmes. Une défaite, et l'épreuve se recommence depuis le début.",
     "Il est aussi bien plus solide (plus de deux fois plus de PV), mais il paie mieux : 2 à 5 Larmes, 6 à 13 Éclats et 2 à 6 gemmes garanties par victoire selon la difficulté.",
