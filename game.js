@@ -28,6 +28,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16f", d: "16 décembre 2026", t: "Tire le fil", l: [
+    "Nouvelle invocation : plus de mains dans la brèche. Un fil de lumière en pend : glisse vers le bas pour le tirer, et quelqu'un te répond depuis l'autre côté du Voile. Un simple toucher le tire tout seul, et « Passer » reste là.",
+    "La couleur du fil annonce la rareté… et parfois, elle change en cours de route.",
+    "Prologue : la voix qui te parle reste dans l'ombre, et son nom est brouillé. À toi de deviner qui c'est."
+  ] },
   { v: "2026-12-16e", d: "16 décembre 2026", t: "Le prologue", l: [
     "Nouveau prologue pour les nouvelles parties : Morn'zaar, après la fin. Seule Syntara a survécu, et elle te voit. Une ombre approche…",
     "Tu peux le revoir à tout moment dans Plus, « Revoir le prologue »."
@@ -1979,8 +1984,8 @@ const PROLOGUE = [
   ["", "Morn'zaar. Après."],
   ["", "Plus de vent. Plus de voix. Des silhouettes figées dans la cendre, tournées vers le ciel."],
   ["Syntara", "Observation : présence détectée. Aucune forme. Aucun souffle."],
-  ["Syntara", "… Tu nous regardes. Je ne sais pas ce que tu es."],
-  ["Syntara", "Constat : tu arrives trop tard. Le Souffle et le Râle se sont affrontés. Tous les vivants en ont payé le prix."],
+  ["Syntara", "… Tu nous regardes. Interrogation : qu'es-tu ?"],
+  ["Syntara", "Conclusion : tu arrives trop tard. Le Souffle et le Râle se sont affrontés. Tous les vivants en ont payé le prix."],
   ["Syntara", "Je suis la seule qui ne respirait pas."],
   ["", "Au loin, une ombre se lève dans la cendre. Elle grandit. Elle approche."],
   ["Syntara", "Affirmation : il t'a senti. Mais toi aussi, tu sens quelque chose. Des fils. Partout. Ils traversent le Voile."],
@@ -2000,7 +2005,7 @@ function prologue(done) {
     setTimeout(() => { ov.querySelector(".pro-box").innerHTML = `<p class="pro-cap">Morn'zaar. Vingt ans plus tôt.</p>`; ov.classList.add("pro-past"); }, 1500);
     setTimeout(() => { ov.classList.add("out"); setTimeout(() => { ov.remove(); done && done(); }, 500); }, 3900); };
   const next = () => { if (busy || ov.dataset.end) return; i++; if (i >= PROLOGUE.length) return end();
-    const [w, t, hot] = PROLOGUE[i]; who.textContent = w; txt.textContent = t; ov.classList.toggle("nar", !w); ov.classList.toggle("hot", !!hot);
+    const [w, t, hot] = PROLOGUE[i]; who.textContent = w ? "S̷y̷n̷t̷a̷r̷a̷" : ""; txt.textContent = t; ov.classList.toggle("nar", !w); ov.classList.toggle("hot", !!hot);
     if (i >= 6) ov.classList.add("near"); if (i >= 8) ov.classList.add("nearer");
     busy = true; setTimeout(() => busy = false, 350); };
   ov.addEventListener("click", e => { if (e.target.classList.contains("pro-skip")) return end(); next(); });
@@ -2242,8 +2247,6 @@ var breachShow;
   }
   // bruit lisse 1D (somme de sinus à phases aléatoires)
   const noise1 = () => { const p = [rnd(0, 6), rnd(0, 6), rnd(0, 6)], f = [rnd(1.5, 2.5), rnd(4, 6), rnd(9, 13)], a = [1, 0.45, 0.2]; return u => p.reduce((s, ph, i) => s + a[i] * Math.sin(u * f[i] + ph), 0) / 1.65; };
-  const HANDS = [1, 2, 3, 4].map(k => { const im = new Image(); im.src = `fx/hand-${k}.png`; return im; });
-  const HANDS_R = [1, 2, 3, 4].map(k => { const im = new Image(); im.onerror = () => {}; im.src = `fx/handr-${k}.png`; return im; }); // main droite dédiée (si présente)
   breachShow = function (list, best, done) {
     const reduce = S.anim !== "on" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const top = list.reduce((a, b) => (b.u.s > a.u.s ? b : a), list[0]);
@@ -2314,25 +2317,6 @@ var breachShow;
         x.save(); x.translate(s.x, s.y); x.rotate(s.r); x.globalAlpha = cl(s.l * 1.5); x.beginPath(); s.pts.forEach((p, k) => (k ? x.lineTo(p[0] * s.s, p[1] * s.s) : x.moveTo(p[0] * s.s, p[1] * s.s))); x.closePath();
         x.fillStyle = "#0a0c14"; x.fill(); x.strokeStyle = col; x.lineWidth = 1; x.stroke(); x.restore(); }
     }
-    let tug = 0;
-    function drawHands(g, k, col, t) {
-      // la main agrippe le bord : images en ombre chinoise, avec fondu entre deux images
-      const pos = t < T.open ? Math.min(2, k * 3) : 2 + cl((t - T.open) / 160), f0 = Math.floor(pos), fr = pos - f0, f1 = Math.min(3, f0 + 1);
-      const layers = fr > 0.02 && f1 !== f0 ? [[f0, 1 - fr], [f1, fr]] : [[f0, 1]];
-      const sides = best >= 3 ? [-1, 1] : [-1];
-      for (const sd of sides) {
-        const p = (sd < 0 ? g.L : g.R)[Math.round(N * (sd < 0 ? 0.36 : 0.6))];
-        for (const [fi, a] of layers) {
-          const im = (sd > 0 && HANDS_R[fi] && HANDS_R[fi].naturalWidth ? HANDS_R : HANDS)[fi], mir = !(sd > 0 && HANDS_R[fi] && HANDS_R[fi].naturalWidth);
-          if (!im.complete || !im.naturalWidth) continue;
-          const sc = (H * 0.15) / im.naturalHeight, w = im.naturalWidth * sc, h = im.naturalHeight * sc, ex = 170 * sc * (im.naturalWidth / 320);
-          x.save(); x.translate(p[0] + sd * tug * 6, p[1]); if (sd > 0 && mir) x.scale(-1, 1);
-          x.globalAlpha = a * (pos < 1 ? cl(k * 8) : 1); x.shadowColor = col; x.shadowBlur = 14;
-          const dx = sd > 0 && !mir ? -(w - ex) : -ex;
-          x.drawImage(im, dx, -h / 2, w, h); x.shadowBlur = 6; x.drawImage(im, dx, -h / 2, w, h); x.restore();
-        }
-      }
-    }
     function drawHero(k, col) {
       if (!img.complete || !img.naturalWidth) return;
       const hh = Math.min(H * 0.55, 420), s = hh / img.naturalHeight, ww = img.naturalWidth * s;
@@ -2346,38 +2330,53 @@ var breachShow;
       for (let k = 0; k < n; k++) { const sy = Math.floor(rnd(0, cv.height - 40)), sh = Math.floor(rnd(4, 26) * dpr), dx = Math.floor(rnd(-14, 14) * dpr); x.drawImage(cv, 0, sy, cv.width, sh, dx, sy, cv.width, sh); }
       x.restore();
     }
+    // Le joueur tire un fil hors de la brèche (glisser vers le bas). Un simple toucher le tire tout seul.
+    let pull = 0, pulled = 0, auto = false, drag = null, lastT = 0, snapT = -1e9;
+    const TEASE_AT = 0.62;
+    function drawThread(g, col, t) {
+      const cy = g.y1 - 40, hy = lerp(g.y1 + 30, H * 0.93, ease(pull)), sag = (1 - pull) * 26, vib = pull > 0.15 && !pulled ? Math.sin(t * 0.09) * 6 * pull : 0;
+      x.save(); x.shadowColor = col; x.shadowBlur = 18; x.lineCap = "round";
+      for (const [lw, c] of [[7, hex(col, 0.35)], [3, col], [1.2, "#ffffff"]]) { x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); x.moveTo(g.cx, cy); x.quadraticCurveTo(g.cx + sag * 0.6 + vib, (cy + hy) / 2 + sag, g.cx + vib * 0.3, hy); x.stroke(); }
+      const r = 9 + Math.sin(t * 0.008) * 2 + pull * 4; const kg = x.createRadialGradient(g.cx, hy, 0, g.cx, hy, r * 2.4); kg.addColorStop(0, "#ffffff"); kg.addColorStop(0.35, col); kg.addColorStop(1, "transparent"); x.fillStyle = kg; x.beginPath(); x.arc(g.cx, hy, r * 2.4, 0, 7); x.fill();
+      x.restore();
+      if (!pulled && pull < 0.05 && t > T.crack) { x.save(); x.globalAlpha = 0.55 + Math.sin(t * 0.006) * 0.35; x.fillStyle = "#fff"; x.font = '700 15px "Chakra Petch", sans-serif'; x.textAlign = "center"; x.fillText("Tire le fil ↓", g.cx + 70, hy + 6); x.restore(); }
+    }
     function frame(now) {
-      if (ended) return; const t = now - t0; raf = requestAnimationFrame(frame);
+      if (ended) return; const t = now - t0, dt = Math.min(50, now - (lastT || now)); lastT = now; raf = requestAnimationFrame(frame);
+      if (auto && !pulled) pull = Math.min(1, pull + dt / 1500);
+      if (!pulled && pull >= 1) { pulled = now; sfx("bb"); }
+      const pre = tease && pull < TEASE_AT, wasPre = ov.dataset.pre !== "0";
+      if (tease && !pre && wasPre) { ov.dataset.pre = "0"; snapT = t; }
       x.fillStyle = "#04050a"; x.fillRect(0, 0, W, H);
       x.globalAlpha = 0.06; x.fillStyle = "#7fd8ff"; for (let yy = (t * 0.05) % 4; yy < H; yy += 4) x.fillRect(0, yy, W, 1); x.globalAlpha = 1;
-      const sweep = (t * 0.3) % (H + 200) - 100; const sg = x.createLinearGradient(0, sweep - 60, 0, sweep); sg.addColorStop(0, "transparent"); sg.addColorStop(1, "#7fd8ff1c"); x.fillStyle = sg; x.fillRect(0, sweep - 60, W, 60);
-      const inTease = tease && t > T.tease - 150 && t < T.tease + 300, pry = t > T.emerge && t < T.emerge + 900;
-      const shake = inTease ? 6 : pry ? 2.5 : t > T.flash - 120 && t < T.flash + 160 ? 5 : t > T.open && t < T.opened && ((t - T.open) % ((T.opened - T.open) / 3)) / ((T.opened - T.open) / 3) > 0.22 && ((t - T.open) % ((T.opened - T.open) / 3)) / ((T.opened - T.open) / 3) < 0.4 ? 4 : 0;
+      const te = pulled ? now - pulled : -1, inTease = t - snapT < 350;
+      const shake = inTease ? 6 : te >= 0 && te < 900 ? 2.5 : !pulled && pull > 0.85 ? 1.5 : te > 1950 && te < 2250 ? 4 : 0;
       x.save(); if (shake) x.translate(rnd(-1, 1) * shake, rnd(-1, 1) * shake);
       const grow = cl(t / T.crack);
-      // ouverture par à-coups : trois secousses
-      const ok = cl((t - T.open) / (T.opened - T.open)), steps = Math.min(3, Math.floor(ok * 3)), frac = ok * 3 - steps;
-      let open = steps < 3 ? (steps + ease(cl((frac - 0.25) * 2.2))) / 3 : 1;
-      tug = t > T.open && steps < 3 ? (frac < 0.25 ? frac / 0.25 : Math.max(0, 1 - (frac - 0.25) * 3)) : 0;
-      if (t > T.emerge) open += 0.22 * ease((t - T.emerge) / 1200);
-      if (t > T.flash) open += 0.4 * ease((t - T.flash) / 300);
-      const col = tease ? mix(c0, c1, (t - T.tease + 120) / 380) : c1;
+      let open = 0.1 * grow + 0.75 * ease(pull);
+      if (te >= 0) open += 0.25 * ease(te / 1200);
+      if (te > 2000) open += 0.4 * ease((te - 2000) / 300);
+      const col = tease ? (pre ? c0 : mix(c0, c1, (t - snapT) / 380)) : c1;
       const g = drawBreach(t, open, col, grow);
-      if (tease && t > T.tease - 350) drawBranches(g, (t - T.tease + 350) / 500, col);
-      if (open > 0.15 && Math.random() < (pry || inTease ? 0.6 : 0.18)) spawnShard(g, col);
+      if (tease && snapT > 0 && t - snapT < 900) drawBranches(g, (t - snapT) / 500, col);
+      if (open > 0.15 && Math.random() < (te >= 0 || inTease ? 0.6 : 0.1 + pull * 0.3)) spawnShard(g, col);
       drawShards(col);
-      if (t > T.hand) drawHands(g, (t - T.hand) / 850, col, t);
-      if (t > T.emerge) drawHero((t - T.emerge) / (T.flash - T.emerge - 300), col);
+      if (te < 0) drawThread(g, col, t);
+      else drawHero(te / 1700, col);
       if (open > 0.05 && parts.length < 200) for (let k = 0; k < 2; k++) { const p = g.L[Math.floor(Math.random() * N)]; parts.push({ x: W / 2 + (p[0] - W / 2) * Math.random(), y: p[1], vx: rnd(-1.4, 1.4), vy: -rnd(0.3, 1.8), l: 1, s: Math.random() < 0.2 ? 3 : 2 }); }
       x.fillStyle = col; for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.x += p.vx; p.y += p.vy; p.l -= 0.01; if (p.l <= 0) { parts.splice(i, 1); continue; } x.globalAlpha = p.l; x.fillRect(p.x, p.y, p.s, p.s); } x.globalAlpha = 1;
       x.restore();
-      if ((t > T.open && Math.random() < 0.05) || inTease && Math.random() < 0.4 || (t < T.crack && Math.random() < 0.03)) glitch();
-      const lvl = tease && t < T.tease ? best - 1 : best;
-      if (t > T.open && phase === 0) { sig.textContent = RN[lvl] || ""; sig.style.color = tease && t < T.tease ? c0 : c1; }
-      if (t > T.flash) { const k = (t - T.flash) / 600; x.fillStyle = hex(col, cl(1 - Math.abs(k * 2 - 1)) * 0.35 * flashK()); x.fillRect(0, 0, W, H); if (k > 0.5 && phase === 0) reveal(); }
+      if ((pull > 0.2 && Math.random() < 0.04) || inTease && Math.random() < 0.4 || (t < T.crack && Math.random() < 0.03)) glitch();
+      const lvl = pre ? best - 1 : best;
+      if (pull > 0.25 && phase === 0) { sig.textContent = RN[lvl] || ""; sig.style.color = pre ? c0 : c1; }
+      if (te > 2000) { const k = (te - 2000) / 600; x.fillStyle = hex(col, cl(1 - Math.abs(k * 2 - 1)) * 0.35 * flashK()); x.fillRect(0, 0, W, H); if (k > 0.5 && phase === 0) reveal(); }
     }
+    cv.addEventListener("pointerdown", e => { if (pulled || phase) return; drag = { y: e.clientY, p: pull, m: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (er) {} });
+    cv.addEventListener("pointermove", e => { if (!drag || pulled) return; const dy = e.clientY - drag.y; drag.m = Math.max(drag.m, Math.abs(dy)); pull = Math.max(pull, cl(drag.p + dy / (H * 0.38))); });
+    cv.addEventListener("pointerup", () => { if (drag && drag.m < 8) auto = true; else if (drag && pull > 0.55) auto = true; drag = null; });
+    cv.style.touchAction = "none";
     function reveal() {
-      phase = 1; ov.classList.add("rv"); rev.hidden = false;
+      phase = 1; t0 = performance.now(); ov.classList.add("rv"); rev.hidden = false;
       const name = uname(top.u), stars = Array.from({ length: top.u.s }, (_, i) => `<i style="animation-delay:${0.35 + i * 0.18}s">★</i>`).join("");
       rev.innerHTML = `<div class="bx-card r${top.u.s}" style="--rc:${c1}"><div class="bx-art"><img class="${src.includes("sprites/") || src.startsWith("data:") ? "pix" : ""}" src="${src}" alt=""></div>
         <div class="bx-meta"><div class="bx-st">${stars}</div><h2>${esc(name)}</h2><p>${EL[d.el].n} · ${(SPECIES[d.sp] && SPECIES[d.sp].n) || ""}</p>${top.isNew ? '<span class="bx-new">NOUVEAU DOSSIER</span>' : '<span class="bx-dup">Doublon : +1 éveil</span>'}</div></div>
@@ -2386,10 +2385,10 @@ var breachShow;
     }
     function close() { if (ended) return; ended = true; cancelAnimationFrame(raf); removeEventListener("resize", size); ov.classList.add("out"); setTimeout(() => ov.remove(), 260); done(); }
     ov.addEventListener("click", e => {
-      if (phase === 0) { if (e.target.classList.contains("bx-skip")) t0 = performance.now() - T.flash - 280; }
-      else if (performance.now() - t0 > T.flash + 1400 || e.target.classList.contains("bx-skip")) close();
+      if (phase === 0) { if (e.target.classList.contains("bx-skip")) { pull = 1; pulled = performance.now() - 2350; } }
+      else if (performance.now() - t0 > 900 || e.target.classList.contains("bx-skip")) close();
     });
-    if (reduce) t0 = performance.now() - T.flash - 280;
+    if (reduce) { pull = 1; pulled = performance.now() - 2350; }
     raf = requestAnimationFrame(frame);
   };
 }

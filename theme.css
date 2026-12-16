@@ -207,13 +207,13 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .pro-bg{position:absolute;inset:0;background:#2a2420 center/cover;filter:grayscale(.85) sepia(.35) brightness(.45) contrast(1.1);transition:filter 2s}
 .pro-ash b{position:absolute;top:-10px;width:4px;height:4px;background:#d8cfc6;opacity:.8;border-radius:50%;animation:proash linear infinite}
 @keyframes proash{to{transform:translate(-40px,105vh)}}
-.pro-x{position:absolute;right:6%;bottom:30%;height:28%;image-rendering:pixelated;filter:brightness(0) drop-shadow(0 0 10px #c58bff88);opacity:0;transform-origin:bottom center;transition:all 2.4s ease-in}
-.pro.near .pro-x{opacity:.75;height:42%;right:10%}
-.pro.nearer .pro-x{opacity:.95;height:62%;right:16%}
-.pro-sy{position:absolute;left:4%;bottom:26%;height:46%;max-width:46%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 0 14px #5ee6d066);opacity:0;transition:opacity 1s}
+.pro-x{position:absolute;right:0;bottom:28%;height:28%;width:50%;object-fit:contain;object-position:bottom right;image-rendering:pixelated;filter:brightness(0) drop-shadow(0 0 10px #c58bff88);opacity:0;transform-origin:bottom center;transition:all 2.4s ease-in}
+.pro.near .pro-x{opacity:.75;height:40%}
+.pro.nearer .pro-x{opacity:.95;height:56%;width:56%}
+.pro-sy{position:absolute;left:2%;bottom:26%;height:46%;max-width:42%;object-fit:contain;object-position:bottom;filter:brightness(0) drop-shadow(0 0 3px #5ee6d0aa) drop-shadow(0 0 10px #5ee6d044);opacity:0;transition:opacity 1s}
 .pro:not(.nar) .pro-sy,.pro.near .pro-sy{opacity:1}
 .pro-box{position:absolute;left:12px;right:12px;bottom:18px;min-height:96px;background:#07090fe8;border:1px solid #3a4a5a;border-radius:12px;padding:12px 14px;color:#e8eef6;font:500 15px/1.45 "Chakra Petch",sans-serif}
-.pro-who{display:block;font-size:12px;letter-spacing:1px;color:#5ee6d0;text-transform:uppercase;min-height:14px}
+.pro-who{display:block;font-size:12px;letter-spacing:1px;color:#5ee6d0;text-transform:uppercase;min-height:14px;filter:blur(3.5px);user-select:none}
 .pro.nar .pro-txt{font-style:italic;color:#c9c2ba}
 .pro.hot .pro-txt{color:#ffcf5a;font-weight:700;font-size:17px}
 .pro.hot .pro-box{border-color:#ffcf5a;animation:rpulse .6s ease-in-out infinite alternate}
