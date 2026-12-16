@@ -232,3 +232,19 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .pro.pro-past::after{display:none}
 .pro.pro-past .pro-ash{display:none}
 .pro-cap{text-align:center;font:700 18px "Chakra Petch";color:#ffcf5a;letter-spacing:1px;margin:24px 0}
+
+/* Prologue : le premier fil */
+.pro{--p:0}
+.pro-fil{position:absolute;left:50%;top:0;width:60px;margin-left:-30px;height:calc(30% + var(--p) * 45%);pointer-events:none;opacity:0;transition:opacity .8s}
+.pro.filmode .pro-fil{opacity:1}
+.pro-fil i{position:absolute;left:28px;top:0;bottom:0;width:3px;background:linear-gradient(#ffe9a800,#ffe9a8 30%,#fff);box-shadow:0 0 10px #ffd76a,0 0 24px #ffd76a88;animation:filvib .12s ease-in-out infinite alternate}
+@keyframes filvib{to{transform:translateX(calc(var(--p) * 2px))}}
+.pro-fil b{position:absolute;left:18px;bottom:-11px;width:24px;height:24px;border-radius:50%;background:radial-gradient(#fff,#ffd76a 45%,transparent 70%);box-shadow:0 0 22px #ffd76a;animation:filpulse 1s ease-in-out infinite alternate}
+@keyframes filpulse{to{transform:scale(1.25)}}
+.pro-fil span{position:absolute;left:46px;bottom:-6px;white-space:nowrap;font:700 14px "Chakra Petch";color:#ffe9a8;opacity:calc(1 - var(--p) * 3)}
+.pro.filmode .pro-x{opacity:calc(1 - var(--p) * 1.2)!important;transition:none}
+.pro.filmode .pro-bg{filter:grayscale(calc(1 - var(--p))) sepia(.25) brightness(calc(.24 + var(--p) * .4)) contrast(1.15)!important;transition:none}
+.pro.rew .pro-ash b{animation-direction:reverse;animation-duration:1.4s!important}
+.pro.filmode .pro-sy{opacity:calc(1 - var(--p))}
+.pro.pro-go .pro-fil{opacity:0}
+.pro{touch-action:none;user-select:none;-webkit-user-select:none}.pro img{pointer-events:none;-webkit-user-drag:none}

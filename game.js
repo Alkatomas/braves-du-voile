@@ -31,7 +31,8 @@ const PATCH = [
   { v: "2026-12-16f", d: "16 décembre 2026", t: "Tire le fil", l: [
     "Nouvelle invocation : plus de mains dans la brèche. Un fil de lumière en pend : glisse vers le bas pour le tirer, et quelqu'un te répond depuis l'autre côté du Voile. Un simple toucher le tire tout seul, et « Passer » reste là.",
     "La couleur du fil annonce la rareté… et parfois, elle change en cours de route.",
-    "Prologue : la voix qui te parle reste dans l'ombre, et son nom est brouillé. À toi de deviner qui c'est."
+    "Prologue : la voix qui te parle reste dans l'ombre, et son nom est brouillé. À toi de deviner qui c'est.",
+    "À la fin du prologue, un premier fil apparaît : tire-le pour remonter vingt ans en arrière. La cendre remonte, l'ombre se dissout, et Morn'zaar retrouve ses couleurs."
   ] },
   { v: "2026-12-16e", d: "16 décembre 2026", t: "Le prologue", l: [
     "Nouveau prologue pour les nouvelles parties : Morn'zaar, après la fin. Seule Syntara a survécu, et elle te voit. Une ombre approche…",
@@ -1998,13 +1999,20 @@ function prologue(done) {
   const xs = (window.EDATA || {})["sprites/e-xethir-phase-3.png"] || "", sy = hdPath(5, 4) || unitURL(5, 4), bg = (window.BGART || {}).morn || "";
   ov.innerHTML = `<div class="pro-bg" style="${bg ? `background-image:url('${bg}')` : ""}"></div><div class="pro-ash">${Array.from({ length: 26 }, (_, k) => `<b style="left:${(k * 41) % 100}%;animation-delay:${(k * 0.53) % 6}s;animation-duration:${6 + (k % 5)}s"></b>`).join("")}</div>
     ${xs ? `<img class="pro-x" src="${xs}" alt="">` : ""}<img class="pro-sy" src="${sy}" alt="">
-    <div class="pro-box"><b class="pro-who"></b><p class="pro-txt"></p><small class="bx-tap">Touche pour continuer</small></div><button class="pro-skip">Passer</button><div class="pro-th"></div>`;
+    <div class="pro-box"><b class="pro-who"></b><p class="pro-txt"></p><small class="bx-tap">Touche pour continuer</small></div><button class="pro-skip">Passer</button><div class="pro-th"></div><div class="pro-fil"><i></i><b></b><span>Tire le fil ↓</span></div>`;
   document.body.appendChild(ov);
   const who = ov.querySelector(".pro-who"), txt = ov.querySelector(".pro-txt");
   const end = () => { if (ov.dataset.end) return; ov.dataset.end = 1; try { localStorage.setItem("hds-prologue", "1"); } catch (e) {} ov.classList.add("pro-go" + (flashK() ? "" : " soft"));
     setTimeout(() => { ov.querySelector(".pro-box").innerHTML = `<p class="pro-cap">Morn'zaar. Vingt ans plus tôt.</p>`; ov.classList.add("pro-past"); }, 1500);
     setTimeout(() => { ov.classList.add("out"); setTimeout(() => { ov.remove(); done && done(); }, 500); }, 3900); };
-  const next = () => { if (busy || ov.dataset.end) return; i++; if (i >= PROLOGUE.length) return end();
+  let fil = 0, drag = null, auto = false, raf = 0;
+  const setFil = v => { fil = Math.max(fil, Math.min(1, v)); ov.style.setProperty("--p", fil); if (fil >= 1) { cancelAnimationFrame(raf); ov.classList.remove("filmode"); end(); } };
+  const tick = () => { if (auto) setFil(fil + 0.018); if (fil < 1 && !ov.dataset.end) raf = requestAnimationFrame(tick); };
+  const filMode = () => { ov.classList.add("filmode"); ov.querySelector(".pro-box").innerHTML = `<p class="pro-cap" style="color:#e8eef6;font-size:15px">Un fil brille dans la cendre. Le premier.</p>`; raf = requestAnimationFrame(tick); };
+  ov.addEventListener("pointerdown", e => { if (!ov.classList.contains("filmode") || e.target.classList.contains("pro-skip")) return; e.preventDefault(); drag = { y: e.clientY, p: fil, m: 0 }; ov.classList.add("rew"); });
+  ov.addEventListener("pointermove", e => { if (!drag) return; const dy = e.clientY - drag.y; drag.m = Math.max(drag.m, Math.abs(dy)); setFil(drag.p + dy / (innerHeight * 0.4)); });
+  ov.addEventListener("pointerup", () => { if (drag && (drag.m < 8 || fil > 0.3)) { auto = true; ov.classList.add("rew"); } drag = null; });
+  const next = () => { if (busy || ov.dataset.end || ov.classList.contains("filmode")) return; i++; if (i >= PROLOGUE.length) return filMode();
     const [w, t, hot] = PROLOGUE[i]; who.textContent = w ? "S̷y̷n̷t̷a̷r̷a̷" : ""; txt.textContent = t; ov.classList.toggle("nar", !w); ov.classList.toggle("hot", !!hot);
     if (i >= 6) ov.classList.add("near"); if (i >= 8) ov.classList.add("nearer");
     busy = true; setTimeout(() => busy = false, 350); };
