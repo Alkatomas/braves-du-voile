@@ -45,6 +45,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16p", d: "16 décembre 2026", t: "Plus de Rhein, plus de place", l: [
+    "Xethir prend plus de place dans sa forme finale : sa troisième phase est un quart plus grande."
+  ] },
   { v: "2026-12-16o", d: "16 décembre 2026", t: "De vrais objets", l: [
     "Les équipements ont leurs illustrations : quinze objets, du couteau de ferrailleur au Fil-de-Souffle.",
     "La Tour du Voile a son illustration en tête de page."
@@ -1625,14 +1628,14 @@ const BOSS_PH = {
   "Protocole du Seuil": [{ art: "Protocole du Seuil, phase 2", atk: 1.25, def: 0.85, t: "Protocole du Seuil : phase 2", s: "Les sceaux tombent. Ses lames s'allument, il frappe plus fort mais sa coque se fend.", c: "#ffcf5a" }],
   "Xethir, dans le corps de Rhein": [
     { art: "Xethir, phase 2", filt: "saturate(1.4) brightness(0.8) hue-rotate(-15deg)", atk: 1.2, def: 1.1, t: "Xethir : deuxième phase", s: "Le corps de Rhein se fissure. Le Souffle noir déborde de chaque plaie.", c: "#b77cff" },
-    { art: "Xethir, phase 3", filt: "brightness(0.6) contrast(1.4) saturate(1.7)", atk: 1.25, def: 1.1, aoe: 2, t: "Xethir : forme finale", s: "Il n'y a plus de Rhein. Seulement Xethir, et sa soif sans fond.", c: "#ff4d8a" }
+    { art: "Xethir, phase 3", sc: 1.25, filt: "brightness(0.6) contrast(1.4) saturate(1.7)", atk: 1.25, def: 1.1, aoe: 2, t: "Xethir : forme finale", s: "Il n'y a plus de Rhein. Seulement Xethir, et sa soif sans fond.", c: "#ff4d8a" }
   ]
 };
 const phN = e => e.phs ? e.phs.length + 1 : 1;
 const phTh = e => e.max * (1 - (e.ph + 1) / phN(e)); // PV où s'arrête la barre en cours
 function bossPhase(e) {
   const P = e.phs[e.ph]; e.ph++; e.inv = B.turn; e.hp = Math.round(e.hp);
-  const im = P.art && enemyArt(P.art); if (im) { e.spr = im; e.w = im.width * e.sc; e.h = im.height * e.sc; e.filt = null; } else if (P.filt) e.filt = P.filt;
+  const im = P.art && enemyArt(P.art); if (im) { e.spr = im; const k = P.sc || 1; e.w = im.width * e.sc * k; e.h = im.height * e.sc * k; e.filt = null; } else if (P.filt) e.filt = P.filt;
   e.atk = Math.round(e.atk * (P.atk || 1)); e.def = Math.round(e.def * (P.def || 1)); if (P.aoe) e.aoeK = P.aoe;
   e.deb = {}; e.st = {}; e.sh = 1; e.fl = 1;
   B.flash = { c: P.c || EL[e.el].c, t0: now() }; burst(e.x, e.y - e.h / 2, P.c || EL[e.el].c, 30); shake(8, 400); sfx("ko");
