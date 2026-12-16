@@ -35,7 +35,7 @@ const tourMod = i => tourBoss(i) ? { k: "boss", n: "Gardien", d: TOUR_BOSS[Math.
 const tourEl = i => Object.keys(EL)[Math.floor(tourR(i, "el") * Object.keys(EL).length)];
 const tourNihil = i => tourBoss(i) ? 12 + 2 * Math.floor(i / 10) : 3 + Math.floor(i / 10);
 const TOURW = { id: "dj-tour", n: "La Tour du Voile", sub: "Fin de jeu", desc: "50 étages, une règle par étage. Remise à zéro chaque mois.", sky: ["#05030a", "#1a0f33"], ground: "#0a0712", ball: ["#ffd76a", "#2a1040"], els: ["O"],
-  tiers: Array.from({ length: TOUR_N }, (_, i) => ({ n: "Étage " + (i + 1), lv: 35 + Math.round(i * 1.6) })) };
+  tiers: Array.from({ length: TOUR_N }, (_, i) => ({ n: "Étage " + (i + 1), lv: 50 + Math.round(i * 1.5) })) };
 const RALE_CH = ["Retiens ton souffle, Tisseur. C'est le dernier.", "Le silence vient. Écoute-le.", "Tout souffle finit par s'éteindre.", "Respire encore. Une dernière fois.", "Je vais boire votre souffle.", "Le Voile se tait. Vous aussi, bientôt."];
 const RALE_OK = ["Frappe. Je te regarde faire.", "Vos lames me chatouillent.", "Encore debout ? Amusant.", "Je goûte votre peur.", "Ta lumière vacille, Tisseur.", "Xethir n'était qu'une voix. Je suis le chœur."];
 const RALE_FT = ["Tremblez. Votre fin approche.", "Je vais vous briser, un par un.", "Votre histoire s'arrête ici.", "Rien ne vous sauvera."];
@@ -45,6 +45,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16n", d: "16 décembre 2026", t: "Le grand rééquilibrage", l: [
+    "Le Chant d'Alesha est un peu moins écrasant : son SBB donne ATK +50 % (au lieu de +60 %), critiques +25 % et Sparks +25 % (au lieu de +30 %), avant le bonus d'étoiles. Le BB passe à ATK +30 %.",
+    "Les ennemis se renforcent doucement à partir du niveau 50 : jusqu'à +20 % de PV et +10 % d'ATK au niveau 120. De quoi compenser les liens et les équipements.",
+    "La Tour du Voile commence au niveau 50 et monte jusqu'au niveau 124. Au sommet, il faut des héros 6★ bien équipés : en simulation, une équipe 6★ niveau 100 sans équipement tombe à l'étage 50, la même équipe équipée en 5★ +10 passe de justesse."
+  ] },
   { v: "2026-12-16m", d: "16 décembre 2026", t: "L'Atelier de Tariq", l: [
     "Les équipements arrivent ! Chaque héros a trois emplacements : une arme (ATK), une armure (PV et DEF) et un accessoire (REC et un effet).",
     "Les effets : critiques, dégâts des Sparks, dégâts reçus réduits, régénération, ATK, DEF ou jauge BB par tour. Les accessoires en ont toujours un, les armes et armures à partir de 4★.",
@@ -475,7 +480,7 @@ const KITS = {
   sentinelle: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 2.4 * g, h: 3 + hb }, deb: { atkr: [V(0.4, 0.6), 3] }, buf: { mit: [V(0.2, 0.35), t], def: [V(0.6), t] } } : { dmg: { aoe: 1, m: 1.5 * g, h: 2 + hb }, deb: { atkr: [V(0.25, 0.45), 2] }, buf: { def: [V(0.4), t] } },
   soin: (sb, { g, V, t }) => sb ? { heal: [0.9 * g, 0.25], cure: 1, buf: { regen: [V(0.08, 0.15), t], bcf: [3, t] } } : { heal: [0.6 * g, 0.12], buf: { regen: [V(0.05, 0.1), t] } },
   aube: (sb, { g, V, t }) => sb ? { heal: [0.75 * g, 0.2], cure: 1, buf: { shd: [V(0.25, 0.45), t], regen: [V(0.05, 0.1), t] } } : { heal: [0.45 * g, 0.08], buf: { shd: [V(0.12, 0.25), t] } },
-  chant: (sb, { V, t }) => sb ? { buf: { atk: [V(0.6), t], crit: [V(0.3, 0.5), t], spark: [V(0.3), t], bcf: [3, t] }, bcGain: 4 } : { buf: { atk: [V(0.35), t], crit: [V(0.15, 0.3), t] }, bcGain: 2 },
+  chant: (sb, { V, t }) => sb ? { buf: { atk: [V(0.5), t], crit: [V(0.25, 0.4), t], spark: [V(0.25), t], bcf: [3, t] }, bcGain: 4 } : { buf: { atk: [V(0.3), t], crit: [V(0.12, 0.25), t] }, bcGain: 2 },
   tactique: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 3.8 * g, h: 5 + hb }, buf: { atk: [V(0.5), t], def: [V(0.5), t], bcf: [2, t] } } : { dmg: { aoe: 1, m: 2.1 * g, h: 3 + hb }, buf: { atk: [V(0.3), t], def: [V(0.3), t] } },
   lien: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 3 * g, h: 4 + hb }, buf: { atk: [V(0.45), t], shd: [V(0.22, 0.4), t], bcf: [2, t] } } : { dmg: { aoe: 1, m: 1.8 * g, h: 3 + hb }, buf: { atk: [V(0.25), t], shd: [V(0.1, 0.2), t] } },
   brise: (sb, { g, V, t, hb }) => sb ? { dmg: { aoe: 1, m: 3.6 * g, h: 6 + hb }, deb: { defd: [V(0.4, 0.6), 3], atkr: [V(0.35, 0.55), 3] }, buf: { spark: [V(0.5), t] } } : { dmg: { aoe: 1, m: 2.4 * g, h: 4 + hb }, deb: { defd: [V(0.25, 0.5), 2], atkr: [V(0.2, 0.4), 2] } },
@@ -1352,10 +1357,10 @@ function mkAlly(u, fr, ls, idx) {
 const vkStage = n => n.includes("Monstre") ? 6 : n.includes("Poète") ? 4 : 3;
 // Difficulté : multiplicateurs appliqués à tous les ennemis (réglés par simulation de combats auto, tests/sim.py).
 // early : rampe douce sur les premiers niveaux (DIFF.ramp) pour ne pas brusquer les débutants.
-const DIFF = { hp: 1.3, atk: 1.1, def: 1, ramp: 12 };
+const DIFF = { hp: 1.3, atk: 1.1, def: 1, ramp: 12, late: { hp: 0.2, atk: 0.1 } }; // late : renfort progressif du niveau 50 au niveau 120 (liens et équipements)
 function mkEnemy(name, el, lv, boss, kind, sp) {
   const f = 1 + (lv - 1) * 0.07 + 0.0006 * (lv - 1) ** 2, fa = f ** 0.9, seed = hash(name + el), ea = enemyArt(name);
-  const g = Math.min(1, (lv - 1) / (DIFF.ramp - 1)), mh = 1 + (DIFF.hp - 1) * g, ma = 1 + (DIFF.atk - 1) * g, md = 1 + (DIFF.def - 1) * g;
+  const g = Math.min(1, (lv - 1) / (DIFF.ramp - 1)), g2 = Math.max(0, Math.min(1, (lv - 50) / 70)), mh = (1 + (DIFF.hp - 1) * g) * (1 + DIFF.late.hp * g2), ma = (1 + (DIFF.atk - 1) * g) * (1 + DIFF.late.atk * g2), md = 1 + (DIFF.def - 1) * g;
   const hp = Math.round((boss ? 10500 : 1700) * f * (1 + lv / 250) * mh * (boss ? 1 : rnd(0.85, 1.15)));
   return { side: "e", name, el, lv, max: hp, hp, atk: Math.round((boss ? 430 : 300) * fa * ma), def: Math.round(110 * f * md), rec: 0, boss, buf: {}, st: {}, deb: {}, dead: false, deadT: 0, last: { t: -1e9, by: -1 }, ai: 0, sh: 0, fl: 0,
     art: (name.startsWith("Vekar") && !!artSpr(8, vkStage(name))) || !!ea, feral: name.includes("Monstre"),
