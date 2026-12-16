@@ -1991,7 +1991,7 @@ const PROLOGUE = [
   ["Syntara", "Affirmation : il t'a senti. Mais toi aussi, tu sens quelque chose. Des fils. Partout. Ils traversent le Voile."],
   ["Syntara", "Les morts y sont encore accrochés. Tire sur un fil, et quelqu'un, quelque part dans le passé, te répondra."],
   ["Syntara", "Retrouve le premier fil. Celui d'un enfant. Arrive plus tôt. Aide-les."],
-  ["Syntara", "Recommandation : bouge ton cul.", 1]
+  ["Syntara", "Recommandation : pars. Maintenant. Probabilité de survie en cas d'hésitation : nulle.", 1]
 ];
 function prologue(done) {
   const ov = document.createElement("div"); ov.className = "pro"; let i = -1, busy = false;
