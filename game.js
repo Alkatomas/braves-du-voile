@@ -28,6 +28,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16h", d: "16 décembre 2026", t: "Le prologue en images", l: [
+    "Le prologue est maintenant illustré : six grands plans animés (la trame des fils, la plongée, Morn'zaar après la fin, l'ombre qui approche, le fil d'or, et une rencontre sous la pluie).",
+    "On peut toujours le revoir depuis Plus → « Revoir le prologue »."
+  ] },
   { v: "2026-12-16g", d: "16 décembre 2026", t: "Des donjons bien rangés", l: [
     "L'onglet Donjons se range en quatre sous-pages : Événements (Noël, butin du jour, Parade, failles), Mékhans (tous les donjons d'expérience), Trésors (zels, éclats, Larmes) et Combats (raid, épreuves, défis)."
   ] },
@@ -2000,7 +2004,50 @@ const PROLOGUE = [
   ["Syntara", "Retrouve le premier fil. Celui d'un enfant. Arrive plus tôt. Aide-les.", 0, "nearer"],
   ["Syntara", "Recommandation : pars. Maintenant. Probabilité de survie en cas d'hésitation : nulle.", 1]
 ];
-// La trame : un filet de fils dans le noir, des mailles qui clignotent, puis on plonge dans l'une d'elles.
+// Plans illustrés du prologue (générés par Berzy) : pro/pro-N.webp. Absents → on retombe sur la trame dessinée.
+const PRO_IMG = n => "pro/pro-" + n + ".webp";
+function proLoad(ns) { return Promise.all(ns.map(n => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = PRO_IMG(n); }))); }
+// La trame, version illustrée : plan 1 (le filet, lente approche du nœud d'or), plongée dans le nœud, plan 2 (le tunnel de fils), noir.
+function proShots(cv, imgs, done) {
+  const [i1, i2] = imgs, x = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0, raf = 0, t0 = performance.now(), fin = false;
+  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const FX = 0.5, FY = 0.475; // le nœud d'or dans le plan 1
+  // Image en « cover », zoomée de z autour du point (fx, fy) de l'image, ce point étant ramené vers le centre de l'écran.
+  const draw = (im, z, fx, fy, al, rot) => { const s = Math.max(W / im.width, H / im.height) * z, iw = im.width * s, ih = im.height * s;
+    const k = Math.min(1, (z - 1) / 2), ox = W / 2 - fx * iw, oy = H / 2 - fy * ih;
+    x.save(); x.globalAlpha = al; x.translate(W / 2, H / 2); if (rot) x.rotate(rot); x.translate(-W / 2, -H / 2);
+    // départ cadré au centre de l'image, puis on glisse vers le point visé à mesure qu'on zoome
+    const bx = (W - iw) / 2, by = (H - ih) / 2; x.drawImage(im, bx + (ox - bx) * k, by + (oy - by) * k, iw, ih); x.restore(); };
+  const ease = u => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);
+  const spk = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), ph: Math.random() * 6.3, sp: 0.8 + Math.random() * 2 }));
+  const str = Array.from({ length: 90 }, () => ({ a: Math.random() * 6.283, d: Math.random(), v: 0.5 + Math.random() }));
+  const frame = now => {
+    if (fin) return; const t = now - t0; raf = requestAnimationFrame(frame);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.globalCompositeOperation = "source-over"; x.fillStyle = "#020306"; x.fillRect(0, 0, W, H);
+    if (t < 6900) { // plan 1 : la trame
+      const z = t < 5000 ? 1 + 0.14 * ease(t / 5000) : 1.14 + 2.2 * Math.pow(Math.min(1, (t - 5000) / 1700), 2);
+      draw(i1, z, FX, FY, Math.min(1, t / 1400), 0);
+      x.globalCompositeOperation = "lighter"; // quelques mailles qui clignotent
+      spk.forEach(p => { const v = Math.max(0, Math.sin(p.ph + t * 0.0021 * p.sp)); if (v < 0.35 || t > 5600) return; x.fillStyle = `rgba(255,214,140,${v * 0.5 * Math.min(1, t / 1400)})`; x.beginPath(); x.arc(p.x * W, p.y * H, 1 + v * 2.2, 0, 7); x.fill(); });
+      if (t > 2200) { const k = ease((t - 2200) / 1600), pu = 0.75 + 0.25 * Math.sin(t * 0.009), R = (40 + Math.max(0, z - 1.14) * 45) * pu * k, g = x.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, R);
+        g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(0.35, "rgba(255,210,110,.5)"); g.addColorStop(1, "rgba(255,210,110,0)"); x.fillStyle = g; x.beginPath(); x.arc(W / 2, H / 2, R, 0, 7); x.fill(); }
+      x.globalCompositeOperation = "source-over";
+      if (t > 6300) { x.fillStyle = `rgba(255,236,190,${ease((t - 6300) / 600) * (flashK() ? 0.85 : 0.55)})`; x.fillRect(0, 0, W, H); }
+    } else if (t < 10400) { // plan 2 : la plongée
+      const u = (t - 6900) / 3500, z = 1 + 0.9 * u * u, rot = u * 0.12;
+      draw(i2, z, 0.5, 0.5, 1, rot);
+      x.globalCompositeOperation = "lighter"; x.lineCap = "round";
+      str.forEach(p => { const d = (p.d + (t - 6900) * 0.00045 * p.v * (1 + 2 * u)) % 1, r0 = d * d * Math.hypot(W, H) * 0.7, r1 = r0 * (1.12 + 0.25 * u), a = p.a + rot;
+        x.strokeStyle = `rgba(255,222,150,${0.55 * d})`; x.lineWidth = 0.6 + d * 2.2; x.beginPath(); x.moveTo(W / 2 + Math.cos(a) * r0, H / 2 + Math.sin(a) * r0); x.lineTo(W / 2 + Math.cos(a) * r1, H / 2 + Math.sin(a) * r1); x.stroke(); });
+      x.globalCompositeOperation = "source-over";
+      if (t < 7400) { x.fillStyle = `rgba(255,236,190,${(1 - (t - 6900) / 500) * (flashK() ? 0.85 : 0.55)})`; x.fillRect(0, 0, W, H); }
+      if (t > 9300) { x.fillStyle = `rgba(2,3,6,${ease((t - 9300) / 1100)})`; x.fillRect(0, 0, W, H); }
+    } else if (!fin) { fin = true; cancelAnimationFrame(raf); done(); }
+  };
+  raf = requestAnimationFrame(frame);
+  return () => { if (fin) return; fin = true; cancelAnimationFrame(raf); done(); };
+}
+// La trame dessinée (secours si les plans illustrés manquent) : un filet de fils dans le noir, des mailles qui clignotent, puis on plonge dans l'une d'elles.
 function proWeb(cv, done) {
   const x = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0, raf = 0, t0 = performance.now(), fin = false;
   const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }; size();
@@ -2035,7 +2082,7 @@ function prologue(done) {
   const who = ov.querySelector(".pro-who"), txt = ov.querySelector(".pro-txt"), box = ov.querySelector(".pro-box");
   const finish = () => { if (ov.dataset.done) return; ov.dataset.done = 1; try { localStorage.setItem("hds-prologue", "1"); } catch (e) {} ov.classList.add("out"); setTimeout(() => { ov.remove(); done && done(); }, 500); };
   // Le passé : Morn'zaar vivant, et un gamin qui t'aborde.
-  const past = () => { phase = "past"; ov.classList.add("pro-past"); who.textContent = "Jared"; who.classList.add("clear"); txt.textContent = "Hé ! Qu'est-ce que tu fiches sur Morn'zaar, toi ? T'as pas l'air d'être d'ici."; ov.classList.remove("hot", "nar"); busy = true; setTimeout(() => busy = false, 1500); };
+  const past = () => { phase = "past"; if (!ov.classList.contains("ill6")) { ov.classList.remove("ill"); ov.querySelector(".pro-bg").style.backgroundImage = bg ? `url('${bg}')` : ""; } ov.classList.add("pro-past"); who.textContent = "Jared"; who.classList.add("clear"); txt.textContent = "Hé ! Qu'est-ce que tu fiches sur Morn'zaar, toi ? T'as pas l'air d'être d'ici."; ov.classList.remove("hot", "nar"); busy = true; setTimeout(() => busy = false, 1500); };
   const end = () => { if (ov.dataset.end) return; ov.dataset.end = 1; ov.classList.add("pro-go" + (flashK() ? "" : " soft")); setTimeout(past, 2600); };
   let fil = 0, drag = null, auto = false, raf = 0;
   const setFil = v => { fil = Math.max(fil, Math.min(1, v)); ov.style.setProperty("--p", fil); if (fil >= 1) { cancelAnimationFrame(raf); ov.classList.remove("filmode"); end(); } };
@@ -2047,7 +2094,12 @@ function prologue(done) {
   const next = () => { if (busy || phase !== "talk") return; i++; if (i >= PROLOGUE.length) return filMode();
     const [w, t, hot, cls] = PROLOGUE[i]; who.textContent = w ? "S̷y̷n̷t̷a̷r̷a̷" : ""; txt.textContent = t; ov.classList.toggle("hot", !!hot); if (cls) ov.classList.add(cls);
     busy = true; setTimeout(() => busy = false, 900); };
-  const stopWeb = proWeb(ov.querySelector(".pro-web"), () => { ov.classList.remove("web"); phase = "talk"; setTimeout(next, 1600); });
+  // Plans illustrés : le filet (1), la plongée (2), Morn'zaar après la fin (3, Syntara déjà dans l'image).
+  const bgEl = ov.querySelector(".pro-bg"), cv = ov.querySelector(".pro-web"), webDone = () => { ov.classList.remove("web"); phase = "talk"; setTimeout(next, 1600); };
+  let skipW = false, stopWeb = () => { skipW = true; };
+  proLoad([1, 2, 3, 4, 5, 6]).then(([a, b, c, d, e, f]) => { if (ov.dataset.done) return; if (c) { bgEl.style.backgroundImage = `url('${c.src}')`; ov.classList.add("ill"); }
+    [[d, "ill4"], [e, "ill5"], [f, "ill6"]].forEach(([im, k]) => { if (!im || !c) return; const l = document.createElement("div"); l.className = "pro-lay pro-" + k; l.style.backgroundImage = `url('${im.src}')`; bgEl.after(l); ov.classList.add(k); });
+    if (skipW) return webDone(); stopWeb = a && b ? proShots(cv, [a, b], webDone) : proWeb(cv, webDone); });
   ov.addEventListener("click", e => {
     if (e.target.classList.contains("pro-skip")) { stopWeb(); return finish(); }
     if (phase === "web") return stopWeb();

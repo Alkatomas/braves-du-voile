@@ -264,3 +264,22 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .pro.pro-past .pro-txt{color:#e8eef6!important;font-weight:500;font-size:15px}
 
 .djtabs button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;padding:4px 2px;min-height:50px}.djtabs button i{font-style:normal;font-size:17px;line-height:1}.djhint{font-size:13px;margin:0 0 8px}
+
+/* Prologue illustré (plans HD) */
+.pro.ill .pro-bg{background-position:30% 55%;filter:brightness(.85) contrast(1.05);animation:propan 38s ease-in-out infinite alternate}
+.pro.ill.near .pro-bg{filter:brightness(.6) contrast(1.1)}
+.pro.ill.nearer .pro-bg{filter:brightness(.42) contrast(1.15)}
+.pro.ill.filmode .pro-bg{filter:brightness(calc(.42 + var(--p) * .5)) saturate(calc(1 + var(--p) * .6)) contrast(1.1)!important}
+.pro.ill .pro-sy{display:none}
+@keyframes propan{from{transform:scale(1.06) translate(1%,0)}to{transform:scale(1.15) translate(-1.5%,-1.2%)}}
+.pro-lay{position:absolute;inset:0;background:#000 50% 50%/cover no-repeat;opacity:0;transition:opacity 3s,filter 3s}
+.pro.ill4 .pro-x{display:none}
+.pro-ill4{background-position:62% 50%;filter:brightness(1.05)}
+.pro.ill4.near .pro-ill4{opacity:.6}.pro.ill4.nearer .pro-ill4{opacity:1}
+.pro.ill4.nearer .pro-bg{filter:brightness(.6)}
+.pro.ill5.filmode .pro-ill5{opacity:1;transition:opacity 1.6s;filter:brightness(calc(.8 + var(--p) * .45)) saturate(calc(1 + var(--p) * .5))}
+.pro.ill5.filmode .pro-ill4{opacity:calc(1 - var(--p));transition:none}
+.pro.ill5.pro-go .pro-ill5{opacity:1;filter:brightness(1.25) saturate(1.5)}.pro.ill5.pro-go .pro-ill4{opacity:0}
+.pro.ill6.pro-past .pro-ill6{opacity:1;filter:none;transition:opacity 1.2s;background-position:45% 40%}
+.pro.ill6.pro-past .pro-ill4,.pro.ill6.pro-past .pro-ill5{opacity:0}
+.pro.ill6 .pro-kid{display:none}
