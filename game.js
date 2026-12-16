@@ -28,6 +28,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16i", d: "16 décembre 2026", t: "Pas de seconde chance", l: [
+    "L'Écho du Râle : plus de relance avec les gemmes. Une défaite, et l'épreuve se recommence depuis le début.",
+    "Il est aussi bien plus solide (plus de deux fois plus de PV), mais il paie mieux : 2 à 5 Larmes, 6 à 13 Éclats et 2 à 6 gemmes garanties par victoire selon la difficulté.",
+    "Prologue : l'arrivée dans le passé prend son temps. On redescend sur un Morn'zaar plein de vie avant qu'une petite voix ne t'interpelle."
+  ] },
   { v: "2026-12-16h", d: "16 décembre 2026", t: "Le prologue en images", l: [
     "Le prologue est maintenant illustré : six grands plans animés (la trame des fils, la plongée, Morn'zaar après la fin, l'ombre qui approche, le fil d'or, et une rencontre sous la pluie).",
     "On peut toujours le revoir depuis Plus → « Revoir le prologue »."
@@ -316,7 +321,7 @@ const DJREW = {
   "dj-noel": t => [1, 2, 3, 5][t] + " à " + [2, 4, 6, 10][t] + " Flocons par ennemi" + (t === 3 ? " · boss : le Père Néon (4 % de chances qu'il te rejoigne, garanti à la 25ᵉ victoire)" : ""),
   "dj-parade": () => "Mékhans dorés en masse",
   "dj-faille": () => "Gemmes, Larmes, Éclats · héros rares de l'élément",
-  "dj-rale": t => ["Rythme fixe : il charge tous les 3 tours", "Rythme irrégulier, et il ment parfois", "Rythme imprévisible, il ment souvent, il frappe fort"][t] + " · Larme et " + (t + 2) + " Éclats d'Ombre par victoire",
+  "dj-rale": t => ["Rythme fixe : il charge tous les 3 tours", "Rythme irrégulier, et il ment parfois", "Rythme imprévisible, il ment souvent, il frappe fort"][t] + " · sans relance · " + [2, 3, 5][t] + " Larmes, " + [6, 9, 13][t] + " Éclats, " + [2, 4, 6][t] + " gemmes par victoire",
   "dj-xp": t => ["Mékhans d'exercice", "Mékhans d'exercice, rares d'élite", "Mékhans d'élite", "Mékhans d'élite, dorés très rares", "Mékhans d'élite, dorés rares"][t],
   ...Object.fromEntries([..."FETDLO"].map(e => ["dj-xp-" + e, t => ["Mékhans d'exercice", "Mékhans d'exercice, rares d'élite", "Mékhans d'élite", "Mékhans d'élite, dorés très rares", "Mékhans d'élite, dorés rares"][t] + " de l'élément"])),
   "dj-or": t => "Zels ×" + [2, 3, 4, 6, 8][t],
@@ -1248,7 +1253,7 @@ function withPh(e, wid) {
   e.ph = 0; return e;
 }
 function makeWave(wid, zi, k, lv) {
-  if (wid === "dj-rale") { const e = mkEnemy(RALE_N, "O", lv, true, "c"); e.max = e.hp = Math.round(e.max * 2.2); if (zi === 2) e.atk = Math.round(e.atk * 1.15); Object.assign(e, { rale: 1, rc: 0, rn: 2, charge: false }); return [e]; }
+  if (wid === "dj-rale") { const e = mkEnemy(RALE_N, "O", lv, true, "c"); e.max = e.hp = Math.round(e.max * 5); if (zi === 2) e.atk = Math.round(e.atk * 1.15); Object.assign(e, { rale: 1, rc: 0, rn: 2, charge: false }); return [e]; }
   if (wid === "dj-raid") { const e = mkEnemy(RAID_N[1], "O", 50, true, "h", "mekhan"); Object.assign(e, { raid: 1, ph: 1, pm: 1, a0: 1250, atk: 1250, def: 600, max: 1e9, hp: 1e9, static: 1 }); return [e]; }
   if (wid === "dj-noel") { const n = ri(2, Math.min(5, 3 + zi)); if (k === 2 && zi === 3) { const b = mkEnemy("Père Néon", "D", lv + 5, true, "h", "humain"); return [mkEnemy("Renne mécanique", "F", lv + 2, false, "h", "mekhan"), b, mkEnemy("Livreur pressé", "D", lv + 2, false, "h", "humain")]; } if (k === 2) { const b = mkEnemy("Mékhan-traîneau de Corvin", "L", lv + 3, true, "h", "mekhan"); return [mkEnemy("Lutin de ferraille", "T", lv, false, "h", "mekhan"), b, mkEnemy("Bonhomme de neige mékhan", "E", lv, false, "h", "mekhan")]; } return Array.from({ length: n }, () => mkEnemy(pick(["Lutin de ferraille", "Bonhomme de neige mékhan", "Renne mécanique", "Livreur pressé"]), pick(["E", "L", "T", "F"]), lv, false, pick(["h", "c"]), pick(["mekhan", "humain"]))); }
   if (wid === "dj-parade") { const n = ri(3, 4); return Array.from({ length: n }, () => { const e = mkEnemy("Mékhan doré", "L", lv, false, "h", "mekhan"); e.def *= 3; e.max = e.hp = Math.round(e.max * 0.5); return e; }); }
@@ -1505,7 +1510,8 @@ function kill(e) {
   // butin
   if (B.wid === "dj-noel") { const t = B.zi; B.flo = (B.flo || 0) + ri([1, 2, 3, 5][t], [2, 4, 6, 10][t]) * (e.boss ? (t === 3 ? 6 : 3) : 1); if (Math.random() < 0.25) B.drops.push("sh:" + e.el);  if (e.boss && e.name === "Père Néon") { S.ev.pn = (S.ev.pn || 0) + 1; if (Math.random() < 0.04 || S.ev.pn >= 25) { S.ev.pn = 0; B.drops.push("u:116"); pop(e, "IL REJOINT LA MEUTE !", "#ff5ec8", true); } } }
   else if (B.wid === "dj-parade") { const r = Math.random(); if (r < 0.03) B.drops.push(MK(3)); else if (r < 0.5) B.drops.push(MK(2)); }
-  else if (B.wid === "dj-rale") { if (e.boss) { B.drops.push("larme"); for (let i = 0; i < B.zi + 2; i++) B.drops.push("sh:O"); if (Math.random() < 0.3 + 0.2 * B.zi) B.drops.push("gem"); } }
+  else if (B.wid === "dj-rale") { if (e.boss) { const t = B.zi, n = (k, a) => { for (let i = 0; i < a; i++) B.drops.push(k); };
+    n("larme", [2, 3, 5][t]); n("sh:O", [4, 6, 9][t]); for (let i = 0; i < [2, 3, 4][t]; i++) B.drops.push("sh:" + pick(Object.keys(EL))); n("gem", [2, 4, 6][t]); } }
   else if (B.wid === "dj-faille") { const el = (S.faille || { el: "O" }).el; B.drops.push("sh:" + el); if (Math.random() < (e.boss ? 1 : 0.3)) B.drops.push("larme"); if (e.boss) { B.drops.push("gem", "gem"); if (Math.random() < 0.5) B.drops.push("gem"); const pool = UNITS_P.filter(u => u.el === el && u.r >= 3); if (pool.length && Math.random() < 0.25) B.drops.push("u:" + pickWeighted(pool).id); } }
   else if (isDj(B.wid)) {
     const t = B.zi, r = Math.random;
@@ -1672,6 +1678,8 @@ function defeat() {
   if (B && B.raid) return raidEnd();
   try { music("defeat"); } catch (e) {}
   B.phase = "done";
+  if (B.wid === "dj-rale") return modal(`<div class="res-sheet"><h2 class="f" style="color:var(--red)">Défaite…</h2><p style="text-align:center">L'Écho se tait. Une épreuve ne se rattrape pas : on la recommence depuis le début.</p>
+  <div class="btns"><button class="gold" data-a="again" data-x="${B.wid}|${B.zi}">Recommencer</button><button class="ghost" data-a="giveup">Abandonner</button></div></div>`);
   modal(`<div class="res-sheet"><h2 class="f" style="color:var(--red)">Défaite…</h2><p style="text-align:center">Toute l'équipe est à terre. Mira te lancerait un caillou en te demandant pourquoi.</p>
   <div class="btns"><button class="gold" data-a="revive" ${S.gems < 1 ? "disabled" : ""}>Ranimer l'équipe (1 gemme)</button><button class="ghost" data-a="giveup">Abandonner</button></div></div>`);
 }
@@ -2077,12 +2085,18 @@ function prologue(done) {
   const xs = (window.EDATA || {})["sprites/e-xethir-phase-3.png"] || "", sy = hdPath(5, 4) || unitURL(5, 4), bg = (window.BGART || {}).morn || "", kid = unitURL(1, 1);
   ov.innerHTML = `<div class="pro-bg" style="${bg ? `background-image:url('${bg}')` : ""}"></div><div class="pro-ash">${Array.from({ length: 26 }, (_, k) => `<b style="left:${(k * 41) % 100}%;animation-delay:${(k * 0.53) % 6}s;animation-duration:${6 + (k % 5)}s"></b>`).join("")}</div>
     ${xs ? `<img class="pro-x" src="${xs}" alt="">` : ""}<img class="pro-sy" src="${sy}" alt=""><img class="pro-kid pix" src="${kid}" alt="">
+    <div class="pro-crowd">${[[3, 0, 9, 0.9, 0], [28, 1, 12, 0.6, 2.2], [13, 0, 7, 1.15, 4.1], [7, 1, 10, 0.75, 1.1], [2, 0, 14, 0.5, 5.3], [14, 1, 8, 1, 3.4]].map(([id, rev, du, sc, dl]) => `<img class="${rev ? "rev" : ""}" src="${unitURL(id, 3)}" style="--s:${sc};animation-duration:${du}s;animation-delay:${dl}s;bottom:${(14 + (1.2 - sc) * 30) | 0}%" alt="">`).join("")}</div>
     <div class="pro-box"><b class="pro-who"></b><p class="pro-txt"></p><small class="bx-tap">Touche pour continuer</small></div><button class="pro-skip">Passer</button><div class="pro-th"></div><div class="pro-fil"><i></i><b></b><span>Tire le fil ↓</span></div><canvas class="pro-web"></canvas>`;
   document.body.appendChild(ov);
   const who = ov.querySelector(".pro-who"), txt = ov.querySelector(".pro-txt"), box = ov.querySelector(".pro-box");
   const finish = () => { if (ov.dataset.done) return; ov.dataset.done = 1; try { localStorage.setItem("hds-prologue", "1"); } catch (e) {} ov.classList.add("out"); setTimeout(() => { ov.remove(); done && done(); }, 500); };
   // Le passé : Morn'zaar vivant, et un gamin qui t'aborde.
-  const past = () => { phase = "past"; if (!ov.classList.contains("ill6")) { ov.classList.remove("ill"); ov.querySelector(".pro-bg").style.backgroundImage = bg ? `url('${bg}')` : ""; } ov.classList.add("pro-past"); who.textContent = "Jared"; who.classList.add("clear"); txt.textContent = "Hé ! Qu'est-ce que tu fiches sur Morn'zaar, toi ? T'as pas l'air d'être d'ici."; ov.classList.remove("hot", "nar"); busy = true; setTimeout(() => busy = false, 1500); };
+  // Le passé : Morn'zaar grouillante de vie (plan 7, sinon le décor HD), une voix, puis le gamin (plan 6).
+  let pstep = 0;
+  const past = () => { phase = "past"; ov.classList.remove("ill", "hot", "nar"); if (!ov.classList.contains("ill7")) ov.querySelector(".pro-bg").style.backgroundImage = bg ? `url('${bg}')` : "";
+    ov.classList.add("pro-past", "arrive"); who.textContent = ""; txt.textContent = ""; busy = true;
+    setTimeout(() => { ov.classList.remove("arrive"); who.textContent = "???"; who.classList.add("clear"); txt.textContent = "Hé ! Toi, là-haut !"; pstep = 1; setTimeout(() => busy = false, 700); }, 4200); };
+  const kidStep = () => { pstep = 2; ov.classList.add("kid"); who.textContent = "Jared"; txt.textContent = "T'as pas l'air d'être d'ici, toi. Perdu ? Je connais tous les coins de Morn'zaar… moyennant deux-trois pièces, bien sûr."; busy = true; setTimeout(() => busy = false, 2400); };
   const end = () => { if (ov.dataset.end) return; ov.dataset.end = 1; ov.classList.add("pro-go" + (flashK() ? "" : " soft")); setTimeout(past, 2600); };
   let fil = 0, drag = null, auto = false, raf = 0;
   const setFil = v => { fil = Math.max(fil, Math.min(1, v)); ov.style.setProperty("--p", fil); if (fil >= 1) { cancelAnimationFrame(raf); ov.classList.remove("filmode"); end(); } };
@@ -2097,13 +2111,13 @@ function prologue(done) {
   // Plans illustrés : le filet (1), la plongée (2), Morn'zaar après la fin (3, Syntara déjà dans l'image).
   const bgEl = ov.querySelector(".pro-bg"), cv = ov.querySelector(".pro-web"), webDone = () => { ov.classList.remove("web"); phase = "talk"; setTimeout(next, 1600); };
   let skipW = false, stopWeb = () => { skipW = true; };
-  proLoad([1, 2, 3, 4, 5, 6]).then(([a, b, c, d, e, f]) => { if (ov.dataset.done) return; if (c) { bgEl.style.backgroundImage = `url('${c.src}')`; ov.classList.add("ill"); }
-    [[d, "ill4"], [e, "ill5"], [f, "ill6"]].forEach(([im, k]) => { if (!im || !c) return; const l = document.createElement("div"); l.className = "pro-lay pro-" + k; l.style.backgroundImage = `url('${im.src}')`; bgEl.after(l); ov.classList.add(k); });
+  proLoad([1, 2, 3, 4, 5, 6, 7]).then(([a, b, c, d, e, f, g]) => { if (ov.dataset.done) return; if (c) { bgEl.style.backgroundImage = `url('${c.src}')`; ov.classList.add("ill"); }
+    [[d, "ill4"], [e, "ill5"], [f, "ill6"], [g, "ill7"]].forEach(([im, k]) => { if (!im || !c) return; const l = document.createElement("div"); l.className = "pro-lay pro-" + k; l.style.backgroundImage = `url('${im.src}')`; bgEl.after(l); ov.classList.add(k); });
     if (skipW) return webDone(); stopWeb = a && b ? proShots(cv, [a, b], webDone) : proWeb(cv, webDone); });
   ov.addEventListener("click", e => {
     if (e.target.classList.contains("pro-skip")) { stopWeb(); return finish(); }
     if (phase === "web") return stopWeb();
-    if (phase === "past") { if (!busy) finish(); return; }
+    if (phase === "past") { if (busy) return; return pstep === 1 ? kidStep() : finish(); }
     next();
   });
   try { music("boss-voile"); } catch (e) {}
@@ -2194,7 +2208,7 @@ const ACT = {
     S.squad = [lead.u].concat(others.map(u => u.u)); S.mats[DEF[id].el] = 2; save(); closeModal(); go("monde");
     toast("Ton équipe est prête. Direction Morn'zaar !"); setTimeout(cloudAsk, 2500);
   },
-  revive: () => { if (S.gems < 1 || !B) return; S.gems--; save(); renderTop(); closeModal(); B.allies.forEach(a => { a.dead = false; a.hp = a.max; a.st = {}; a.bb = a.sbbOk ? a.cost * 2 : a.cost; a.acted = false; a.guard = false; }); B.phase = "player"; bannerTxt("Retour au combat !", "#5ee6d0"); updCards(); if (B.auto) autoPlay(); },
+  revive: () => { if (S.gems < 1 || !B || B.wid === "dj-rale") return; S.gems--; save(); renderTop(); closeModal(); B.allies.forEach(a => { a.dead = false; a.hp = a.max; a.st = {}; a.bb = a.sbbOk ? a.cost * 2 : a.cost; a.acted = false; a.guard = false; }); B.phase = "player"; bannerTxt("Retour au combat !", "#5ee6d0"); updCards(); if (B.auto) autoPlay(); },
   giveup: () => { if (B && B.raid) { closeModal(); return raidEnd(); } closeModal(); const w = B ? B.wid : "monde"; endBattle(); go("zones", w); }
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (b.closest("#cards")) return; const f = ACT[b.dataset.a]; if (f) { sfx("tap"); f(b.dataset.x, b); } });
