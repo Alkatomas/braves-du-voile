@@ -30,7 +30,8 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 const PATCH = [
   { v: "2026-12-16k", d: "16 décembre 2026", t: "La vipère du conseil", l: [
     "Le Traître du conseil change d'allure en phase 2 : robe déchirée, cheveux défaits, dague tenue à l'envers. Le masque tombe, le conseiller reste.",
-    "Prologue : plus d'ombres de passants, mais Morn'zaar a enfin un son. La pluie et le brouhaha de la foule t'accueillent."
+    "Prologue : plus d'ombres de passants, mais Morn'zaar a enfin un son. La pluie et le brouhaha de la foule t'accueillent.",
+    "Correction : après une défaite ou une victoire, « Recommencer » / « Rejouer » puis annuler le choix d'ami ne bloque plus le jeu sur l'écran de combat (merci à Azylyss d'avoir trouvé le bug)."
   ] },
   { v: "2026-12-16j", d: "16 décembre 2026", t: "Le vrai visage du Râle", l: [
     "L'Écho du Râle a enfin son apparence : une silhouette d'ombre et de cristaux, un cœur qui aspire les fils de lumière.",
@@ -2184,7 +2185,7 @@ const ACT = {
   rnmok: x => { const v = (($("#rnm") || {}).value || "").replace(/\s+/g, " ").trim().slice(0, 16); if (!v) return toast("Choisis un nom"); raidS().nm = v; save(); closeModal(); if (raidS().best) raidPush(); if (x === "1") friendSheet("dj-raid", 0); else go("raid"); },
   zone: x => { const [w, z] = x.split("|"); if (!S.squad.length) return toast("Ton équipe est vide !"); friendSheet(w, +z); },
   fpick: x => { const [w, z, i] = x.split("|"); const f = +i >= 0 ? friendSheet.list[+i] : null; LAST_FRIEND = f; closeModal(); startBattle(w, +z, f); },
-  again: x => { const [w, z] = x.split("|"); closeModal(); friendSheet(w, +z); },
+  again: x => { const [w, z] = x.split("|"); closeModal(); if (B && B.phase === "done") { endBattle(); go("zones", w); } /* si on annule le choix d'ami, on retombe sur la carte, pas sur un combat fini */ friendSheet(w, +z); },
   unit: uid => { if (VIEW === "unites" && UI.fpick) { UI.fpick = false; const b = byUid(+uid); if (b && DEF[b.id].fodder) return toast("Choisis un héros à améliorer"); return ACT.fuse(uid); } if (VIEW === "unites" && UI.multi) { uid = +uid; if (prot(uid)) return toast(S.lock[uid] ? "Cette unité est verrouillée" : "Cette unité est dans une équipe"); const i = UI.msel.indexOf(uid); if (i >= 0) UI.msel.splice(i, 1); else UI.msel.push(uid); const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y; return; } if (VIEW === "unites" && UI.pickSlot >= 0) { const u = +uid, i = UI.pickSlot, T = teamArr(UI.tview); if (DEF[byUid(u).id].fodder) return toast("Un mékhan d'exercice ne combat pas"); const j = T.indexOf(u); if (j >= 0) T[j] = T[i]; T[i] = u; const nt = T.filter(Boolean); T.length = 0; T.push(...nt); UI.pickSlot = -1; save(); return go("unites"); } unitSheet(+uid); },
   slot: i => { UI.pickSlot = UI.pickSlot === +i ? -1 : +i; go("unites"); },
   unslot: () => { const T = teamArr(UI.tview); if (UI.tview === S.tsel && T.length <= 1) return toast("Il faut au moins une unité dans l'équipe active"); T.splice(UI.pickSlot, 1); UI.pickSlot = -1; save(); go("unites"); },
@@ -2243,7 +2244,7 @@ $("#fld").addEventListener("pointerdown", fieldTap);
 $("#fld").addEventListener("pointermove", e => { if (LP && Math.hypot(e.clientX - LP.x0, e.clientY - LP.y0) > 14) infoHide(); });
 $("#bauto").addEventListener("click", () => { if (!B) return; B.auto = !B.auto; $("#bauto").classList.toggle("on", B.auto); if (B.auto) autoPlay(); });
 $("#bspd").addEventListener("click", () => { SPEED = SPEED === 1 ? 2 : 1; $("#bspd").textContent = "×" + SPEED; });
-$("#bquit").addEventListener("click", () => { if (!B || B.phase === "done") return; if (B.raid) return modal(`<h2 class="f">Terminer le raid ?</h2><p>Tes dégâts (${fmt(B.raidDmg)}) sont comptés et l'essai est consommé.</p><div class="btns"><button class="gold" data-a="giveup">Terminer</button><button class="ghost" data-a="close">Continuer</button></div>`); modal(`<h2 class="f">Fuir le combat ?</h2><p>Tu ne gardes ni l'XP ni le butin de cette tentative.</p><div class="btns"><button class="gold" data-a="giveup">Fuir</button><button class="ghost" data-a="close">Rester</button></div>`); });
+$("#bquit").addEventListener("click", () => { if (B && B.phase === "done" && $("#modal").hidden) { const w = B.wid; endBattle(); return go("zones", w); } /* filet de sécurité : jamais bloqué sur un combat fini */ if (!B || B.phase === "done") return; if (B.raid) return modal(`<h2 class="f">Terminer le raid ?</h2><p>Tes dégâts (${fmt(B.raidDmg)}) sont comptés et l'essai est consommé.</p><div class="btns"><button class="gold" data-a="giveup">Terminer</button><button class="ghost" data-a="close">Continuer</button></div>`); modal(`<h2 class="f">Fuir le combat ?</h2><p>Tu ne gardes ni l'XP ni le butin de cette tentative.</p><div class="btns"><button class="gold" data-a="giveup">Fuir</button><button class="ghost" data-a="close">Rester</button></div>`); });
 
 // ---- En ligne : Supabase (sauvegarde dans le cloud, classement ouvert, journal des connexions) ----
 // Tout passe par fetch, sans bibliothèque. Si SUPA est vide, le jeu reste 100 % local.
