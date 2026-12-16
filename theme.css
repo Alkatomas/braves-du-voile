@@ -155,7 +155,8 @@ button.sm{min-height:32px;font-size:12px;padding:4px 12px}
 @keyframes evtok{to{transform:translate(-50%,-50%) rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a))) scale(.15);opacity:0}}
 .ev-gem{width:14px;height:14px;transform:rotate(45deg);background:var(--tc);box-shadow:0 0 8px var(--tc)}.ev-gem.la{border-radius:50% 0 50% 50%}
 .ev-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;animation:evfl .5s ease-out forwards}
-@keyframes evfl{0%{opacity:0}40%{opacity:1}100%{opacity:1}}
+@keyframes evfl{0%{opacity:0}40%{opacity:.45}100%{opacity:.45}}
+.ev-flash.off{display:none}
 /* invocation : apparition des étoiles une à une */
 .bx-st i{font-style:normal;display:inline-block;animation:evstar .45s both cubic-bezier(.2,1.8,.4,1)}
 .bx-art{height:min(46vh,380px)}

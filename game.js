@@ -28,6 +28,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16d", d: "16 décembre 2026", t: "Moins de flashs", l: [
+    "Les flashs lumineux sont nettement atténués : invocations (surtout en série), évolutions et Brave Burst en combat. Merci Azylyss pour l'alerte !",
+    "Nouveau réglage dans Plus : « Flashs lumineux : atténués / coupés ». Ils sont coupés d'office si ton appareil demande moins d'animations."
+  ] },
   { v: "2026-12-16c", d: "16 décembre 2026", t: "L'Écho du Râle", l: [
     "Nouvelle section Épreuves dans les Donjons, avec un premier boss à patterns : l'Écho du Râle. Il te parle à chaque tour.",
     "Quand il parle de souffle ou de silence, il prépare le Souffle noir : au tour suivant, il éteint toute l'équipe. Les héros en Garde (glisse vers le bas) survivent en perdant la moitié de leurs PV. À toi de soigner ensuite !",
@@ -945,7 +949,7 @@ VIEWS.plus = () => {
   <p style="margin:0"><b class="f">Progression.</b> Les unités gagnent de l'XP en combat et en fusion. Au niveau max, fais-les évoluer avec des Éclats de leur élément (et des Larmes du Souffle pour 5★ et 6★). Pour passer en 5★ puis en 6★, il faut en plus un doublon du même héros (peu importe ses étoiles) : invoque et farme ! Les héros principaux et les natifs 3★ et plus montent jusqu'à 6★ ; les plus modestes plafonnent plus tôt (leur fiche l'indique).</p></div>
   <div class="sec">Réglages</div>
   <div class="panel vol"><label><span>Musique</span><input type="range" id="vm" min="0" max="100" step="5" value="${S.vm ?? 70}"><b id="vmo">${S.vm ?? 70} %</b></label><label><span>Bruitages</span><input type="range" id="vs" min="0" max="100" step="5" value="${S.vs ?? 70}"><b id="vso">${S.vs ?? 70} %</b></label></div>
-  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="menumus">Musique d'accueil : ${esc(MUSNAME[S.menuMus] || MUSNAME.menu)}</button><button data-a="fxt">Effets de combat : ${S.fx === "lite" ? "légers" : "complets"}</button><button data-a="animt">Animations : ${S.anim === "on" ? "toujours" : "auto (selon l'appareil)"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
+  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="menumus">Musique d'accueil : ${esc(MUSNAME[S.menuMus] || MUSNAME.menu)}</button><button data-a="fxt">Effets de combat : ${S.fx === "lite" ? "légers" : "complets"}</button><button data-a="flasht">Flashs lumineux : ${flashK() ? "atténués" : "coupés"}</button><button data-a="animt">Animations : ${S.anim === "on" ? "toujours" : "auto (selon l'appareil)"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
   ${cloudHTML()}
   <div id="plusbox" style="margin-top:12px"></div>
   <p class="rates" style="margin-top:16px">Univers, personnages et lore : Héritage du Dernier Soleil, par Alkatom. ${cloudOn() && CS ? "Sauvegarde locale et en ligne." : "Sauvegarde locale dans ce navigateur."} ${S.wins} victoires · ${S.pulls} invocations.</p>`;
@@ -1687,6 +1691,8 @@ function dashOff(e, t) {
 const FXHIT = { lame: "arc", traque: "arc", brise: "arc", rempart: "arc", sentinelle: "arc", salve: "impact", tactique: "impact", fleau: "impact", soin: "rune", aube: "rune", chant: "rune", lien: "rune" };
 const FXP = {};
 const fxProf = a => Object.assign({ hit: FXHIT[kitOf(a.d)] || "arc", cut: 1, bbCut: 1 }, FXP[a.u.id]);
+// Flashs lumineux (épilepsie) : « doux » par défaut, « off » les coupe. Coupés d'office si l'appareil demande moins d'animations.
+const flashK = () => S.flash === "off" || (S.flash !== "doux" && matchMedia("(prefers-reduced-motion: reduce)").matches) ? 0 : 1;
 const fxOn = e => !!(e && e.side === "a" && e.u && e.d && S.fx !== "lite" && !(FXP[e.u.id] && FXP[e.u.id].off));
 // un seul appel pour toucher un ennemi avec l'effet du héros (attaque normale ou BB)
 function fxHit(a, e, big, ranged) { const k = ranged ? "impact" : fxProf(a).hit; if (k === "arc") bladeArc(e, a.el, big); else fxMark(e, a.el, big, k); }
@@ -1909,7 +1915,7 @@ function drawBattle(c, t) {
   B.pops = B.pops.filter(p => { if (p.fancy) return drawFancyPop(x, p, t); const k = (t - p.t0) / 900; if (k >= 1) return false; x.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; x.font = `700 ${p.big ? 17 : 14}px 'Chakra Petch'`; x.lineWidth = 3; x.strokeStyle = "#000"; const yy = p.y - k * 28; x.strokeText(p.txt, p.x, yy); x.fillStyle = p.c; x.fillText(p.txt, p.x, yy); return true; });
   x.globalAlpha = 1;
   x.restore();
-  if (B.flash) { const k = (t - B.flash.t0) / 450; if (k >= 1) B.flash = null; else { x.globalAlpha = (1 - k) * 0.35; x.fillStyle = B.flash.c; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }
+  if (B.flash) { const k = (t - B.flash.t0) / 450; if (k >= 1) B.flash = null; else { x.globalAlpha = (1 - k) * 0.18 * flashK(); x.fillStyle = B.flash.c; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }
   drawCut(x, W, H, t);
   $("#bhint").style.opacity = B.turn > 2 || B.wave > 0 ? 0 : 1;
   if (B.phase === "enemy") { x.fillStyle = "#ff5a6acc"; x.font = "700 12px 'Chakra Petch'"; x.textAlign = "right"; x.fillText("Tour ennemi", W - 10, H - 10); }
@@ -1994,6 +2000,7 @@ const ACT = {
   raidgo: () => { if (!raidS().nm) return raidNameSheet(true); friendSheet("dj-raid", 0); },
   raidnm: () => raidNameSheet(false),
   patch: () => patchSheet(true),
+  flasht: () => { S.flash = flashK() ? "off" : "doux"; save(); toast(S.flash === "off" ? "Flashs lumineux coupés" : "Flashs lumineux atténués"); go("plus"); },
   fxt: () => { S.fx = S.fx === "lite" ? "full" : "lite"; save(); toast(S.fx === "lite" ? "Effets de combat légers (plus fluide sur les petits appareils)" : "Effets de combat complets"); go("plus"); },
   animt: () => { S.anim = S.anim === "on" ? "auto" : "on"; save(); animCls(); toast(S.anim === "on" ? "Animations forcées, même si ton appareil demande moins de mouvement" : "Animations selon le réglage de ton appareil"); go("plus"); },
   rnmok: x => { const v = (($("#rnm") || {}).value || "").replace(/\s+/g, " ").trim().slice(0, 16); if (!v) return toast("Choisis un nom"); raidS().nm = v; save(); closeModal(); if (raidS().best) raidPush(); if (x === "1") friendSheet("dj-raid", 0); else go("raid"); },
@@ -2329,7 +2336,7 @@ var breachShow;
       if ((t > T.open && Math.random() < 0.05) || inTease && Math.random() < 0.4 || (t < T.crack && Math.random() < 0.03)) glitch();
       const lvl = tease && t < T.tease ? best - 1 : best;
       if (t > T.open && phase === 0) { sig.textContent = RN[lvl] || ""; sig.style.color = tease && t < T.tease ? c0 : c1; }
-      if (t > T.flash) { const k = (t - T.flash) / 600; x.fillStyle = hex(col, cl(1 - Math.abs(k * 2 - 1)) * 0.95); x.fillRect(0, 0, W, H); if (k > 0.5 && phase === 0) reveal(); }
+      if (t > T.flash) { const k = (t - T.flash) / 600; x.fillStyle = hex(col, cl(1 - Math.abs(k * 2 - 1)) * 0.35 * flashK()); x.fillRect(0, 0, W, H); if (k > 0.5 && phase === 0) reveal(); }
     }
     function reveal() {
       phase = 1; ov.classList.add("rv"); rev.hidden = false;
@@ -2363,7 +2370,7 @@ function evoShow(u, prev, cost) {
   const stars = Array.from({ length: u.s }, (_, i) => `<i class="${i === u.s - 1 ? "nw" : ""}" style="animation-delay:${0.5 + i * 0.16}s">★</i>`).join("") + "☆".repeat(Math.max(0, (d.mx || 6) - u.s));
   ov.innerHTML = `<div class="ev-bg" style="${bg ? `background-image:url('${bg}')` : ""}"></div><div class="ev-motes">${motes}</div>
     <div class="ev-fuse"><div class="ev-ring"></div><div class="ev-core">${oldhd ? `<img src="${oldhd}" alt="">` : `<img class="pix" src="${old}" alt="">`}</div>
-    ${tok.map(([tc, h], i) => `<span class="ev-tok" style="--tc:${tc};--a:${(360 / n) * i - 90}deg;--dl:${0.6 + i * 0.35}s">${h}</span>`).join("")}<div class="ev-flash" style="animation-delay:${1.4 + n * 0.35}s"></div></div>
+    ${tok.map(([tc, h], i) => `<span class="ev-tok" style="--tc:${tc};--a:${(360 / n) * i - 90}deg;--dl:${0.6 + i * 0.35}s">${h}</span>`).join("")}<div class="ev-flash${flashK() ? "" : " off"}" style="animation-delay:${1.4 + n * 0.35}s"></div></div>
     <div class="ev-rays"></div><div class="ev-in">
       <div class="ev-tag">// ÉVOLUTION CONFIRMÉE</div>
       <div class="ev-art"><div class="ev-burst"></div>${hd ? `<img src="${hd}" alt="">` : `<img class="pix" src="${spr}" alt="">`}<div class="ev-ped"></div></div>
