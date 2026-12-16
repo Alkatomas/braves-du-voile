@@ -327,7 +327,7 @@ def linprompt(i):
       "Right, 6 stars, ultimate form ("+f[6]+"): "+st[1]+". It must look clearly more powerful and impressive than the left one.\n"
       "Color accents: "+ELC[el]+".\nAvoid: text, extra characters, cropped feet, blur, 3D render.")
 LIN=[{"n":"Lignée "+NAMES[i][0],"title":"5★ "+L4[i][0][5]+" · 6★ "+L4[i][0][6]+" (joins son image actuelle)","done":i in LDONE,"prompt":linprompt(i)} for i in L4]
-from media import BG,BGT,MU,MT,SX,ANIM,BG2,BGT2,BG3,PLT,PLANETS,BHT,BOSSHD,DJT,DJS
+from media import BG,BGT,MU,MT,SX,ANIM,BG2,BGT2,BG3,PLT,PLANETS,BHT,BOSSHD,DJT,DJS,PROT,PRO
 import json as _j,os as _o
 BGDONE=set(_j.load(open("/home/claude/hds/bg.json"))) if _o.path.exists("/home/claude/hds/bg.json") else set()
 _BGJ=_j.load(open("/home/claude/hds/bg.json")) if _o.path.exists("/home/claude/hds/bg.json") else {}
@@ -340,6 +340,7 @@ _BHJ=_j.load(open("/home/claude/hds/bosshd.json")) if _o.path.exists("/home/clau
 BHD=[{"n":"Boss HD · "+nm,"title":"Boss de planète, grand format (joins une image d'ennemi du jeu comme référence de style)","done":nm in _BHJ,"prompt":BHT+d+". Color accents: "+ELC[el]+".\nAvoid: copying the pose of the reference image, twisted or extra hands, fused fingers, arms crossing the body, arms spread wide, head thrown back looking at the sky, a huge torn cape spread behind the body, text, extra characters, cropped feet, blur, 3D render."} for nm,el,d in BOSSHD]
 MED2=[{"n":"Décor HD "+nm,"title":"Décor HD · format carré · "+("décor du combat final (dernière zone seulement)" if k.endswith("-z") else "variante de fin de monde (zones finales et boss)" if k.endswith("-b") else "début de monde"),"done":str(_BGJ.get(k,"")).endswith("-hd.webp"),"prompt":BGT2+(d or _BGD[k.split("-")[0]])} for k,nm,d in BG2]
 MED=[{"n":"Décor "+nm,"title":"Décor de combat · format paysage 3:2","done":k in BGDONE,"prompt":BGT+desc} for k,nm,desc in BG]
+PROC=[{"n":nm,"title":"Prologue · format portrait 2:3 · référence : "+ref,"done":__import__("os").path.exists(f"/home/claude/hds/pro/{k}.webp"),"prompt":PROT+d+"\nAvoid: text, letters, extra limbs, extra arms, extra fingers, duplicated characters, cropped subject, blur, 3D render, photo."} for k,nm,ref,d in PRO]
 MUS=[{"n":"Musique "+nm,"title":"À générer avec Suno ou Udio, exporte en MP3","done":__import__("os").path.exists(f"/home/claude/hds/music/{k}.mp3"),"prompt":MT+st} for k,nm,st in MU]
 SFXL=[{"n":"Son "+nm,"title":"Bruitage court · ElevenLabs Sound Effects ou équivalent, exporte en MP3","done":False,"prompt":p} for nm,p in SX]
 ANI=[{"n":"Pose d'attaque","title":"Modèle à adapter pour chaque héros : joins son image actuelle et décris son geste","done":False,"prompt":ANIM}]
@@ -376,7 +377,8 @@ for k,(t,lst) in enumerate(EGROUPS):
     ESHEETS.append({"n":978 if t=="Velaris · milice" else 920+k if k<24 else 946+k,"ids":[["E:"+n,0] for n,_,_ in lst],"grid":{1:"1x1",2:"1x2",3:"1x3",4:"2x2"}[len(lst)]})
 _j.dump(ESHEETS,open("/home/claude/prompts/esheets.json","w"),ensure_ascii=False)
 H2=lambda i,t,sub="": '<h2 class="sub" id="'+i+'">'+t+'</h2>'+('<p class="who">'+sub+'</p>' if sub else '')
-cards=('<nav class="jump"><a href="#s-h">Héros</a><a href="#s-l">Lignées</a><a href="#s-e">Ennemis</a><a href="#s-pl">Planètes</a><a href="#s-dj">Donjons</a><a href="#s-bhd">Boss HD</a><a href="#s-dhd">Décors HD</a><a href="#s-d">Décors</a><a href="#s-m">Musique</a><a href="#s-s">Bruitages</a><a href="#s-a">Animations</a><a href="#s-x">Extras</a></nav>'
+cards=('<nav class="jump"><a href="#s-pro">Prologue</a><a href="#s-h">Héros</a><a href="#s-l">Lignées</a><a href="#s-e">Ennemis</a><a href="#s-pl">Planètes</a><a href="#s-dj">Donjons</a><a href="#s-bhd">Boss HD</a><a href="#s-dhd">Décors HD</a><a href="#s-d">Décors</a><a href="#s-m">Musique</a><a href="#s-s">Bruitages</a><a href="#s-a">Animations</a><a href="#s-x">Extras</a></nav>'
+ +H2("s-pro","Prologue (cinématique)","Six plans dans l'ordre, format portrait. Une seule image de référence par prompt, celle indiquée sur la carte. Les plans 4 et 5 se font à partir du plan 3 pour garder le même lieu.")+"".join(card(x) for x in PROC)
  +H2("s-h","Planches de héros")+"".join(card(s) for s in sheets)
  +H2("s-l","Lignées des héros 4★")+"".join(card(x) for x in LIN)
  +H2("s-e","Ennemis","Les plus urgents d'abord : ceux de Noël. Envoie-moi chaque image avec son numéro (« Ennemis 1 »…). Joins le sprite de Sorn ou du Colosse comme référence de style.")+"".join(card(x) for x in ENEMS)
