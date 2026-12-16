@@ -19,6 +19,23 @@ const RAIDW = { id: "dj-raid", n: "Destructeur ranimé par le Râle", sub: "Raid
 const RALEW = { id: "dj-rale", n: "L'Écho du Râle", sub: "Épreuve", desc: "Écoute-le. Quand il parle de souffle, garde-toi.", sky: ["#06040c", "#2a1040"], ground: "#0c0814", ball: ["#d8c8ff", "#14061c"], els: ["O"],
   tiers: [{ n: "Initiation", lv: 40 }, { n: "Épreuve", lv: 70 }, { n: "Cauchemar", lv: 100 }] };
 const RALE_N = "L'Écho du Râle";
+// ---- La Tour du Voile (fin de jeu, façon TOA) : 50 étages, une règle par étage, un boss tous les 10, remise à zéro chaque mois.
+// Récompense = cristaux de Nihil au premier passage du mois. Pas de relance aux gemmes : une défaite, on retente l'étage.
+const TOUR_N = 50, TOUR_BOSS = ["Le Gardien du vide", "Krynn alpha", "Le Traître du conseil", "Le Héraut du Dominion", "Xethir, dans le corps de Rhein"];
+const TOUR_POOL = ["Malfrat", "Chasseur de primes", "Vigile corporatiste", "Drone de sécurité", "Ver des glaces", "Spectre de givre", "Bête du vide", "Gardien de pierre", "Acolyte zélé", "Inquisiteur", "Golem de prière", "Salamandre", "Sbire de Vekar", "Noctis", "Noctis cuirassé", "Choriste macabre", "Mékhan déréglé", "Méduse de lumière", "Pillard", "Distorsion", "Sentinelle solaire", "Spectre ashkaari", "Garde de Xethir", "Cristal de Nihil"];
+const TOUR_MODS = [
+  { k: "atk", n: "Rage", d: "ATK ennemie +30 %" }, { k: "def", n: "Carapace", d: "DEF ennemie +60 %" }, { k: "hp", n: "Endurance", d: "PV ennemis +40 %" },
+  { k: "el", n: "Marée", d: "tous les ennemis ont le même élément" }, { k: "calme", n: "Accalmie", d: "aucune règle" }, { k: "nombre", n: "Horde", d: "une vague de plus" }];
+const NORETRY = new Set(["dj-rale", "dj-tour"]);
+const monthKey = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+function tourS() { const m = monthKey(); let T = S.tour; if (!T) T = S.tour = { m, f: 0, best: 0 }; if (T.m !== m) { T.m = m; T.f = 0; } return T; }
+const tourBoss = i => (i + 1) % 10 === 0;
+const tourR = (i, k) => (hash(tourS().m + ":" + i + ":" + k) % 10000) / 10000;
+const tourMod = i => tourBoss(i) ? { k: "boss", n: "Gardien", d: TOUR_BOSS[Math.floor(i / 10)] } : TOUR_MODS[Math.floor(tourR(i, "mod") * TOUR_MODS.length)];
+const tourEl = i => Object.keys(EL)[Math.floor(tourR(i, "el") * Object.keys(EL).length)];
+const tourNihil = i => tourBoss(i) ? 12 + 2 * Math.floor(i / 10) : 3 + Math.floor(i / 10);
+const TOURW = { id: "dj-tour", n: "La Tour du Voile", sub: "Fin de jeu", desc: "50 étages, une règle par étage. Remise à zéro chaque mois.", sky: ["#05030a", "#1a0f33"], ground: "#0a0712", ball: ["#ffd76a", "#2a1040"], els: ["O"],
+  tiers: Array.from({ length: TOUR_N }, (_, i) => ({ n: "Étage " + (i + 1), lv: 35 + Math.round(i * 1.6) })) };
 const RALE_CH = ["Retiens ton souffle, Tisseur. C'est le dernier.", "Le silence vient. Écoute-le.", "Tout souffle finit par s'éteindre.", "Respire encore. Une dernière fois.", "Je vais boire votre souffle.", "Le Voile se tait. Vous aussi, bientôt."];
 const RALE_OK = ["Frappe. Je te regarde faire.", "Vos lames me chatouillent.", "Encore debout ? Amusant.", "Je goûte votre peur.", "Ta lumière vacille, Tisseur.", "Xethir n'était qu'une voix. Je suis le chœur."];
 const RALE_FT = ["Tremblez. Votre fin approche.", "Je vais vous briser, un par un.", "Votre histoire s'arrête ici.", "Rien ne vous sauvera."];
@@ -28,6 +45,12 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16l", d: "16 décembre 2026", t: "La Tour du Voile", l: [
+    "Nouveau mode de fin de jeu, dans Donjons → Combats : la Tour du Voile. 50 étages qui montent du niveau 35 au niveau 113.",
+    "Chaque étage a sa règle (Rage, Carapace, Endurance, Marée, Horde ou Accalmie), et un Gardien t'attend tous les 10 étages.",
+    "Pas d'énergie, mais pas de relance aux gemmes non plus : si tu tombes, tu retentes l'étage. La Tour se reforme au début de chaque mois, avec de nouvelles règles.",
+    "Nouvelle monnaie : les cristaux de Nihil, gagnés au premier passage de chaque étage du mois, et en battant l'Écho du Râle. Ils serviront bientôt à la Forge."
+  ] },
   { v: "2026-12-16k", d: "16 décembre 2026", t: "La vipère du conseil", l: [
     "Le Traître du conseil change d'allure en phase 2 : robe déchirée, cheveux défaits, dague tenue à l'envers. Le masque tombe, le conseiller reste.",
     "Prologue : plus d'ombres de passants, mais Morn'zaar a enfin un son. La pluie et le brouhaha de la foule t'accueillent.",
@@ -320,9 +343,9 @@ const BZ = W => W.zones.length - 1;
 const zLv = (W, zi) => { const i = WORLDS.indexOf(W), nx = WORLDS[i + 1] ? WORLDS[i + 1].lv : W.lv + 14, span = Math.max(3, nx - W.lv - 1); return W.lv + Math.round(zi * span / Math.max(1, BZ(W))); };
 // Les combats grandissent avec l'histoire : 3, 4 puis 5 vagues par zone ; la zone de boss est un long parcours
 // (6, 8 puis 9 vagues) avec un lieutenant toutes les 3 vagues et le boss à la dernière.
-const nWaves = (wid, zi) => { if (wid === "dj-raid" || wid === "dj-rale") return 1; if (isDj(wid)) return 3; const W = WORLDS.find(w => w.id === wid); if (!W || SCRIPTED.has(wid)) return 3; const a = W.act || 1; return zi === BZ(W) ? [6, 8, 9][a - 1] : 2 + a; };
+const nWaves = (wid, zi) => { if (wid === "dj-raid" || wid === "dj-rale") return 1; if (wid === "dj-tour") return tourMod(zi).k === "nombre" ? 3 : 2; if (isDj(wid)) return 3; const W = WORLDS.find(w => w.id === wid); if (!W || SCRIPTED.has(wid)) return 3; const a = W.act || 1; return zi === BZ(W) ? [6, 8, 9][a - 1] : 2 + a; };
 const isBossZ = (wid, zi) => { if (isDj(wid)) return false; const W = WORLDS.find(w => w.id === wid); return !!W && zi === BZ(W); };
-const getW = w => w === "dj-raid" ? RAIDW : w === "dj-rale" ? RALEW : w === "dj-noel" ? NOELDJ : w === "dj-faille" ? failleW() : w === "dj-parade" ? PARADE : isDj(w) ? DONJONS.find(d => d.id === w) : WORLDS.find(v => v.id === w);
+const getW = w => w === "dj-raid" ? RAIDW : w === "dj-tour" ? TOURW : w === "dj-rale" ? RALEW : w === "dj-noel" ? NOELDJ : w === "dj-faille" ? failleW() : w === "dj-parade" ? PARADE : isDj(w) ? DONJONS.find(d => d.id === w) : WORLDS.find(v => v.id === w);
 const dayIdx = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
 const isWeekend = () => [0, 6].includes(new Date().getDay());
 const eventDj = () => DONJONS[dayIdx() % DONJONS.length].id; // donjon à butin ×2 du jour
@@ -330,6 +353,7 @@ const DJREW = {
   "dj-noel": t => [1, 2, 3, 5][t] + " à " + [2, 4, 6, 10][t] + " Flocons par ennemi" + (t === 3 ? " · boss : le Père Néon (4 % de chances qu'il te rejoigne, garanti à la 25ᵉ victoire)" : ""),
   "dj-parade": () => "Mékhans dorés en masse",
   "dj-faille": () => "Gemmes, Larmes, Éclats · héros rares de l'élément",
+  "dj-tour": t => tourMod(t).n + " · " + tourMod(t).d + " · " + tourNihil(t) + " Nihil",
   "dj-rale": t => ["Rythme fixe : il charge tous les 3 tours", "Rythme irrégulier, et il ment parfois", "Rythme imprévisible, il ment souvent, il frappe fort"][t] + " · sans relance · " + [2, 3, 5][t] + " Larmes, " + [6, 9, 13][t] + " Éclats, " + [2, 4, 6][t] + " gemmes par victoire",
   "dj-xp": t => ["Mékhans d'exercice", "Mékhans d'exercice, rares d'élite", "Mékhans d'élite", "Mékhans d'élite, dorés très rares", "Mékhans d'élite, dorés rares"][t],
   ...Object.fromEntries([..."FETDLO"].map(e => ["dj-xp-" + e, t => ["Mékhans d'exercice", "Mékhans d'exercice, rares d'élite", "Mékhans d'élite", "Mékhans d'élite, dorés très rares", "Mékhans d'élite, dorés rares"][t] + " de l'élément"])),
@@ -723,7 +747,7 @@ function card(u, extra) { const d = DEF[u.id]; return `<div class="uc r${u.s} ${
 // Assez pour jouer matin, midi et soir : 1 point toutes les 4 minutes, réserve qui grandit avec le niveau.
 const EN_MIN = 4, enMax = () => Math.min(120, 40 + 2 * S.lvl);
 function enNow() { if (!S.en) S.en = { v: enMax(), t: Date.now() }; const m = enMax(); if (S.en.v >= m) { S.en.t = Date.now(); return S.en.v; } const g = Math.floor((Date.now() - S.en.t) / (EN_MIN * 60000)); if (g > 0) { S.en.v = Math.min(m, S.en.v + g); S.en.t += g * EN_MIN * 60000; if (S.en.v >= m) S.en.t = Date.now(); } return S.en.v; }
-function enCost(wid, zi) { if (wid === "dj-raid") return 0; if (wid === "dj-noel") return [5, 7, 9, 12][zi] || 6; if (wid === "dj-faille") return 8; if (wid === "dj-rale") return [6, 9, 12][zi]; if (wid === "dj-parade") return 6; if (isDj(wid)) return [4, 6, 8, 10, 12][zi]; const wi = WORLDS.findIndex(w => w.id === wid); return 3 + Math.floor(wi / 2) + (isBossZ(wid, zi) ? 2 : 0); }
+function enCost(wid, zi) { if (wid === "dj-raid" || wid === "dj-tour") return 0; if (wid === "dj-noel") return [5, 7, 9, 12][zi] || 6; if (wid === "dj-faille") return 8; if (wid === "dj-rale") return [6, 9, 12][zi]; if (wid === "dj-parade") return 6; if (isDj(wid)) return [4, 6, 8, 10, 12][zi]; const wi = WORLDS.findIndex(w => w.id === wid); return 3 + Math.floor(wi / 2) + (isBossZ(wid, zi) ? 2 : 0); }
 const enNext = () => fmtDur(EN_MIN * 60000 - (Date.now() - S.en.t));
 // ================= Événement : Noël à Morn'zaar =================
 const NOEL = { start: new Date(2026, 11, 1).getTime(), end: new Date(2027, 0, 7).getTime() };
@@ -829,6 +853,7 @@ VIEWS.donj = () => {
   else if (tab === "mek") body = `<p class="muted djhint">De quoi nourrir tes héros : les mékhans se fusionnent pour donner de l'expérience.</p>${mek.map(dj => djBtn(dj, x2(dj.id))).join("")}${isWeekend() ? djBtn(PARADE, "Week-end") : ""}`;
   else if (tab === "tre") body = `<p class="muted djhint">Zels, éclats d'évolution et Larmes du Souffle.</p>${tre.map(dj => djBtn(dj, x2(dj.id))).join("")}`;
   else body = `<div class="sec">Raid</div><button class="world raidb" data-a="nav" data-x="raid">${ballOf("dj-raid", "#e0b0ff", "#3a0a4a")}<span class="grow"><h3>Raid · Destructeur</h3><small>Increvable · classement des Braves · ${RAID_TRIES - raidS().n}/${RAID_TRIES} essais</small></span><span class="prog">${raidS().best ? fmt(raidS().best) : "—"}</span></button>
+    <div class="sec">Fin de jeu</div><button class="world" data-a="nav" data-x="tour">${ballOf("dj-tour", "#ffd76a", "#2a1040")}<span class="grow"><h3>La Tour du Voile <span class="evt">Nouveau</span></h3><small>50 étages · une règle par étage · remise à zéro chaque mois</small></span><span class="prog">${tourS().f}/${TOUR_N}</span></button>
     <div class="sec">Épreuves</div>${djBtn(RALEW, "Nouveau")}
     <div class="sec">Défis</div><div class="soon"><b>Mode Défi</b><span>Prochainement</span><p>Des équipes fixes de plus en plus coriaces, un classement personnel, et peut-être les équipes de tes amis à affronter.</p></div>`;
   $("#view").innerHTML = `<div class="hero" style="height:130px"><canvas id="heroc" data-w="dj-xp"></canvas><div class="t"><h1 style="font-size:26px">Donjons</h1><p>Entraînement, butin et événements</p></div></div>${tabs}${body}`;
@@ -918,7 +943,21 @@ VIEWS.quetes = () => {
   <div class="btns"><button class="gold" data-a="qbonus" ${all && !S.q.bonus ? "" : "disabled"}>${S.q.bonus ? "Bonus du jour récupéré" : "Bonus : les 3 quêtes · +5 gemmes, +2 composants"}</button></div>
   <div class="sec">Succès</div>${ACH.map((a, i) => { const v = achVal(a[0]), ok = v >= a[1]; return `<div class="bld ${S.ach[i] ? "int" : ""}"><div class="row"><span class="grow"><b>${a[2]}</b><br><small class="muted">${{ wins: "Victoires", sparks: "Sparks", seen: "Héros rencontrés", six: "Héros 6★", hab: "Habitabilité de la Tanière (%)", boss: "Boss vaincus", dj: "Combats de donjon", harvest: "Récoltes à la Tanière" }[a[0]]} : ${fmt(Math.min(v, a[1]))} / ${fmt(a[1])}</small></span><button class="gold" data-a="aclaim" data-x="${i}" ${S.ach[i] || !ok ? "disabled" : ""}>${S.ach[i] ? "✓" : "+" + a[3]}</button></div></div>`; }).join("")}`;
 };
+// La Tour : la liste des étages, du plus haut au plus bas, l'étage en cours mis en avant.
+VIEWS.tour = () => {
+  const T = tourS(), d = new Date(), nx = new Date(d.getFullYear(), d.getMonth() + 1, 1), left = Math.ceil((nx - d) / 864e5) + " j";
+  const fl = i => { const M = tourMod(i), done = i < T.f, cur = i === T.f, lock = i > T.f, b = tourBoss(i);
+    return `<button class="zone tfl${cur ? " cur" : ""}${b ? " tboss" : ""}" data-a="${lock ? "tlock" : "zone"}" data-x="dj-tour|${i}" ${lock ? 'style="opacity:.5"' : ""}><span><span class="f" style="font-size:16px">Étage ${i + 1}${b ? " · " + esc(M.d) : ""}</span><br><small style="font:400 13px Barlow;color:var(--mute)">${b ? "Gardien de la Tour" : esc(M.n) + " · " + esc(M.d)} · Niv. ${TOURW.tiers[i].lv}</small></span><span class="ok">${done ? "✓" : `<span class="nih"></span>${tourNihil(i)}`}</span></button>`; };
+  $("#view").innerHTML = `<div class="hero" style="height:150px"><canvas id="heroc" data-bg="voile-b"></canvas><div class="t"><h1 style="font-size:24px">La Tour du Voile</h1><p>Fin de jeu · remise à zéro dans ${left}</p></div></div>
+  <p class="story">Chaque étage a sa règle. Pas de relance aux gemmes : si tu tombes, tu retentes l'étage. Les cristaux de Nihil se gagnent au premier passage de chaque mois.</p>
+  <div class="row raidst"><div class="panel grow"><small>Étage atteint</small><b>${T.f}/${TOUR_N}</b></div><div class="panel grow"><small>Cristaux de Nihil</small><b><span class="nih"></span> ${fmt(S.nihil || 0)}</b></div></div>
+  ${T.f < TOUR_N ? `<button class="gold wide" data-a="zone" data-x="dj-tour|${T.f}">Monter à l'étage ${T.f + 1}</button>` : `<div class="panel" style="text-align:center"><b>Sommet atteint !</b> La Tour se reforme le mois prochain.</div>`}
+  <div class="sec">Étages</div>${Array.from({ length: TOUR_N }, (_, i) => TOUR_N - 1 - i).map(fl).join("")}
+  <div class="btns"><button class="ghost" data-a="nav" data-x="donj">Retour aux donjons</button></div>`;
+  const cur = $("#view .tfl.cur"); if (cur) setTimeout(() => cur.scrollIntoView({ block: "center" }), 60);
+};
 VIEWS.zones = wid => {
+  if (wid === "dj-tour") return VIEWS.tour();
   const isD = isDj(wid), W = getW(wid);
   const zl = (isD ? W.tiers : W.zones).map((z, i) => {
     const nm = isD ? "Palier " + (i + 1) + " · " + z.n : z, lv = isD ? z.lv : zLv(W, i), lock = i > 0 && !S.clr[wid + (i - 1)], ok = S.clr[wid + i];
@@ -1110,7 +1149,7 @@ const bgOk = im => im && im.complete && im.naturalWidth ? im : null;
 // décor : variante « -b » pour la seconde moitié des zones (et le boss) quand elle existe
 // décors : base, puis variantes « -m », « -n » (milieu) et « -b » (fin et boss) si elles existent, réparties sur les zones
 const BGALIAS = { orya2: "aurora" }; // leur propre décor d'abord, puis les variantes du monde lié
-const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w => w.id === wid); if (W) { const bk = BGALIAS[wid] || wid; if (zi === W.zones.length - 1 && bgOk(BGIMG[bk + "-z"])) return bgOk(BGIMG[bk + "-z"]); /* décor dédié au combat final */ const vs = [BGIMG[wid] ? wid : bk, bk + "-m", bk + "-n", bk + "-b"].map(k => bgOk(BGIMG[k])).filter(Boolean); if (vs.length) return vs[Math.min(vs.length - 1, Math.floor(zi * vs.length / W.zones.length))]; } if (wid === "dj-rale") return bgOk(BGIMG["voile-n"]) || bgOk(BGIMG.voile); return bgOk(BGIMG[wid] || (isDj(wid) && BGIMG.donjon)); };
+const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w => w.id === wid); if (W) { const bk = BGALIAS[wid] || wid; if (zi === W.zones.length - 1 && bgOk(BGIMG[bk + "-z"])) return bgOk(BGIMG[bk + "-z"]); /* décor dédié au combat final */ const vs = [BGIMG[wid] ? wid : bk, bk + "-m", bk + "-n", bk + "-b"].map(k => bgOk(BGIMG[k])).filter(Boolean); if (vs.length) return vs[Math.min(vs.length - 1, Math.floor(zi * vs.length / W.zones.length))]; } if (wid === "dj-rale") return bgOk(BGIMG["voile-n"]) || bgOk(BGIMG.voile); if (wid === "dj-tour") { const ks = ["vydos-b", "eralith-b", "coeur", "s82-b", "voile-b"]; return bgOk(BGIMG[ks[Math.min(4, Math.floor((zi || 0) / 10))]]) || bgOk(BGIMG.voile); } return bgOk(BGIMG[wid] || (isDj(wid) && BGIMG.donjon)); };
 function drawCover(x, im, W, H, t, ay = 0.6) { const s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.04, w = im.naturalWidth * s, h = im.naturalHeight * s; x.imageSmoothingEnabled = false; x.drawImage(im, (W - w) / 2 + Math.sin(t * 0.0002) * W * 0.01, (H - h) * ay, w, h); }
 const ATKIMG = {}; for (const k in (window.ATKART || {})) { const im = new Image(); im.src = window.ATKART[k]; ATKIMG[k] = im; }
 let MUS = null, MUSK = "";
@@ -1262,6 +1301,15 @@ function withPh(e, wid) {
   e.ph = 0; return e;
 }
 function makeWave(wid, zi, k, lv) {
+  if (wid === "dj-tour") {
+    const M = tourMod(zi), last = k === nWaves(wid, zi) - 1, elOf = j => M.k === "el" ? tourEl(zi) : Object.keys(EL)[Math.floor(tourR(zi, "e" + k + j) * 6) % Object.keys(EL).length];
+    const mob = j => mkEnemy(TOUR_POOL[Math.floor(tourR(zi, "m" + k + j) * TOUR_POOL.length)], elOf(j), lv, false, "h", "humain");
+    let w = Array.from({ length: 3 }, (_, j) => mob(j));
+    if (last && M.k === "boss") { const b = mkEnemy(TOUR_BOSS[Math.floor(zi / 10)], tourEl(zi), lv + 3, true, "h", "humain"); b.max = b.hp = Math.round(b.max * 1.5); w = [mob(0), b, mob(2)]; }
+    else if (last) { const e = w[1]; e.max = e.hp = Math.round(e.max * 1.8); e.atk = Math.round(e.atk * 1.15); e.elite = 1; }
+    w.forEach(e => { if (M.k === "atk") e.atk = Math.round(e.atk * 1.3); if (M.k === "def") e.def = Math.round(e.def * 1.6); if (M.k === "hp") e.max = e.hp = Math.round(e.max * 1.4); });
+    return w;
+  }
   if (wid === "dj-rale") { const e = mkEnemy(RALE_N, "O", lv, true, "c"); e.max = e.hp = Math.round(e.max * 5); if (zi === 2) e.atk = Math.round(e.atk * 1.15); Object.assign(e, { rale: 1, rc: 0, rn: 2, charge: false }); return [e]; }
   if (wid === "dj-raid") { const e = mkEnemy(RAID_N[1], "O", 50, true, "h", "mekhan"); Object.assign(e, { raid: 1, ph: 1, pm: 1, a0: 1250, atk: 1250, def: 600, max: 1e9, hp: 1e9, static: 1 }); return [e]; }
   if (wid === "dj-noel") { const n = ri(2, Math.min(5, 3 + zi)); if (k === 2 && zi === 3) { const b = mkEnemy("Père Néon", "D", lv + 5, true, "h", "humain"); return [mkEnemy("Renne mécanique", "F", lv + 2, false, "h", "mekhan"), b, mkEnemy("Livreur pressé", "D", lv + 2, false, "h", "humain")]; } if (k === 2) { const b = mkEnemy("Mékhan-traîneau de Corvin", "L", lv + 3, true, "h", "mekhan"); return [mkEnemy("Lutin de ferraille", "T", lv, false, "h", "mekhan"), b, mkEnemy("Bonhomme de neige mékhan", "E", lv, false, "h", "mekhan")]; } return Array.from({ length: n }, () => mkEnemy(pick(["Lutin de ferraille", "Bonhomme de neige mékhan", "Renne mécanique", "Livreur pressé"]), pick(["E", "L", "T", "F"]), lv, false, pick(["h", "c"]), pick(["mekhan", "humain"]))); }
@@ -1645,7 +1693,10 @@ function victory() {
   try { music("victory"); } catch (e) {}
   B.phase = "done"; sfx("win");
   const key = B.wid + B.zi, first = !S.clr[key];
-  let gems = 0; if (isDj(B.wid) && first) gems = 2 + B.zi; else if (first) gems = isBossZ(B.wid, B.zi) ? 10 : 2; else if (Math.random() < 0.12) gems = 1;
+  let gems = 0, nih = 0; if (B.wid === "dj-tour") { const T = tourS(); if (B.zi === T.f) { T.f++; T.best = Math.max(T.best || 0, T.f); nih = tourNihil(B.zi); if (tourBoss(B.zi)) gems = 5; } }
+  else if (B.wid === "dj-rale") nih = [2, 4, 7][B.zi];
+  if (nih) { S.nihil = (S.nihil || 0) + nih; }
+  if (B.wid === "dj-tour") {} else if (isDj(B.wid) && first) gems = 2 + B.zi; else if (first) gems = isBossZ(B.wid, B.zi) ? 10 : 2; else if (Math.random() < 0.12) gems = 1;
   S.clr[key] = (S.clr[key] || 0) + 1; S.wins++; bump("wins"); bump("sparks", B.sparks); if (B.enemies.some(e => e.boss) || B.waves[B.waves.length - 1].some(e => e.boss)) bump("boss"); if (isDj(B.wid)) bump("dj");
   const fer = Math.round(6 + B.lv * 0.6 * rnd(0.8, 1.2)), comp = Math.random() < (isBossZ(B.wid, B.zi) || isDj(B.wid) ? 0.5 : 0.15) ? 1 : 0; S.res.fer += fer; S.res.comp += comp;
   if (first && isBossZ(B.wid, B.zi)) B.drops.push("larme");
@@ -1676,9 +1727,9 @@ function victory() {
   setTimeout(() => {
     endBattle(); go("zones", wid);
     modal(`<div class="res-sheet"><h2 class="f">Victoire !</h2><p style="text-align:center;color:var(--mute);margin:4px 0 12px">${tu} tour${tu > 1 ? "s" : ""} · ${sp} Spark${sp > 1 ? "s" : ""}${pl ? ` · <b style="color:var(--cyan)">Niveau ${S.lvl} !</b>` : ""}</p>
-    <div class="mats" style="justify-content:center"><span class="mat"><span class="zel"></span>+${fmt(B_last.zel)}</span>${gems ? `<span class="mat"><span class="gem"></span>+${gems} gemmes</span>` : ""}${lp ? `<span class="mat">+${lp} pts de Lien</span>` : ""}<span class="mat">+${xp} XP / unité</span></div>
+    <div class="mats" style="justify-content:center"><span class="mat"><span class="zel"></span>+${fmt(B_last.zel)}</span>${gems ? `<span class="mat"><span class="gem"></span>+${gems} gemmes</span>` : ""}${nih ? `<span class="mat"><span class="nih"></span>+${nih} Nihil</span>` : ""}${lp ? `<span class="mat">+${lp} pts de Lien</span>` : ""}<span class="mat">+${xp} XP / unité</span></div>
     <div class="sec">Dégâts par unité · total ${fmt(tot)}</div><div class="panel" style="margin:0 0 10px">${lines}</div>${got.length ? `<div class="sec">Butin</div><div class="mats">${got.join("")}</div>` : ""}
-    <div class="btns"><button class="gold" data-a="again" data-x="${wid}|${zi}">Rejouer</button><button data-a="close">Continuer</button></div></div>`);
+    <div class="btns">${wid === "dj-tour" ? (tourS().f < TOUR_N ? `<button class="gold" data-a="again" data-x="dj-tour|${tourS().f}">Étage ${tourS().f + 1}</button>` : "") : `<button class="gold" data-a="again" data-x="${wid}|${zi}">Rejouer</button>`}<button data-a="close">Continuer</button></div></div>`);
   }, 600);
   B_last = { zel: B.zel };
 }
@@ -1687,7 +1738,7 @@ function defeat() {
   if (B && B.raid) return raidEnd();
   try { music("defeat"); } catch (e) {}
   B.phase = "done";
-  if (B.wid === "dj-rale") return modal(`<div class="res-sheet"><h2 class="f" style="color:var(--red)">Défaite…</h2><p style="text-align:center">L'Écho se tait. Une épreuve ne se rattrape pas : on la recommence depuis le début.</p>
+  if (NORETRY.has(B.wid)) return modal(`<div class="res-sheet"><h2 class="f" style="color:var(--red)">Défaite…</h2><p style="text-align:center">${B.wid === "dj-tour" ? "La Tour te recrache. Un étage ne se rattrape pas : on le retente depuis le début." : "L'Écho se tait. Une épreuve ne se rattrape pas : on la recommence depuis le début."}</p>
   <div class="btns"><button class="gold" data-a="again" data-x="${B.wid}|${B.zi}">Recommencer</button><button class="ghost" data-a="giveup">Abandonner</button></div></div>`);
   modal(`<div class="res-sheet"><h2 class="f" style="color:var(--red)">Défaite…</h2><p style="text-align:center">Toute l'équipe est à terre. Mira te lancerait un caillou en te demandant pourquoi.</p>
   <div class="btns"><button class="gold" data-a="revive" ${S.gems < 1 ? "disabled" : ""}>Ranimer l'équipe (1 gemme)</button><button class="ghost" data-a="giveup">Abandonner</button></div></div>`);
@@ -2179,6 +2230,7 @@ const ACT = {
   patch: () => patchSheet(true),
   prolo: () => prologue(() => go("plus")),
   dtab: k => { UI.dtab = k; go("donj"); },
+  tlock: () => toast("Termine d'abord l'étage du dessous"),
   flasht: () => { S.flash = flashK() ? "off" : "doux"; save(); toast(S.flash === "off" ? "Flashs lumineux coupés" : "Flashs lumineux atténués"); go("plus"); },
   fxt: () => { S.fx = S.fx === "lite" ? "full" : "lite"; save(); toast(S.fx === "lite" ? "Effets de combat légers (plus fluide sur les petits appareils)" : "Effets de combat complets"); go("plus"); },
   animt: () => { S.anim = S.anim === "on" ? "auto" : "on"; save(); animCls(); toast(S.anim === "on" ? "Animations forcées, même si ton appareil demande moins de mouvement" : "Animations selon le réglage de ton appareil"); go("plus"); },
@@ -2233,7 +2285,7 @@ const ACT = {
     S.squad = [lead.u].concat(others.map(u => u.u)); S.mats[DEF[id].el] = 2; save(); closeModal(); go("monde");
     toast("Ton équipe est prête. Direction Morn'zaar !"); setTimeout(cloudAsk, 2500);
   },
-  revive: () => { if (S.gems < 1 || !B || B.wid === "dj-rale") return; S.gems--; save(); renderTop(); closeModal(); B.allies.forEach(a => { a.dead = false; a.hp = a.max; a.st = {}; a.bb = a.sbbOk ? a.cost * 2 : a.cost; a.acted = false; a.guard = false; }); B.phase = "player"; bannerTxt("Retour au combat !", "#5ee6d0"); updCards(); if (B.auto) autoPlay(); },
+  revive: () => { if (S.gems < 1 || !B || NORETRY.has(B.wid)) return; S.gems--; save(); renderTop(); closeModal(); B.allies.forEach(a => { a.dead = false; a.hp = a.max; a.st = {}; a.bb = a.sbbOk ? a.cost * 2 : a.cost; a.acted = false; a.guard = false; }); B.phase = "player"; bannerTxt("Retour au combat !", "#5ee6d0"); updCards(); if (B.auto) autoPlay(); },
   giveup: () => { if (B && B.raid) { closeModal(); return raidEnd(); } closeModal(); const w = B ? B.wid : "monde"; endBattle(); go("zones", w); }
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (b.closest("#cards")) return; const f = ACT[b.dataset.a]; if (f) { sfx("tap"); f(b.dataset.x, b); } });
