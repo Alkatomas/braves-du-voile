@@ -262,3 +262,5 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .pro-who.clear{filter:none;color:#ff9a3c}
 .pro.pro-past .pro-box{border-color:#3a4a5a;animation:none}
 .pro.pro-past .pro-txt{color:#e8eef6!important;font-weight:500;font-size:15px}
+
+.djtabs button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;padding:4px 2px;min-height:50px}.djtabs button i{font-style:normal;font-size:17px;line-height:1}.djhint{font-size:13px;margin:0 0 8px}

@@ -28,6 +28,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16g", d: "16 décembre 2026", t: "Des donjons bien rangés", l: [
+    "L'onglet Donjons se range en quatre sous-pages : Événements (Noël, butin du jour, Parade, failles), Mékhans (tous les donjons d'expérience), Trésors (zels, éclats, Larmes) et Combats (raid, épreuves, défis)."
+  ] },
   { v: "2026-12-16f", d: "16 décembre 2026", t: "Tire le fil", l: [
     "Nouvelle invocation : plus de mains dans la brèche. Un fil de lumière en pend : glisse vers le bas pour le tirer, et quelqu'un te répond depuis l'autre côté du Voile. Un simple toucher le tire tout seul, et « Passer » reste là.",
     "La couleur du fil annonce la rareté… et parfois, elle change en cours de route.",
@@ -793,18 +796,24 @@ VIEWS.monde = () => {
 };
 const ballOf = (id, c1, c2) => (window.PLANET || {})[id] ? `<img class="planet" src="${PLANET[id]}" alt="">` : `<span class="ball" style="background:radial-gradient(circle at 35% 35%,${c1},${c2})"></span>`;
 const djBtn = (dj, tag) => { const done = dj.tiers.filter((_, z) => S.clr[dj.id + z]).length; return `<button class="world" data-a="world" data-x="${dj.id}">${ballOf(dj.id, dj.ball[0], dj.ball[1])}<span class="grow"><h3>${esc(dj.n)}${tag ? ` <span class="evt">${tag}</span>` : ""}</h3><small>${esc(dj.sub)} · ${esc(dj.desc)}</small></span><span class="prog">${done}/${dj.tiers.length}</span></button>`; };
+// Donjons rangés en sous-pages : Événements, Mékhans (expérience), Trésors (zels, éclats, larmes), Combats (raid, épreuves, défis).
+const DJTABS = [["evt", "✦", "Événements"], ["mek", "⚙", "Mékhans"], ["tre", "◆", "Trésors"], ["cbt", "⚔", "Combats"]];
 VIEWS.donj = () => {
-  const ev = eventDj(), f = S.faille && S.faille.exp > Date.now() ? S.faille : null;
-  $("#view").innerHTML = `<div class="hero" style="height:130px"><canvas id="heroc" data-w="dj-xp"></canvas><div class="t"><h1 style="font-size:26px">Donjons</h1><p>Entraînement, butin et événements</p></div></div>
-  <div class="sec">Événements</div>${noelOn() ? `<button class="world noelb" data-a="nav" data-x="noel">${ballOf("dj-noel", "#ffffff", "#c43a3a")}<span class="grow"><h3>Noël à Morn'zaar <span class="evt">Limité</span></h3><small>Calendrier de l'Avent, donjon festif et boutique de Flocons</small></span><span class="prog">${fmt(S.ev.flo)} ❄</span></button>` : ""}
-  <button class="world raidb" data-a="nav" data-x="raid">${ballOf("dj-raid", "#e0b0ff", "#3a0a4a")}<span class="grow"><h3>Raid · Destructeur <span class="evt">Nouveau</span></h3><small>Increvable · classement des Braves · ${RAID_TRIES - raidS().n}/${RAID_TRIES} essais</small></span><span class="prog">${raidS().best ? fmt(raidS().best) : "—"}</span></button>
-  ${djBtn(DONJONS.find(d => d.id === ev), "Butin ×2 aujourd'hui")}
-  ${isWeekend() ? djBtn(PARADE, "Week-end") : `<div class="panel muted">La <b>Parade dorée</b> revient le week-end : des mékhans dorés par dizaines.</div>`}
-  <div class="sec">Failles temporaires</div>
-  ${f ? `${djBtn(failleW(), "Expire dans " + fmtDur(f.exp - Date.now()))}` : `<div class="panel muted">Aucune faille ouverte. Aménage le <b>Poste de guet</b> de la Tanière pour en repérer (${keysNow()} clé${keysNow() > 1 ? "s" : ""} de faille).</div>`}
-  <div class="sec">Donjons permanents</div>${DONJONS.map(dj => djBtn(dj, dj.id === ev ? "×2" : "")).join("")}
-  <div class="sec">Épreuves</div>${djBtn(RALEW, "Nouveau")}
-  <div class="sec">Défis</div><div class="soon"><b>Mode Défi</b><span>Prochainement</span><p>Des équipes fixes de plus en plus coriaces, un classement personnel, et peut-être les équipes de tes amis à affronter.</p></div>`;
+  const ev = eventDj(), f = S.faille && S.faille.exp > Date.now() ? S.faille : null, tab = UI.dtab || "evt";
+  const x2 = id => id === ev ? "Butin ×2 aujourd'hui" : "";
+  const mek = DONJONS.filter(d => d.id.startsWith("dj-xp")), tre = DONJONS.filter(d => !d.id.startsWith("dj-xp"));
+  const tabs = `<div class="utabs djtabs">${DJTABS.map(([k, ic, n]) => `<button class="${tab === k ? "on" : ""}" data-a="dtab" data-x="${k}"><i>${ic}</i>${n}</button>`).join("")}</div>`;
+  let body = "";
+  if (tab === "evt") body = `${noelOn() ? `<button class="world noelb" data-a="nav" data-x="noel">${ballOf("dj-noel", "#ffffff", "#c43a3a")}<span class="grow"><h3>Noël à Morn'zaar <span class="evt">Limité</span></h3><small>Calendrier de l'Avent, donjon festif et boutique de Flocons</small></span><span class="prog">${fmt(S.ev.flo)} ❄</span></button>` : ""}
+    <div class="sec">Butin du jour</div>${djBtn(DONJONS.find(d => d.id === ev), "Butin ×2 aujourd'hui")}
+    <div class="sec">Week-end</div>${isWeekend() ? djBtn(PARADE, "Week-end") : `<div class="panel muted">La <b>Parade dorée</b> revient le week-end : des mékhans dorés par dizaines.</div>`}
+    <div class="sec">Failles temporaires</div>${f ? `${djBtn(failleW(), "Expire dans " + fmtDur(f.exp - Date.now()))}` : `<div class="panel muted">Aucune faille ouverte. Aménage le <b>Poste de guet</b> de la Tanière pour en repérer (${keysNow()} clé${keysNow() > 1 ? "s" : ""} de faille).</div>`}`;
+  else if (tab === "mek") body = `<p class="muted djhint">De quoi nourrir tes héros : les mékhans se fusionnent pour donner de l'expérience.</p>${mek.map(dj => djBtn(dj, x2(dj.id))).join("")}${isWeekend() ? djBtn(PARADE, "Week-end") : ""}`;
+  else if (tab === "tre") body = `<p class="muted djhint">Zels, éclats d'évolution et Larmes du Souffle.</p>${tre.map(dj => djBtn(dj, x2(dj.id))).join("")}`;
+  else body = `<div class="sec">Raid</div><button class="world raidb" data-a="nav" data-x="raid">${ballOf("dj-raid", "#e0b0ff", "#3a0a4a")}<span class="grow"><h3>Raid · Destructeur</h3><small>Increvable · classement des Braves · ${RAID_TRIES - raidS().n}/${RAID_TRIES} essais</small></span><span class="prog">${raidS().best ? fmt(raidS().best) : "—"}</span></button>
+    <div class="sec">Épreuves</div>${djBtn(RALEW, "Nouveau")}
+    <div class="sec">Défis</div><div class="soon"><b>Mode Défi</b><span>Prochainement</span><p>Des équipes fixes de plus en plus coriaces, un classement personnel, et peut-être les équipes de tes amis à affronter.</p></div>`;
+  $("#view").innerHTML = `<div class="hero" style="height:130px"><canvas id="heroc" data-w="dj-xp"></canvas><div class="t"><h1 style="font-size:26px">Donjons</h1><p>Entraînement, butin et événements</p></div></div>${tabs}${body}`;
 };
 // ---- Raid : le Destructeur ranimé par le Râle ----
 function raidS() { const t = today(); let R = S.raid; if (!R) R = S.raid = { day: t, n: 0, best: 0, pal: {}, id: Math.random().toString(36).slice(2, 12), nm: "" }; if (R.day !== t) { R.day = t; R.n = 0; } return R; }
@@ -2078,6 +2087,7 @@ const ACT = {
   raidnm: () => raidNameSheet(false),
   patch: () => patchSheet(true),
   prolo: () => prologue(() => go("plus")),
+  dtab: k => { UI.dtab = k; go("donj"); },
   flasht: () => { S.flash = flashK() ? "off" : "doux"; save(); toast(S.flash === "off" ? "Flashs lumineux coupés" : "Flashs lumineux atténués"); go("plus"); },
   fxt: () => { S.fx = S.fx === "lite" ? "full" : "lite"; save(); toast(S.fx === "lite" ? "Effets de combat légers (plus fluide sur les petits appareils)" : "Effets de combat complets"); go("plus"); },
   animt: () => { S.anim = S.anim === "on" ? "auto" : "on"; save(); animCls(); toast(S.anim === "on" ? "Animations forcées, même si ton appareil demande moins de mouvement" : "Animations selon le réglage de ton appareil"); go("plus"); },
