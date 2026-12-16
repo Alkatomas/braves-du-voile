@@ -45,6 +45,13 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16m", d: "16 décembre 2026", t: "L'Atelier de Tariq", l: [
+    "Les équipements arrivent ! Chaque héros a trois emplacements : une arme (ATK), une armure (PV et DEF) et un accessoire (REC et un effet).",
+    "Les effets : critiques, dégâts des Sparks, dégâts reçus réduits, régénération, ATK, DEF ou jauge BB par tour. Les accessoires en ont toujours un, les armes et armures à partir de 4★.",
+    "Où les trouver : dans la Tour du Voile (un objet garanti au premier passage de chaque étage), contre l'Écho du Râle, ou à l'Atelier de Tariq (Unités → Équipement), qui forge avec tes cristaux de Nihil.",
+    "On améliore un objet jusqu'à +10 avec des Nihil et des zels (+8 % de stats par niveau). Un objet en trop se démantèle en Nihil.",
+    "Touche un emplacement dans la fiche d'un héros pour l'équiper. Les bonus apparaissent en vert sous ses stats."
+  ] },
   { v: "2026-12-16l", d: "16 décembre 2026", t: "La Tour du Voile", l: [
     "Nouveau mode de fin de jeu, dans Donjons → Combats : la Tour du Voile. 50 étages qui montent du niveau 35 au niveau 113.",
     "Chaque étage a sa règle (Rage, Carapace, Endurance, Marée, Horde ou Accalmie), et un Gardien t'attend tous les 10 étages.",
@@ -380,7 +387,8 @@ function load() { try { const t = localStorage.getItem(KEY); if (t) { S = Object
 function migrate() { // Jared (79) fusionné dans Kael (1)
   S.units.forEach(u => { if (u.id === 79) u.id = 1; }); if (S.seen[79]) { S.seen[1] = 1; delete S.seen[79]; } if (S.maxs && S.maxs[79]) { S.maxs[1] = Math.max(S.maxs[1] || 0, S.maxs[79]); delete S.maxs[79]; }
   S.units = S.units.filter(u => DEF[u.id]); S.squad = S.squad.filter(uid => S.units.some(u => u.u === uid));
-  S.lock = S.lock || {}; S.tsel = S.tsel || 0; S.teams = S.teams || [S.squad.slice(), [], [], []]; S.teams = S.teams.map(t => (t || []).filter(uid => S.units.some(u => u.u === uid))); while (S.teams.length < NTEAMS) S.teams.push([]); }
+  S.lock = S.lock || {}; S.tsel = S.tsel || 0; S.teams = S.teams || [S.squad.slice(), [], [], []]; S.teams = S.teams.map(t => (t || []).filter(uid => S.units.some(u => u.u === uid))); while (S.teams.length < NTEAMS) S.teams.push([]);
+  (S.eq || []).forEach(it => { if (it.on && !S.units.some(u => u.u === it.on)) it.on = 0; }); }
 const NTEAMS = 4;
 // Une unité est protégée si elle est verrouillée ou dans une des équipes : ni fusion, ni vente, ni doublon d'évolution
 const inTeam = uid => S.squad.includes(uid) || (S.teams || []).some(t => t.includes(uid)), prot = uid => !!(S.lock && S.lock[uid]) || inTeam(uid);
@@ -966,10 +974,75 @@ VIEWS.zones = wid => {
   }).join("");
   $("#view").innerHTML = `<button class="ghost" data-a="nav" data-x="${wid === "dj-noel" ? "noel" : isD ? "donj" : "monde"}">${wid === "dj-noel" ? "← Noël" : isD ? "← Donjons" : "← Histoire"}</button><div class="hero" style="height:120px;margin-top:10px"><canvas id="heroc" data-w="${wid}"></canvas><div class="t"><h1 style="font-size:24px">${esc(W.n)}</h1><p>${esc(W.sub)}</p></div></div>${W.story ? `<p class="story">${esc(W.story)}</p>` : ""}${zl}`;
 };
+// ================= Équipements (fin de jeu) =================
+// 3 emplacements par héros : arme (ATK), armure (PV, DEF), accessoire (REC + un effet). Effets aussi sur armes et armures 4★+.
+// Trouvés dans la Tour du Voile et contre l'Écho du Râle, ou fabriqués à l'Atelier de Tariq avec des cristaux de Nihil.
+const EQ_SLOTS = { arme: { n: "Arme", ic: "⚔" }, armure: { n: "Armure", ic: "⛨" }, acc: { n: "Accessoire", ic: "◈" } };
+const EQ_NAMES = {
+  arme: [, "Couteau de ferrailleur", "Vibrolame de contrebande", "Fusil à impulsion", "Lame ashkaari", "Fil-de-Souffle"],
+  armure: [, "Veste rapiécée", "Gilet de cuir de Morn'zaar", "Plastron de milicien", "Cuirasse auren", "Manteau du Dernier Soleil"],
+  acc: [, "Écrou porte-bonheur", "Bracelet de la Meute", "Pendentif de Nyssara", "Médaillon du conseil", "Éclat de Nihil serti"] };
+const EQ_ST = { atk: [0, 50, 110, 200, 330, 520], hp: [0, 250, 550, 1000, 1650, 2600], def: [0, 30, 70, 130, 210, 330], rec: [0, 30, 70, 130, 210, 330] };
+const EQ_MAIN = { arme: ["atk"], armure: ["hp", "def"], acc: ["rec"] };
+const EQ_PAS = {
+  crit: { n: r => `Critiques +${4 * r} %`, v: r => 0.04 * r }, spark: { n: r => `Dégâts des Sparks +${4 * r} %`, v: r => 0.04 * r },
+  mit: { n: r => `Dégâts reçus -${2 * r} %`, v: r => 0.02 * r }, regen: { n: r => `Régénère ${(0.6 * r).toFixed(1).replace(".", ",")} % des PV par tour`, v: r => 0.006 * r },
+  atk: { n: r => `ATK +${3 * r} %`, v: r => 0.03 * r }, def: { n: r => `DEF +${3 * r} %`, v: r => 0.03 * r }, bcf: { n: () => "Jauge BB +1 par tour", v: () => 1, min: 4 } };
+const EQ_MAX = 10, EQ_INV = 120, EQ_LV = 0.08;
+const EQSTN = { atk: "ATK", hp: "PV", def: "DEF", rec: "REC" };
+function mkItem(slot, r) {
+  const it = { i: (S.eqN = (S.eqN || 0) + 1), s: slot, r, k: 0, st: {}, on: 0 };
+  EQ_MAIN[slot].forEach(k => it.st[k] = Math.round(EQ_ST[k][r] * rnd(0.9, 1.1)));
+  if (slot === "acc" || r >= 4) { const ps = Object.keys(EQ_PAS).filter(k => !EQ_PAS[k].min || r >= EQ_PAS[k].min); it.p = pick(ps); }
+  return it;
+}
+const itemSt = it => { const o = {}; for (const k in it.st) o[k] = Math.round(it.st[k] * (1 + EQ_LV * it.k)); return o; };
+const itemName = it => EQ_NAMES[it.s][it.r] + (it.k ? " +" + it.k : "");
+const itemPas = it => it.p ? EQ_PAS[it.p].n(it.r) : "";
+const eqWho = it => { const u = it.on && byUid(it.on); return u ? "chez " + uname(u) : ""; };
+const eqOn = uid => (S.eq || []).filter(it => it.on === uid);
+const eqUpCost = it => ({ n: it.r * (it.k + 1) * 2, z: 2000 * it.r * (it.k + 1) });
+const eqScrap = it => it.r * it.r + Math.floor(Array.from({ length: it.k }, (_, k) => it.r * (k + 1) * 2).reduce((a, b) => a + b, 0) / 2);
+function giveItem(slot, r) { S.eq = S.eq || []; if (S.eq.length >= EQ_INV) { S.nihil = (S.nihil || 0) + r * r; return null; } const it = mkItem(slot || pick(Object.keys(EQ_SLOTS)), Math.max(1, Math.min(5, r))); S.eq.push(it); return it; }
+// Bonus d'équipement d'un héros : stats à plat et effets (cumulés par type).
+function eqBonus(uid) { const b = { st: { atk: 0, hp: 0, def: 0, rec: 0 }, p: {} }; for (const it of eqOn(uid)) { const s = itemSt(it); for (const k in s) b.st[k] += s[k]; if (it.p) b.p[it.p] = (b.p[it.p] || 0) + EQ_PAS[it.p].v(it.r); } return b; }
+const ichip = it => `<span class="eqi r${it.r}">${EQ_SLOTS[it.s].ic}</span>`;
+const itemLine = (it, act, x, extra) => { const s = itemSt(it); return `<button class="eqrow r${it.r}" data-a="${act}" data-x="${x}">${ichip(it)}<span class="grow"><b>${esc(itemName(it))}</b> <small>${"★".repeat(it.r)}</small><br><small>${Object.keys(s).map(k => EQSTN[k] + " +" + fmt(s[k])).join(" · ")}${it.p ? " · " + itemPas(it) : ""}</small></span>${extra || ""}</button>`; };
+// La fiche d'un objet : qui le porte, l'améliorer, le démanteler.
+function itemSheet(id) {
+  const it = (S.eq || []).find(x => x.i === +id); if (!it) return closeModal(); const c = eqUpCost(it), w = it.on ? byUid(it.on) : null, ok = it.k < EQ_MAX && (S.nihil || 0) >= c.n && S.zel >= c.z;
+  modal(`<h2 class="f">${ichip(it)} ${esc(itemName(it))}</h2><p style="margin:4px 0">${"★".repeat(it.r)} · ${EQ_SLOTS[it.s].n}${w ? " · porté par <b>" + esc(uname(w)) + "</b>" : ""}</p>
+  <div class="panel">${Object.entries(itemSt(it)).map(([k, v]) => `<div class="row"><span class="grow">${EQSTN[k]}</span><b>+${fmt(v)}</b></div>`).join("")}${it.p ? `<div class="row"><span class="grow">Effet</span><b>${itemPas(it)}</b></div>` : ""}</div>
+  <div class="btns"><button class="gold" data-a="equp" data-x="${it.i}" ${ok ? "" : "disabled"}>${it.k >= EQ_MAX ? "Amélioration max (+10)" : `Améliorer +${it.k + 1} · <span class="nih"></span>${c.n} · ${fmt(c.z)} zels`}</button>
+  ${it.on ? `<button data-a="equnset" data-x="${it.i}">Retirer</button>` : `<button class="ghost" data-a="eqscrap" data-x="${it.i}">Démanteler · <span class="nih"></span>+${eqScrap(it)}</button>`}<button class="ghost" data-a="close">Fermer</button></div>`);
+}
+// Choisir un objet pour l'emplacement d'un héros.
+function eqPick(uid, slot) {
+  const u = byUid(uid), cur = eqOn(uid).find(it => it.s === slot), list = (S.eq || []).filter(it => it.s === slot && it.on !== uid).sort((a, b) => b.r - a.r || b.k - a.k);
+  modal(`<h2 class="f">${EQ_SLOTS[slot].ic} ${EQ_SLOTS[slot].n} · ${esc(uname(u))}</h2>${cur ? `<div class="sec">Équipé</div>${itemLine(cur, "eqinfo", cur.i)}<div class="btns"><button data-a="equnset" data-x="${cur.i}|${uid}">Retirer</button></div>` : ""}
+  <div class="sec">Ton inventaire (${list.length})</div>${list.length ? list.map(it => itemLine(it, "eqset", it.i + "|" + uid, it.on ? `<small class="muted">chez ${esc(eqWho(it))}</small>` : "")).join("") : `<p class="muted">Aucun objet de ce type. Gagne-en dans la Tour du Voile ou fabrique-en à l'Atelier de Tariq (Unités → Équipement).</p>`}
+  <div class="btns"><button class="ghost" data-a="unit" data-x="${uid}">Retour au héros</button></div>`);
+}
+const FORGE = [
+  { k: "simple", n: "Façonnage", d: "2★ ou 3★", c: { n: 15, fer: 200, comp: 0 }, roll: () => Math.random() < 0.6 ? 2 : 3 },
+  { k: "fin", n: "Travail soigné", d: "3★ ou 4★", c: { n: 40, fer: 500, comp: 2 }, roll: () => Math.random() < 0.65 ? 3 : 4 },
+  { k: "chef", n: "Chef-d'œuvre", d: "4★, et 30 % de chances de 5★", c: { n: 100, fer: 1000, comp: 5 }, roll: () => Math.random() < 0.3 ? 5 : 4 }];
+function eqView(tabs) {
+  UI.eqs = UI.eqs || "arme"; UI.eqf = UI.eqf || "all";
+  const inv = (S.eq || []).filter(it => UI.eqf === "all" || it.s === UI.eqf).sort((a, b) => b.r - a.r || b.k - a.k || a.s.localeCompare(b.s));
+  $("#view").innerHTML = `${tabs}<div class="row raidst"><div class="panel grow"><small>Cristaux de Nihil</small><b><span class="nih"></span> ${fmt(S.nihil || 0)}</b></div><div class="panel grow"><small>Ferraille · Composants</small><b>${fmt(S.res.fer)} · ${fmt(S.res.comp)}</b></div></div>
+  <div class="sec">Atelier de Tariq · fabriquer</div><p class="rates" style="margin:0 0 8px">Tariq transforme les cristaux de Nihil en équipement. Choisis le type d'objet, puis la qualité.</p>
+  <div class="tools">${Object.entries(EQ_SLOTS).map(([k, v]) => `<button class="${UI.eqs === k ? "on" : ""}" data-a="eqslot" data-x="${k}">${v.ic} ${v.n}</button>`).join("")}</div>
+  ${FORGE.map((f, i) => { const ok = (S.nihil || 0) >= f.c.n && S.res.fer >= f.c.fer && S.res.comp >= f.c.comp; return `<button class="zone" data-a="forge" data-x="${i}" ${ok ? "" : 'style="opacity:.55"'}><span><span class="f" style="font-size:15px">${f.n} · ${f.d}</span><br><small style="font:400 13px Barlow;color:var(--mute)"><span class="nih"></span>${f.c.n} · ${f.c.fer} ferraille${f.c.comp ? " · " + f.c.comp + " composants" : ""}</small></span><span class="ok">${EQ_SLOTS[UI.eqs].ic}</span></button>`; }).join("")}
+  <div class="sec">Inventaire (${(S.eq || []).length}/${EQ_INV})</div>
+  <div class="tools">${[["all", "Tout"], ...Object.entries(EQ_SLOTS).map(([k, v]) => [k, v.ic + " " + v.n])].map(([k, n]) => `<button class="${UI.eqf === k ? "on" : ""}" data-a="eqfil" data-x="${k}">${n}</button>`).join("")}</div>
+  ${inv.length ? inv.map(it => itemLine(it, "eqinfo", it.i, it.on ? `<small class="muted">${esc(eqWho(it))}</small>` : "")).join("") : `<p class="muted">Pas encore d'équipement. Grimpe dans la Tour du Voile (Donjons → Combats) ou fabrique ton premier objet ci-dessus.</p>`}`;
+}
 VIEWS.unites = () => {
   if (UI.tview < 0 || UI.tview >= NTEAMS) UI.tview = S.tsel || 0;
-  const tab = UI.utab === "coll" ? "coll" : "equipes", so = UI.sort;
-  const tabs = `<div class="utabs"><button class="${tab === "equipes" ? "on" : ""}" data-a="utab" data-x="equipes">Équipes</button><button class="${tab === "coll" ? "on" : ""}" data-a="utab" data-x="coll">Collection · ${S.units.length}</button></div>`;
+  const tab = UI.utab === "coll" || UI.utab === "eq" ? UI.utab : "equipes", so = UI.sort;
+  const tabs = `<div class="utabs"><button class="${tab === "equipes" ? "on" : ""}" data-a="utab" data-x="equipes">Équipes</button><button class="${tab === "coll" ? "on" : ""}" data-a="utab" data-x="coll">Collection · ${S.units.length}</button><button class="${tab === "eq" ? "on" : ""}" data-a="utab" data-x="eq">Équipement</button></div>`;
+  if (tab === "eq") return eqView(tabs);
   let list = S.units.filter(u => rfOk(u.s) && efOk(u));
   if (tab === "equipes") list = list.filter(u => !DEF[u.id].fodder);
   list.sort((a, b) => so === "lvl" ? b.lvl - a.lvl : so === "el" ? "FETDLO".indexOf(DEF[a.id].el) - "FETDLO".indexOf(DEF[b.id].el) || b.s - a.s : so === "new" ? b.u - a.u : so === "perso" ? (DEF[a.id].fodder ? 1 : 0) - (DEF[b.id].fodder ? 1 : 0) || DEF[a.id].n.localeCompare(DEF[b.id].n, "fr") || a.id - b.id || b.s - a.s || b.lvl - a.lvl : b.s - a.s || b.lvl - a.lvl);
@@ -991,7 +1064,7 @@ VIEWS.unites = () => {
     return;
   }
   const nl = Object.keys(S.lock || {}).filter(k => byUid(+k)).length;
-  $("#view").innerHTML = `${tabs}<div class="soon"><b>Équipements</b><span>Prochainement</span><p>Un objet par héros, trouvé en donjon ou fabriqué à l'Atelier de Tariq, pour personnaliser tes builds.</p></div>
+  $("#view").innerHTML = `${tabs}
   <div class="sec">Toutes les unités (${list.length}${list.length !== S.units.length ? "/" + S.units.length : ""}) · ${nl} verrouillée${nl > 1 ? "s" : ""}</div>
   ${UI.multi ? "" : `<div class="tools"><button class="${UI.fpick ? "on" : ""}" data-a="fupick">${UI.fpick ? "Touche l'unité à améliorer…" : "Améliorer (fusion)…"}</button><button data-a="multi">Vendre en lot…</button></div>`}
   <p class="rates" style="margin:0 0 8px">Touche une unité pour la voir, la verrouiller 🔒, la faire évoluer ou la fusionner. Une unité verrouillée ou placée dans une équipe ne peut être ni vendue ni utilisée en fusion.</p>
@@ -1035,14 +1108,15 @@ VIEWS.plus = () => {
 function multiBar() { const sel = UI.msel.map(byUid).filter(Boolean), z = sel.reduce((t, u) => t + sellVal(u), 0); return `<div class="mbar"><span class="grow"><b class="f">${sel.length}</b> sélectionnée${sel.length > 1 ? "s" : ""}</span><button class="ghost" data-a="multi">Annuler</button><button class="gold" data-a="msell" ${sel.length ? "" : "disabled"}>Vendre (${fmt(z)})</button></div>`; }
 function unitSheet(uid) {
   const u = byUid(uid); if (!u) return closeModal();
-  const d = DEF[u.id], s = st(u), fod = d.fodder;
+  const d = DEF[u.id], s = st(u), fod = d.fodder, eb = eqBonus(u.u);
   const ls = lsOf(d, u.s), bb = bbFx(d, u.s, false), sbb = bbFx(d, u.s, true);
   const insq = S.squad.includes(u.u);
   modal(`${fod ? "" : artPanel(u.id, u.s, false, stars(u.s, d.mx || 6))}<div class="det"><div class="por r${u.s}" style="background:radial-gradient(circle,${EL[d.el].c}44,#0a0818)">${artImg(u.id, u.s)}</div>
   <div><h2>${esc(uname(u))}</h2><div class="row" style="margin:6px 0">${chip(d.el)}<span>${EL[d.el].n} · ${fod ? "Matériau" : ROLES[d.role].n}</span></div>${stars(u.s, fod ? u.s : (d.mx || 6))} <small style="color:var(--mute)">${fod ? "" : TIER[u.s]}</small>
   <div style="font:600 14px 'Chakra Petch';margin-top:6px">Niv. ${u.lvl}/${CAP[u.s]}</div><div class="xpbar"><i style="width:${u.lvl >= CAP[u.s] ? 100 : u.xp / xpNeed(u) * 100}%"></i></div></div></div>
   ${fod ? `<p class="lore">${esc(d.lore)}</p><p>Valeur en fusion : <b>${fmt(d.xp)} XP</b> (×1,5 si même élément).</p>` : `
-  <div class="stat"><div>${fmt(s.hp)}<small>PV</small></div><div>${fmt(s.atk)}<small>ATK</small></div><div>${fmt(s.def)}<small>DEF</small></div><div>${fmt(s.rec)}<small>REC</small></div></div>
+  <div class="stat">${["hp", "atk", "def", "rec"].map(k => `<div>${fmt(s[k])}${eb.st[k] ? `<em class="eqb">+${fmt(eb.st[k])}</em>` : ""}<small>${EQSTN[k]}</small></div>`).join("")}</div>
+  <div class="eqslots">${Object.entries(EQ_SLOTS).map(([k, v]) => { const it = eqOn(u.u).find(x => x.s === k); return `<button class="eqs${it ? " r" + it.r : ""}" data-a="eqpick" data-x="${u.u}|${k}"><span class="eqi${it ? " r" + it.r : ""}">${v.ic}</span><span><small>${v.n}</small><b>${it ? esc(itemName(it)) : "Vide"}</b>${it && it.p ? `<small>${itemPas(it)}</small>` : ""}</span></button>`; }).join("")}</div>
   <div class="skill"><span class="k">RYTHME</span><p><b>${comboOf(u.id, u.s).n}</b> · ${comboOf(u.id, u.s).x} · <b>${rangeOf(u.id, u.s).n}</b>${rzStrip(comboOf(u.id, u.s), EL[d.el].c)}</p></div>
   <div class="skill"><span class="k">CHEF</span><p>${esc(ls.txt)}</p></div>${d.id === 124 ? `<div class="skill"><span class="k">BANQUE</span><p>Dans l'équipe (ou en ami) : chances de butin ×${VANIKA_LOOT[u.s] || 1.3} (éclats, héros, mékhans, gemmes et recrues de boss).${u.s >= 5 ? " Son SBB « Garantie totale » double en plus, pour tout le combat, les chances de recruter le boss et le butin du boss." : " À 5★, son SBB doublera en plus les chances de recruter le boss."} Le seul héros à le faire.</p></div>` : ""}${d.id === 125 ? `<div class="skill"><span class="k">NUIT BLANCHE</span><p>Dans l'équipe (ou en ami) : XP gagnée par les héros ×${POMME_XP[u.s] || 1.2}. Le seul héros à le faire : il ne sait pas s'arrêter, et il entraîne tout le monde avec lui.</p></div>` : ""}
   ${skillHTML(d, u.s)}
@@ -1271,8 +1345,9 @@ window.addEventListener("pagehide", () => pauseGame(true));
 window.addEventListener("pageshow", () => { if (!document.hidden) pauseGame(false); });
 function mkAlly(u, fr, ls, idx) {
   const d = DEF[u.id], s = st(u);
+  const eb = fr || !(u.u > 0) ? null : eqBonus(u.u); if (eb) { for (const k in eb.st) s[k] += eb.st[k]; if (eb.p.atk) s.atk *= 1 + eb.p.atk; if (eb.p.def) s.def *= 1 + eb.p.def; }
   for (const l of ls) { if (l.atk && l.atk.el === d.el) s.atk *= 1 + l.atk.v; if (l.hp) s.hp *= 1 + l.hp; if (l.def) s.def *= 1 + l.def; if (l.rec) s.rec *= 1 + l.rec; if (l.all) { s.hp *= 1 + l.all; s.atk *= 1 + l.all; s.def *= 1 + l.all; s.rec *= 1 + l.all; } }
-  return { side: "a", idx, u, d, fr, el: d.el, name: uname(u), max: Math.round(s.hp), hp: Math.round(s.hp), atk: s.atk, def: s.def, rec: s.rec, bb: 0, cost: bbCost(d, u.s), sbbOk: u.s >= sbbAt(d), acted: false, guard: false, buf: {}, st: {}, deb: {}, dead: false, spr: unitSpr(u.id, u.s), art: !!artSpr(u.id, u.s), ch: !artSpr(u.id, u.s) && chKey(u.id, u.s) ? CHIBI.frames(chKey(u.id, u.s)) : null, x: 0, y: 0, fl: 0, sh: 0 };
+  return { eqp: eb ? eb.p : {}, side: "a", idx, u, d, fr, el: d.el, name: uname(u), max: Math.round(s.hp), hp: Math.round(s.hp), atk: s.atk, def: s.def, rec: s.rec, bb: 0, cost: bbCost(d, u.s), sbbOk: u.s >= sbbAt(d), acted: false, guard: false, buf: {}, st: {}, deb: {}, dead: false, spr: unitSpr(u.id, u.s), art: !!artSpr(u.id, u.s), ch: !artSpr(u.id, u.s) && chKey(u.id, u.s) ? CHIBI.frames(chKey(u.id, u.s)) : null, x: 0, y: 0, fl: 0, sh: 0 };
 }
 const vkStage = n => n.includes("Monstre") ? 6 : n.includes("Poète") ? 4 : 3;
 // Difficulté : multiplicateurs appliqués à tous les ennemis (réglés par simulation de combats auto, tests/sim.py).
@@ -1405,7 +1480,7 @@ function updCards() {
 }
 const canBB = a => !a.dead && a.bb >= a.cost, canSBB = a => !a.dead && a.sbbOk && a.bb >= a.cost * 2;
 const alive = arr => arr.filter(e => !e.dead);
-const bufv = (e, k) => e.buf[k] ? e.buf[k].v : 0;
+const bufv = (e, k) => (e.buf[k] ? e.buf[k].v : 0) + (e.eqp && (k === "crit" || k === "spark" || k === "mit") ? e.eqp[k] || 0 : 0);
 function gainBC(a, n) { if (a.dead) return; a.bb = Math.min(a.sbbOk ? a.cost * 2 : a.cost, a.bb + n * (1 + B.lsBc + (a.lk ? a.lk.bc : 0))); }
 function elMod(a, t) { if ((a === "L" && t === "O") || (a === "O" && t === "L")) return 1.5; if (ADV[a] === t) return 1.5; if (ADV[t] === a) return 0.75; return 1; }
 function dmgCalc(att, tgt, mult) {
@@ -1669,8 +1744,8 @@ function endTurn() {
   if (!alive(B.allies).length) return defeat();
   for (const a of B.allies) {
     if (a.dead) continue;
-    const rg = (a.buf.regen ? a.buf.regen.v : 0) + B.lsRegen; if (rg) { const h = Math.round(a.max * rg + a.rec * 0.1); a.hp = Math.min(a.max, a.hp + h); pop(a, "+" + fmt(h), "#7dff9a"); }
-    if (a.buf.bcf) gainBC(a, a.buf.bcf.v);
+    const rg = (a.buf.regen ? a.buf.regen.v : 0) + B.lsRegen + ((a.eqp && a.eqp.regen) || 0); if (rg) { const h = Math.round(a.max * rg + a.rec * 0.1); a.hp = Math.min(a.max, a.hp + h); pop(a, "+" + fmt(h), "#7dff9a"); }
+    if (a.buf.bcf || (a.eqp && a.eqp.bcf)) gainBC(a, (a.buf.bcf ? a.buf.bcf.v : 0) + ((a.eqp && a.eqp.bcf) || 0));
     const para = a.st.para ? "Paralysé" : a.st.gel ? "Gelé" : ""; tickStatus(a, true); a.guard = false; a.acted = false;
     if (para) { a.acted = true; pop(a, para, para === "Gelé" ? "#9fe0ff" : "#ffd93d"); }
   }
@@ -1694,7 +1769,8 @@ function victory() {
   B.phase = "done"; sfx("win");
   const key = B.wid + B.zi, first = !S.clr[key];
   let gems = 0, nih = 0; if (B.wid === "dj-tour") { const T = tourS(); if (B.zi === T.f) { T.f++; T.best = Math.max(T.best || 0, T.f); nih = tourNihil(B.zi); if (tourBoss(B.zi)) gems = 5; } }
-  else if (B.wid === "dj-rale") nih = [2, 4, 7][B.zi];
+  else if (B.wid === "dj-rale") { nih = [2, 4, 7][B.zi]; if (Math.random() < 0.5) B.drops.push("eq:" + (B.zi === 2 && Math.random() < 0.25 ? 5 : [3, 4, 4][B.zi])); }
+  if (B.wid === "dj-tour") { const r = Math.min(5, 2 + Math.floor(B.zi / 10) + (tourBoss(B.zi) ? 1 : 0)); if (nih) B.drops.push("eq:" + r); else if (Math.random() < 0.25) B.drops.push("eq:" + Math.max(1, r - 1)); }
   if (nih) { S.nihil = (S.nihil || 0) + nih; }
   if (B.wid === "dj-tour") {} else if (isDj(B.wid) && first) gems = 2 + B.zi; else if (first) gems = isBossZ(B.wid, B.zi) ? 10 : 2; else if (Math.random() < 0.12) gems = 1;
   S.clr[key] = (S.clr[key] || 0) + 1; S.wins++; bump("wins"); bump("sparks", B.sparks); if (B.enemies.some(e => e.boss) || B.waves[B.waves.length - 1].some(e => e.boss)) bump("boss"); if (isDj(B.wid)) bump("dj");
@@ -1717,6 +1793,7 @@ function victory() {
   for (const d of B.drops) {
     if (DEF[d] && DEF[d].fodder) { addUnit(d); got.push(`<div class="mat"><img class="pix" src="${unitURL(d)}" width="22" alt="">${esc(DEF[d].n)}</div>`); }
     else if (d.startsWith && d.startsWith("flo:")) { got.push(`<div class="mat"><span class="flo">❄</span>+${d.slice(4)} Flocons</div>`); }
+    else if (d.startsWith && d.startsWith("eq:")) { const it = giveItem(null, +d.slice(3)); if (it) got.push(`<div class="mat">${ichip(it)}${esc(itemName(it))} ${"★".repeat(it.r)}</div>`); }
     else if (d === "gem") { S.gems++; got.push(`<div class="mat"><span class="gem"></span>Gemme trouvée !</div>`); }
     else if (d === "larme") { S.mats.larme++; got.push(`<div class="mat"><span class="shard" style="background:#5ee6d0;border-radius:50% 0 50% 50%"></span>Larme du Souffle</div>`); }
     else if (d.startsWith("sh:")) { const e = d.slice(3); S.mats[e]++; got.push(`<div class="mat"><span class="shard" style="background:${EL[e].c}"></span>Éclat ${EL[e].n}</div>`); }
@@ -2231,6 +2308,15 @@ const ACT = {
   prolo: () => prologue(() => go("plus")),
   dtab: k => { UI.dtab = k; go("donj"); },
   tlock: () => toast("Termine d'abord l'étage du dessous"),
+  eqpick: x => { const [uid, sl] = x.split("|"); eqPick(+uid, sl); },
+  eqset: x => { const [id, uid] = x.split("|").map(Number), it = S.eq.find(i => i.i === id); if (!it) return; S.eq.forEach(o => { if (o.on === uid && o.s === it.s) o.on = 0; }); it.on = uid; save(); toast(itemName(it) + " équipé"); unitSheet(uid); },
+  equnset: x => { const [id, uid] = String(x).split("|").map(Number), it = S.eq.find(i => i.i === id); if (!it) return; it.on = 0; save(); toast("Objet retiré"); if (uid) unitSheet(uid); else { itemSheet(id); if (VIEW === "unites") render(); } },
+  eqinfo: id => itemSheet(id),
+  equp: id => { const it = S.eq.find(i => i.i === +id); if (!it || it.k >= EQ_MAX) return; const c = eqUpCost(it); if ((S.nihil || 0) < c.n || S.zel < c.z) return; S.nihil -= c.n; S.zel -= c.z; it.k++; save(); sfx("heal"); renderTop(); toast(itemName(it) + " !"); itemSheet(id); if (VIEW === "unites") render(); },
+  eqscrap: id => { const it = S.eq.find(i => i.i === +id); if (!it || it.on) return; if (ACT.eqscrap.armed !== it.i) { ACT.eqscrap.armed = it.i; return toast("Touche encore « Démanteler » pour confirmer"); } ACT.eqscrap.armed = null; const g = eqScrap(it); S.nihil = (S.nihil || 0) + g; S.eq = S.eq.filter(i => i !== it); save(); closeModal(); toast("+" + g + " Nihil"); if (VIEW === "unites") render(); },
+  eqslot: k => { UI.eqs = k; render(); },
+  eqfil: k => { UI.eqf = k; render(); },
+  forge: i => { const f = FORGE[+i]; if ((S.nihil || 0) < f.c.n || S.res.fer < f.c.fer || S.res.comp < f.c.comp) return toast("Il te manque des matériaux"); if ((S.eq || []).length >= EQ_INV) return toast("Inventaire plein : démantèle des objets"); S.nihil -= f.c.n; S.res.fer -= f.c.fer; S.res.comp -= f.c.comp; const it = giveItem(UI.eqs, f.roll()); save(); sfx(it.r >= 5 ? "sum" : "win"); render(); itemSheet(it.i); toast("Tariq a forgé : " + itemName(it) + " " + "★".repeat(it.r)); },
   flasht: () => { S.flash = flashK() ? "off" : "doux"; save(); toast(S.flash === "off" ? "Flashs lumineux coupés" : "Flashs lumineux atténués"); go("plus"); },
   fxt: () => { S.fx = S.fx === "lite" ? "full" : "lite"; save(); toast(S.fx === "lite" ? "Effets de combat légers (plus fluide sur les petits appareils)" : "Effets de combat complets"); go("plus"); },
   animt: () => { S.anim = S.anim === "on" ? "auto" : "on"; save(); animCls(); toast(S.anim === "on" ? "Animations forcées, même si ton appareil demande moins de mouvement" : "Animations selon le réglage de ton appareil"); go("plus"); },
@@ -2258,7 +2344,7 @@ const ACT = {
   fall: () => { const base = byUid(UI.fuseBase); UI.fuseSel = S.units.filter(u => u.u !== base.u && !prot(u.u) && rfOk(u.s)).sort((a, b) => (DEF[b.id].fodder ? 1 : 0) - (DEF[a.id].fodder ? 1 : 0) || a.s - b.s).slice(0, 5).map(u => u.u); fuseSheet(); },
   fnone: () => { UI.fuseSel = []; fuseSheet(true); },
   toggleSq: uid => { uid = +uid; const i = S.squad.indexOf(uid); if (i >= 0) { if (S.squad.length <= 1) return toast("Il faut au moins une unité"); S.squad.splice(i, 1); } else { if (S.squad.length >= 5) return toast("Équipe complète (5). Retire quelqu'un d'abord."); S.squad.push(uid); } save(); closeModal(); go(VIEW, VARG); },
-  sell: uid => { uid = +uid; const u = byUid(uid); if (!u || prot(uid)) return; if (ACT.sell.armed !== uid) { ACT.sell.armed = uid; return toast("Touche encore « Vendre » pour confirmer"); } ACT.sell.armed = null; S.zel += sellVal(u); S.units = S.units.filter(v => v.u !== uid); save(); closeModal(); go(VIEW, VARG); toast("Vendu"); },
+  sell: uid => { uid = +uid; const u = byUid(uid); if (!u || prot(uid)) return; if (ACT.sell.armed !== uid) { ACT.sell.armed = uid; return toast("Touche encore « Vendre » pour confirmer"); } ACT.sell.armed = null; S.zel += sellVal(u); (S.eq || []).forEach(it => { if (it.on === uid) it.on = 0; }); S.units = S.units.filter(v => v.u !== uid); save(); closeModal(); go(VIEW, VARG); toast("Vendu"); },
   fuse: uid => { UI.fuseBase = +uid; UI.fuseSel = []; fuseSheet(); },
   fsel: uid => { uid = +uid; const i = UI.fuseSel.indexOf(uid); if (i >= 0) UI.fuseSel.splice(i, 1); else if (UI.fuseSel.length < 5) UI.fuseSel.push(uid); else toast("5 unités maximum par fusion"); fuseSheet(true); },
   fuseGo: () => { bump("fuse"); const base = byUid(UI.fuseBase), cost = 15 * base.lvl * UI.fuseSel.length; if (S.zel < cost) return; const xp = UI.fuseSel.reduce((t, uid) => t + fuseVal(byUid(uid), base), 0); S.zel -= cost; S.units = S.units.filter(u => !UI.fuseSel.includes(u.u)); const ups = gainXp(base, xp); UI.fuseSel = []; save(); sfx("heal"); toast(ups ? `+${ups} niveaux ! Niv. ${base.lvl}` : `+${fmt(xp)} XP`); renderTop(); if (VIEW === "unites") go("unites"); fuseSheet(); },
