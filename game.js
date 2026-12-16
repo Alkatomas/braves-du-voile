@@ -45,6 +45,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16o", d: "16 décembre 2026", t: "De vrais objets", l: [
+    "Les équipements ont leurs illustrations : quinze objets, du couteau de ferrailleur au Fil-de-Souffle.",
+    "La Tour du Voile a son illustration en tête de page."
+  ] },
   { v: "2026-12-16n", d: "16 décembre 2026", t: "Le grand rééquilibrage", l: [
     "Le Chant d'Alesha est un peu moins écrasant : son SBB donne ATK +50 % (au lieu de +60 %), critiques +25 % et Sparks +25 % (au lieu de +30 %), avant le bonus d'étoiles. Le BB passe à ATK +30 %.",
     "Les ennemis se renforcent doucement à partir du niveau 50 : jusqu'à +20 % de PV et +10 % d'ATK au niveau 120. De quoi compenser les liens et les équipements.",
@@ -961,7 +965,7 @@ VIEWS.tour = () => {
   const T = tourS(), d = new Date(), nx = new Date(d.getFullYear(), d.getMonth() + 1, 1), left = Math.ceil((nx - d) / 864e5) + " j";
   const fl = i => { const M = tourMod(i), done = i < T.f, cur = i === T.f, lock = i > T.f, b = tourBoss(i);
     return `<button class="zone tfl${cur ? " cur" : ""}${b ? " tboss" : ""}" data-a="${lock ? "tlock" : "zone"}" data-x="dj-tour|${i}" ${lock ? 'style="opacity:.5"' : ""}><span><span class="f" style="font-size:16px">Étage ${i + 1}${b ? " · " + esc(M.d) : ""}</span><br><small style="font:400 13px Barlow;color:var(--mute)">${b ? "Gardien de la Tour" : esc(M.n) + " · " + esc(M.d)} · Niv. ${TOURW.tiers[i].lv}</small></span><span class="ok">${done ? "✓" : `<span class="nih"></span>${tourNihil(i)}`}</span></button>`; };
-  $("#view").innerHTML = `<div class="hero" style="height:150px"><canvas id="heroc" data-bg="voile-b"></canvas><div class="t"><h1 style="font-size:24px">La Tour du Voile</h1><p>Fin de jeu · remise à zéro dans ${left}</p></div></div>
+  $("#view").innerHTML = `<div class="hero" style="height:150px"><canvas id="heroc" data-bg="tour" data-ay="0.3"></canvas><div class="t"><h1 style="font-size:24px">La Tour du Voile</h1><p>Fin de jeu · remise à zéro dans ${left}</p></div></div>
   <p class="story">Chaque étage a sa règle. Pas de relance aux gemmes : si tu tombes, tu retentes l'étage. Les cristaux de Nihil se gagnent au premier passage de chaque mois.</p>
   <div class="row raidst"><div class="panel grow"><small>Étage atteint</small><b>${T.f}/${TOUR_N}</b></div><div class="panel grow"><small>Cristaux de Nihil</small><b><span class="nih"></span> ${fmt(S.nihil || 0)}</b></div></div>
   ${T.f < TOUR_N ? `<button class="gold wide" data-a="zone" data-x="dj-tour|${T.f}">Monter à l'étage ${T.f + 1}</button>` : `<div class="panel" style="text-align:center"><b>Sommet atteint !</b> La Tour se reforme le mois prochain.</div>`}
@@ -1011,7 +1015,8 @@ const eqScrap = it => it.r * it.r + Math.floor(Array.from({ length: it.k }, (_, 
 function giveItem(slot, r) { S.eq = S.eq || []; if (S.eq.length >= EQ_INV) { S.nihil = (S.nihil || 0) + r * r; return null; } const it = mkItem(slot || pick(Object.keys(EQ_SLOTS)), Math.max(1, Math.min(5, r))); S.eq.push(it); return it; }
 // Bonus d'équipement d'un héros : stats à plat et effets (cumulés par type).
 function eqBonus(uid) { const b = { st: { atk: 0, hp: 0, def: 0, rec: 0 }, p: {} }; for (const it of eqOn(uid)) { const s = itemSt(it); for (const k in s) b.st[k] += s[k]; if (it.p) b.p[it.p] = (b.p[it.p] || 0) + EQ_PAS[it.p].v(it.r); } return b; }
-const ichip = it => `<span class="eqi r${it.r}">${EQ_SLOTS[it.s].ic}</span>`;
+const eqImg = (s, r) => `<img class="pix" src="eq/${s}-${r}.png" alt="${EQ_SLOTS[s].ic}">`;
+const ichip = it => `<span class="eqi r${it.r}">${eqImg(it.s, it.r)}</span>`;
 const itemLine = (it, act, x, extra) => { const s = itemSt(it); return `<button class="eqrow r${it.r}" data-a="${act}" data-x="${x}">${ichip(it)}<span class="grow"><b>${esc(itemName(it))}</b> <small>${"★".repeat(it.r)}</small><br><small>${Object.keys(s).map(k => EQSTN[k] + " +" + fmt(s[k])).join(" · ")}${it.p ? " · " + itemPas(it) : ""}</small></span>${extra || ""}</button>`; };
 // La fiche d'un objet : qui le porte, l'améliorer, le démanteler.
 function itemSheet(id) {
@@ -1121,7 +1126,7 @@ function unitSheet(uid) {
   <div style="font:600 14px 'Chakra Petch';margin-top:6px">Niv. ${u.lvl}/${CAP[u.s]}</div><div class="xpbar"><i style="width:${u.lvl >= CAP[u.s] ? 100 : u.xp / xpNeed(u) * 100}%"></i></div></div></div>
   ${fod ? `<p class="lore">${esc(d.lore)}</p><p>Valeur en fusion : <b>${fmt(d.xp)} XP</b> (×1,5 si même élément).</p>` : `
   <div class="stat">${["hp", "atk", "def", "rec"].map(k => `<div>${fmt(s[k])}${eb.st[k] ? `<em class="eqb">+${fmt(eb.st[k])}</em>` : ""}<small>${EQSTN[k]}</small></div>`).join("")}</div>
-  <div class="eqslots">${Object.entries(EQ_SLOTS).map(([k, v]) => { const it = eqOn(u.u).find(x => x.s === k); return `<button class="eqs${it ? " r" + it.r : ""}" data-a="eqpick" data-x="${u.u}|${k}"><span class="eqi${it ? " r" + it.r : ""}">${v.ic}</span><span><small>${v.n}</small><b>${it ? esc(itemName(it)) : "Vide"}</b>${it && it.p ? `<small>${itemPas(it)}</small>` : ""}</span></button>`; }).join("")}</div>
+  <div class="eqslots">${Object.entries(EQ_SLOTS).map(([k, v]) => { const it = eqOn(u.u).find(x => x.s === k); return `<button class="eqs${it ? " r" + it.r : ""}" data-a="eqpick" data-x="${u.u}|${k}"><span class="eqi${it ? " r" + it.r : ""}">${it ? eqImg(k, it.r) : v.ic}</span><span><small>${v.n}</small><b>${it ? esc(itemName(it)) : "Vide"}</b>${it && it.p ? `<small>${itemPas(it)}</small>` : ""}</span></button>`; }).join("")}</div>
   <div class="skill"><span class="k">RYTHME</span><p><b>${comboOf(u.id, u.s).n}</b> · ${comboOf(u.id, u.s).x} · <b>${rangeOf(u.id, u.s).n}</b>${rzStrip(comboOf(u.id, u.s), EL[d.el].c)}</p></div>
   <div class="skill"><span class="k">CHEF</span><p>${esc(ls.txt)}</p></div>${d.id === 124 ? `<div class="skill"><span class="k">BANQUE</span><p>Dans l'équipe (ou en ami) : chances de butin ×${VANIKA_LOOT[u.s] || 1.3} (éclats, héros, mékhans, gemmes et recrues de boss).${u.s >= 5 ? " Son SBB « Garantie totale » double en plus, pour tout le combat, les chances de recruter le boss et le butin du boss." : " À 5★, son SBB doublera en plus les chances de recruter le boss."} Le seul héros à le faire.</p></div>` : ""}${d.id === 125 ? `<div class="skill"><span class="k">NUIT BLANCHE</span><p>Dans l'équipe (ou en ami) : XP gagnée par les héros ×${POMME_XP[u.s] || 1.2}. Le seul héros à le faire : il ne sait pas s'arrêter, et il entraîne tout le monde avec lui.</p></div>` : ""}
   ${skillHTML(d, u.s)}

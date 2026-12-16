@@ -307,3 +307,5 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .eqs>span:last-child{display:flex;flex-direction:column;min-width:0}.eqs b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eqs small{font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eqs[class*=" r"]{border-style:solid}
 .stat em.eqb{display:block;font-style:normal;font-size:11px;color:#7dff9a;line-height:1}
+.eqi img{width:100%;height:100%;object-fit:contain;image-rendering:auto}
+.eqi{width:38px;height:38px;padding:2px}
