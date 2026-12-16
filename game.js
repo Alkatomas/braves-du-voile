@@ -20,6 +20,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16a", d: "16 décembre 2026", t: "Ils tombent le masque", l: [
+    "Nouveaux sprites de deuxième phase : le Traître du conseil abandonne sa robe pour la brute du Dominion, et le Héraut jette marteau et armure, le dos hérissé de piques violettes.",
+    "Xethir a enfin ses vraies phases 2 et 3 : le corps de Rhein se brise dans les chaînes, puis il ne reste plus que Xethir, couronné de cristal noir, ses deux lames croisées."
+  ] },
   { v: "2026-12-15zr", d: "15 décembre 2026", t: "Qui tire les fils ?", l: [
     "Le boss du Secteur 82 s'appelle désormais le Pantin désarticulé. En combat, il apparaît sous sa forme 3★ : tête basse, suspendu à ses fils violets.",
     "Le héros garde le même nom, et son visage se révèle en évoluant : à 5★, on comprend enfin qui il est. On recolle les morceaux de l'histoire en faisant évoluer ses héros.",
