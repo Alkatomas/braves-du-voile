@@ -2000,18 +2000,18 @@ function proWeb(cv, done) {
   const P = (c, r, t) => [(c - 2) * S0 + Math.sin(r * 0.7 + t * 0.0006) * 6, (r - 2) * S0 + Math.cos(c * 0.6 + t * 0.0005) * 6];
   const frame = now => {
     if (fin) return; const t = now - t0; raf = requestAnimationFrame(frame);
-    const z = t < 2600 ? 1 : Math.pow(1.0028, t - 2600), [tx, ty] = P(tg.c, tg.r, t);
+    const z = t < 5200 ? 1 : Math.pow(1.0022, t - 5200), [tx, ty] = P(tg.c, tg.r, t);
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = "#020306"; x.fillRect(0, 0, W, H);
     x.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - tx * z + (tx - W / 2) * Math.min(1, (z - 1) / 3) * 0), dpr * (H / 2 - ty * z)); 
-    const a = Math.min(1, t / 900);
+    const a = Math.min(1, t / 1800);
     x.lineWidth = 1 / z; x.strokeStyle = `rgba(140,170,220,${0.16 * a})`;
     for (let r = 0; r < rows; r++) { x.beginPath(); for (let c = 0; c < cols; c++) { const [px, py] = P(c, r, t); c ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
     for (let c = 0; c < cols; c++) { x.beginPath(); for (let r = 0; r < rows; r++) { const [px, py] = P(c, r, t); r ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const n = nodes[r * cols + c]; if (!n.on) continue; const [px, py] = P(c, r, t), v = Math.max(0, Math.sin(n.ph + t * 0.002 * n.sp)); if (v < 0.2) continue;
       x.fillStyle = `rgba(255,${200 + 40 * v | 0},150,${v * a * 0.8})`; x.beginPath(); x.arc(px, py, (1.5 + v * 2) / Math.sqrt(z), 0, 7); x.fill(); }
-    if (t > 1400) { const k = Math.min(1, (t - 1400) / 700), pu = 0.6 + 0.4 * Math.sin(t * 0.012), R = 22 * pu * k / Math.pow(z, 0.8), g = x.createRadialGradient(tx, ty, 0, tx, ty, R); g.addColorStop(0, "#ffffff"); g.addColorStop(0.3, "#ffd76a"); g.addColorStop(1, "rgba(255,215,106,0)"); x.fillStyle = g; x.beginPath(); x.arc(tx, ty, R, 0, 7); x.fill(); }
-    if (t > 3500) { x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = `rgba(2,3,6,${Math.min(1, (t - 3500) / 700)})`; x.fillRect(0, 0, W, H); }
-    if (t > 4300 && !fin) { fin = true; cancelAnimationFrame(raf); done(); }
+    if (t > 2600) { const k = Math.min(1, (t - 2600) / 1200), pu = 0.6 + 0.4 * Math.sin(t * 0.012), R = 22 * pu * k / Math.pow(z, 0.8), g = x.createRadialGradient(tx, ty, 0, tx, ty, R); g.addColorStop(0, "#ffffff"); g.addColorStop(0.3, "#ffd76a"); g.addColorStop(1, "rgba(255,215,106,0)"); x.fillStyle = g; x.beginPath(); x.arc(tx, ty, R, 0, 7); x.fill(); }
+    if (t > 6600) { x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = `rgba(2,3,6,${Math.min(1, (t - 6600) / 1100)})`; x.fillRect(0, 0, W, H); }
+    if (t > 7900 && !fin) { fin = true; cancelAnimationFrame(raf); done(); }
   };
   raf = requestAnimationFrame(frame);
   return () => { if (fin) return; fin = true; cancelAnimationFrame(raf); done(); };
@@ -2026,19 +2026,19 @@ function prologue(done) {
   const who = ov.querySelector(".pro-who"), txt = ov.querySelector(".pro-txt"), box = ov.querySelector(".pro-box");
   const finish = () => { if (ov.dataset.done) return; ov.dataset.done = 1; try { localStorage.setItem("hds-prologue", "1"); } catch (e) {} ov.classList.add("out"); setTimeout(() => { ov.remove(); done && done(); }, 500); };
   // Le passé : Morn'zaar vivant, et un gamin qui t'aborde.
-  const past = () => { phase = "past"; ov.classList.add("pro-past"); who.textContent = "Jared"; who.classList.add("clear"); txt.textContent = "Hé ! Qu'est-ce que tu fiches sur Morn'zaar, toi ? T'as pas l'air d'être d'ici."; ov.classList.remove("hot", "nar"); busy = true; setTimeout(() => busy = false, 900); };
-  const end = () => { if (ov.dataset.end) return; ov.dataset.end = 1; ov.classList.add("pro-go" + (flashK() ? "" : " soft")); setTimeout(past, 1500); };
+  const past = () => { phase = "past"; ov.classList.add("pro-past"); who.textContent = "Jared"; who.classList.add("clear"); txt.textContent = "Hé ! Qu'est-ce que tu fiches sur Morn'zaar, toi ? T'as pas l'air d'être d'ici."; ov.classList.remove("hot", "nar"); busy = true; setTimeout(() => busy = false, 1500); };
+  const end = () => { if (ov.dataset.end) return; ov.dataset.end = 1; ov.classList.add("pro-go" + (flashK() ? "" : " soft")); setTimeout(past, 2600); };
   let fil = 0, drag = null, auto = false, raf = 0;
   const setFil = v => { fil = Math.max(fil, Math.min(1, v)); ov.style.setProperty("--p", fil); if (fil >= 1) { cancelAnimationFrame(raf); ov.classList.remove("filmode"); end(); } };
-  const tick = () => { if (auto) setFil(fil + 0.018); if (fil < 1 && !ov.dataset.end) raf = requestAnimationFrame(tick); };
+  const tick = () => { if (auto) setFil(fil + 0.008); if (fil < 1 && !ov.dataset.end) raf = requestAnimationFrame(tick); };
   const filMode = () => { phase = "fil"; ov.classList.add("filmode"); raf = requestAnimationFrame(tick); };
   ov.addEventListener("pointerdown", e => { if (phase !== "fil" || e.target.classList.contains("pro-skip")) return; e.preventDefault(); drag = { y: e.clientY, p: fil, m: 0 }; ov.classList.add("rew"); });
   ov.addEventListener("pointermove", e => { if (!drag) return; const dy = e.clientY - drag.y; drag.m = Math.max(drag.m, Math.abs(dy)); setFil(drag.p + dy / (innerHeight * 0.4)); });
   ov.addEventListener("pointerup", () => { if (drag && (drag.m < 8 || fil > 0.3)) { auto = true; ov.classList.add("rew"); } drag = null; });
   const next = () => { if (busy || phase !== "talk") return; i++; if (i >= PROLOGUE.length) return filMode();
     const [w, t, hot, cls] = PROLOGUE[i]; who.textContent = w ? "S̷y̷n̷t̷a̷r̷a̷" : ""; txt.textContent = t; ov.classList.toggle("hot", !!hot); if (cls) ov.classList.add(cls);
-    busy = true; setTimeout(() => busy = false, 350); };
-  const stopWeb = proWeb(ov.querySelector(".pro-web"), () => { ov.classList.remove("web"); phase = "talk"; setTimeout(next, 700); });
+    busy = true; setTimeout(() => busy = false, 900); };
+  const stopWeb = proWeb(ov.querySelector(".pro-web"), () => { ov.classList.remove("web"); phase = "talk"; setTimeout(next, 1600); });
   ov.addEventListener("click", e => {
     if (e.target.classList.contains("pro-skip")) { stopWeb(); return finish(); }
     if (phase === "web") return stopWeb();

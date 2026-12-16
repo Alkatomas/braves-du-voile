@@ -204,15 +204,15 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .pro{position:fixed;inset:0;z-index:90;background:#0a0808;overflow:hidden;cursor:pointer;animation:proin 1.2s ease-out}
 @keyframes proin{from{opacity:0}}
 .pro.out{opacity:0;transition:opacity .5s}
-.pro-bg{position:absolute;inset:0;background:#2a2420 center/cover;filter:grayscale(.85) sepia(.35) brightness(.45) contrast(1.1);transition:filter 2.5s,box-shadow 2.5s;box-shadow:inset 0 0 0 0 #000}
+.pro-bg{position:absolute;inset:0;background:#2a2420 center/cover;filter:grayscale(.85) sepia(.35) brightness(.45) contrast(1.1);transition:filter 4s,box-shadow 4s;box-shadow:inset 0 0 0 0 #000}
 .pro.near .pro-bg{filter:grayscale(.9) sepia(.3) brightness(.34) contrast(1.15);box-shadow:inset 0 0 90px 25px #000}
 .pro.nearer .pro-bg{filter:grayscale(1) sepia(.2) brightness(.24) contrast(1.2);box-shadow:inset 0 0 140px 50px #000}
 .pro-ash b{position:absolute;top:-10px;width:4px;height:4px;background:#d8cfc6;opacity:.8;border-radius:50%;animation:proash linear infinite}
 @keyframes proash{to{transform:translate(-40px,105vh)}}
-.pro-x{position:absolute;right:0;bottom:28%;height:28%;width:50%;object-fit:contain;object-position:bottom right;image-rendering:pixelated;filter:brightness(0) drop-shadow(0 0 10px #c58bff88);opacity:0;transform-origin:bottom center;transition:all 2.4s ease-in}
+.pro-x{position:absolute;right:0;bottom:28%;height:28%;width:50%;object-fit:contain;object-position:bottom right;image-rendering:pixelated;filter:brightness(0) drop-shadow(0 0 10px #c58bff88);opacity:0;transform-origin:bottom center;transition:all 4s ease-in}
 .pro.near .pro-x{opacity:.85;height:52%;width:66%}
 .pro.nearer .pro-x{opacity:1;height:74%;width:84%;bottom:22%;filter:brightness(0) drop-shadow(0 0 16px #c58bffaa)}
-.pro-sy{position:absolute;left:3%;bottom:26%;height:32%;max-width:34%;object-fit:contain;object-position:bottom;filter:brightness(0) drop-shadow(0 0 3px #5ee6d0aa) drop-shadow(0 0 10px #5ee6d044);opacity:0;transition:opacity 1s}
+.pro-sy{position:absolute;left:3%;bottom:26%;height:32%;max-width:34%;object-fit:contain;object-position:bottom;filter:brightness(0) drop-shadow(0 0 3px #5ee6d0aa) drop-shadow(0 0 10px #5ee6d044);opacity:0;transition:opacity 2s}
 .pro:not(.nar) .pro-sy,.pro.near .pro-sy{opacity:1}
 .pro-box{position:absolute;left:12px;right:12px;bottom:18px;min-height:96px;background:#07090fe8;border:1px solid #3a4a5a;border-radius:12px;padding:12px 14px;color:#e8eef6;font:500 15px/1.45 "Chakra Petch",sans-serif}
 .pro-who{display:block;font-size:12px;letter-spacing:1px;color:#5ee6d0;text-transform:uppercase;min-height:14px;filter:blur(3.5px);user-select:none}
@@ -222,11 +222,11 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .pro-box .bx-tap{display:block;text-align:right;opacity:.5;font-size:11px;margin-top:4px}
 .pro-skip{position:absolute;top:12px;right:12px;background:#0008;border:1px solid #fff3;color:#fff9;font:600 12px "Chakra Petch";padding:6px 10px;border-radius:8px}
 .pro-th{position:absolute;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(100deg,transparent 0 22px,#ffe9a833 23px 25px,transparent 26px 60px)}
-.pro.pro-go .pro-th{animation:proth 1.6s ease-in forwards}
-.pro.pro-go:not(.soft)::after{content:"";position:absolute;inset:0;background:#fff6dc;opacity:0;animation:proflash 1.6s ease-in forwards;pointer-events:none}
+.pro.pro-go .pro-th{animation:proth 2.6s ease-in forwards}
+.pro.pro-go:not(.soft)::after{content:"";position:absolute;inset:0;background:#fff6dc;opacity:0;animation:proflash 2.6s ease-in forwards;pointer-events:none}
 @keyframes proth{to{opacity:1;transform:scale(1.6) rotate(8deg)}}
 @keyframes proflash{70%{opacity:0}100%{opacity:.4}}
-.pro.pro-go .pro-x,.pro.pro-go .pro-sy{opacity:0;transition:opacity .8s}
+.pro.pro-go .pro-x,.pro.pro-go .pro-sy{opacity:0;transition:opacity 1.6s}
 .pro.pro-past .pro-bg{filter:sepia(.25) brightness(.7) saturate(1.2)}
 .pro.pro-past .pro-th{animation:none;opacity:0}
 .pro.pro-past::after{display:none}
@@ -250,12 +250,12 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .pro{touch-action:none;user-select:none;-webkit-user-select:none}.pro img{pointer-events:none;-webkit-user-drag:none}
 
 /* Prologue v2 : trame, passé */
-.pro-web{position:absolute;inset:0;width:100%;height:100%;z-index:5;transition:opacity .9s}
+.pro-web{position:absolute;inset:0;width:100%;height:100%;z-index:5;transition:opacity 1.8s}
 .pro:not(.web) .pro-web{opacity:0;pointer-events:none}
 .pro.web .pro-box,.pro.web .pro-sy,.pro.web .pro-x{opacity:0}
-.pro-box{transition:opacity .6s}
+.pro-box{transition:opacity 1.2s}
 .pro.filmode .pro-txt{color:#ffcf5a}
-.pro-kid{position:absolute;left:8%;bottom:24%;height:22%;opacity:0;transition:opacity 1s .4s;filter:drop-shadow(0 0 8px #0008)}
+.pro-kid{position:absolute;left:8%;bottom:24%;height:22%;opacity:0;transition:opacity 1.6s 1s;filter:drop-shadow(0 0 8px #0008)}
 .pro.pro-past .pro-kid{opacity:1}
 .pro.pro-past .pro-sy,.pro.pro-past .pro-x,.pro.pro-past .pro-fil{opacity:0!important}
 .pro.pro-past .pro-bg{filter:none!important;box-shadow:none!important}
