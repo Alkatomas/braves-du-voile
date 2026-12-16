@@ -46,7 +46,7 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
   { v: "2026-12-16p", d: "16 décembre 2026", t: "Plus de Rhein, plus de place", l: [
-    "Xethir prend plus de place dans sa forme finale : sa troisième phase est un quart plus grande."
+    "Xethir prend plus de place dans sa forme finale, sur Mal'tar : sa troisième phase est enfin plus grande (la première retouche ne prenait pas)."
   ] },
   { v: "2026-12-16o", d: "16 décembre 2026", t: "De vrais objets", l: [
     "Les équipements ont leurs illustrations : quinze objets, du couteau de ferrailleur au Fil-de-Souffle.",
@@ -1628,14 +1628,14 @@ const BOSS_PH = {
   "Protocole du Seuil": [{ art: "Protocole du Seuil, phase 2", atk: 1.25, def: 0.85, t: "Protocole du Seuil : phase 2", s: "Les sceaux tombent. Ses lames s'allument, il frappe plus fort mais sa coque se fend.", c: "#ffcf5a" }],
   "Xethir, dans le corps de Rhein": [
     { art: "Xethir, phase 2", filt: "saturate(1.4) brightness(0.8) hue-rotate(-15deg)", atk: 1.2, def: 1.1, t: "Xethir : deuxième phase", s: "Le corps de Rhein se fissure. Le Souffle noir déborde de chaque plaie.", c: "#b77cff" },
-    { art: "Xethir, phase 3", sc: 1.25, filt: "brightness(0.6) contrast(1.4) saturate(1.7)", atk: 1.25, def: 1.1, aoe: 2, t: "Xethir : forme finale", s: "Il n'y a plus de Rhein. Seulement Xethir, et sa soif sans fond.", c: "#ff4d8a" }
+    { art: "Xethir, phase 3", sc: 1.35, filt: "brightness(0.6) contrast(1.4) saturate(1.7)", atk: 1.25, def: 1.1, aoe: 2, t: "Xethir : forme finale", s: "Il n'y a plus de Rhein. Seulement Xethir, et sa soif sans fond.", c: "#ff4d8a" }
   ]
 };
 const phN = e => e.phs ? e.phs.length + 1 : 1;
 const phTh = e => e.max * (1 - (e.ph + 1) / phN(e)); // PV où s'arrête la barre en cours
 function bossPhase(e) {
   const P = e.phs[e.ph]; e.ph++; e.inv = B.turn; e.hp = Math.round(e.hp);
-  const im = P.art && enemyArt(P.art); if (im) { e.spr = im; const k = P.sc || 1; e.w = im.width * e.sc * k; e.h = im.height * e.sc * k; e.filt = null; } else if (P.filt) e.filt = P.filt;
+  const im = P.art && enemyArt(P.art); if (im) { e.spr = im; e.psc = P.sc || 1; e.w = im.width * e.sc * e.psc; e.h = im.height * e.sc * e.psc; e.filt = null; } else if (P.filt) e.filt = P.filt;
   e.atk = Math.round(e.atk * (P.atk || 1)); e.def = Math.round(e.def * (P.def || 1)); if (P.aoe) e.aoeK = P.aoe;
   e.deb = {}; e.st = {}; e.sh = 1; e.fl = 1;
   B.flash = { c: P.c || EL[e.el].c, t0: now() }; burst(e.x, e.y - e.h / 2, P.c || EL[e.el].c, 30); shake(8, 400); sfx("ko");
@@ -1851,7 +1851,7 @@ function layout(W, H) {
   // boss au centre, sbires autour
   const BP = [[0.68, 0.74], [0.9, 0.48], [0.9, 0.95], [0.6, 0.42]];
   let mi = 1;
-  es.forEach((e, i) => { const p = hasBoss ? (e.boss ? BP[0] : BP[mi++] || BP[1]) : (EP[i] || EP[0]); const fy = floorY(p[1]); e.hx = W * p[0]; e.hy = H * fy; e.sc = depthSc(fy) * (e.art ? Math.max(1, Math.round(sc * 36 / 96)) / SPR_RES : e.ch ? Math.max(1, Math.round(sc * 0.9) / 2) : sc) * (e.boss ? 1.4 : e.elite ? 1.2 : 1); e.w = e.spr.width * e.sc; e.h = e.spr.height * e.sc; });
+  es.forEach((e, i) => { const p = hasBoss ? (e.boss ? BP[0] : BP[mi++] || BP[1]) : (EP[i] || EP[0]); const fy = floorY(p[1]); e.hx = W * p[0]; e.hy = H * fy; e.sc = depthSc(fy) * (e.art ? Math.max(1, Math.round(sc * 36 / 96)) / SPR_RES : e.ch ? Math.max(1, Math.round(sc * 0.9) / 2) : sc) * (e.boss ? 1.4 : e.elite ? 1.2 : 1) * (e.psc || 1); e.w = e.spr.width * e.sc; e.h = e.spr.height * e.sc; });
 }
 function dashOff(e, t) {
   if (!e.dash) return [0, 0]; const k = (t - e.dash.t0) / e.dash.dur; if (k >= 1) { e.dash = null; return [0, 0]; }
