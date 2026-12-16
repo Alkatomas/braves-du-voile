@@ -197,6 +197,8 @@ textarea{width:100%;min-height:90px;background:#0a0818;color:var(--ink);border:1
 #cutin{position:absolute;left:0;right:0;top:34%;pointer-events:none;overflow:hidden;height:86px}
 #cutin div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding-left:24px;background:linear-gradient(90deg,transparent,#000c 20%,#000c 80%,transparent);animation:cut 1.1s ease-out forwards}
 #cutin b{font:700 24px "Chakra Petch";text-shadow:0 0 12px currentColor}
+#rsay[hidden]{display:none!important}#rsay{position:absolute;left:8px;right:8px;top:70px;background:#0b0616e6;border:1px solid #6a4a9a;border-radius:10px;padding:6px 10px;pointer-events:none;font:600 13px "Chakra Petch";color:#e8dcff;display:flex;flex-direction:column;gap:2px;box-shadow:0 0 14px #5a2a9a66}
+#rsay b{font-size:11px;color:#c58bff;letter-spacing:.5px}#rsay i{font-size:12px;color:#ffcf5a;font-style:normal}#rsay.warn{border-color:#ffcf5a;animation:rpulse 1s ease-in-out infinite alternate}@keyframes rpulse{to{box-shadow:0 0 22px #ffcf5a88}}
 #cutin small{font:600 13px "Chakra Petch";color:#fff}
 @keyframes cut{0%{transform:translateX(100%)}18%{transform:translateX(0)}80%{transform:translateX(0);opacity:1}100%{transform:translateX(-30%);opacity:0}}
 .hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;font:600 12px "Chakra Petch";color:#fffc;text-shadow:0 1px 4px #000;pointer-events:none}
@@ -228,20 +230,21 @@ textarea{width:100%;min-height:90px;background:#0a0818;color:var(--ink);border:1
   <div id="fldw"><canvas id="fld"></canvas>
     <div id="bhud"><span class="w" id="bw">Vague 1/3</span><span class="grow"></span><button id="bauto">Auto</button><button id="bspd">×1</button><button id="bquit">Fuir</button></div>
     <div id="cutin"></div>
+    <div id="rsay" hidden></div>
     <div class="hint" id="bhint">Tape = attaque · haut = BB · bas = garde · fais coïncider les traits = Spark</div>
   </div>
   <div id="cards"></div>
 </div>
 <div id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" style="opacity:0"></div>
-<script src="data.js?v=1797411781"></script>
-<script src="art.js?v=1797411781"></script>
-<script src="eart.js?v=1797411781"></script>
-<script src="planets.js?v=1797411781"></script>
-<script src="sdata1.js?v=1797411781"></script>
-<script src="sdata2.js?v=1797411781"></script>
-<script src="sdata3.js?v=1797411781"></script>
-<link rel="stylesheet" href="theme.css?v=1797411781">
-<script src="game.js?v=1797411781"></script>
+<script src="data.js?v=1797414157"></script>
+<script src="art.js?v=1797414157"></script>
+<script src="eart.js?v=1797414157"></script>
+<script src="planets.js?v=1797414157"></script>
+<script src="sdata1.js?v=1797414157"></script>
+<script src="sdata2.js?v=1797414157"></script>
+<script src="sdata3.js?v=1797414157"></script>
+<link rel="stylesheet" href="theme.css?v=1797414157">
+<script src="game.js?v=1797414157"></script>
 </body>
 </html>

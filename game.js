@@ -14,12 +14,26 @@ const isDj = w => typeof w === "string" && w.startsWith("dj-");
 const PARADE = { id: "dj-parade", n: "Parade dorée", sub: "Événement du week-end", desc: "Des mékhans dorés par dizaines", sky: ["#2a1e04", "#c9962a"], ground: "#3a2a08", ball: ["#fff0a0", "#8a6a10"], tiers: [{ n: "Unique", lv: 40 }] };
 function failleW() { const f = S.faille; return { id: "dj-faille", n: "Faille du Voile", sub: f ? "Faille " + EL[f.el].n + " · temporaire" : "Aucune faille ouverte", desc: "Gemmes, Larmes et héros rares", sky: ["#05030c", f ? EL[f.el].c2 : "#3a1670"], ground: "#120a24", ball: [f ? EL[f.el].c : "#a45cff", "#05030c"], tiers: [{ n: "Faille", lv: f ? f.lv : 20 }] }; }
 const RAIDW = { id: "dj-raid", n: "Destructeur ranimé par le Râle", sub: "Raid", desc: "Un mékhan de siège que le Râle refuse de laisser mourir", sky: ["#14061c", "#4a1a5a"], ground: "#1a0a1e", ball: ["#e0b0ff", "#3a0a4a"], tiers: [{ n: "Raid", lv: 50 }], els: ["O"] };
+// Épreuve du Râle : un boss à patterns. Il parle à chaque tour ; quand il parle de souffle ou de silence, il charge
+// un « Souffle noir » qui tue toute l'équipe au tour suivant, sauf les héros en Garde (ils perdent la moitié de leurs PV).
+const RALEW = { id: "dj-rale", n: "L'Écho du Râle", sub: "Épreuve", desc: "Écoute-le. Quand il parle de souffle, garde-toi.", sky: ["#06040c", "#2a1040"], ground: "#0c0814", ball: ["#d8c8ff", "#14061c"], els: ["O"],
+  tiers: [{ n: "Initiation", lv: 40 }, { n: "Épreuve", lv: 70 }, { n: "Cauchemar", lv: 100 }] };
+const RALE_N = "L'Écho du Râle";
+const RALE_CH = ["Retiens ton souffle, Tisseur. C'est le dernier.", "Le silence vient. Écoute-le.", "Tout souffle finit par s'éteindre.", "Respire encore. Une dernière fois.", "Je vais boire votre souffle.", "Le Voile se tait. Vous aussi, bientôt."];
+const RALE_OK = ["Frappe. Je te regarde faire.", "Vos lames me chatouillent.", "Encore debout ? Amusant.", "Je goûte votre peur.", "Ta lumière vacille, Tisseur.", "Xethir n'était qu'une voix. Je suis le chœur."];
+const RALE_FT = ["Tremblez. Votre fin approche.", "Je vais vous briser, un par un.", "Votre histoire s'arrête ici.", "Rien ne vous sauvera."];
 const RAID_N = { 1: "Destructeur ranimé par le Râle", 2: "Destructeur, phase 2", 3: "Destructeur, phase 3" }, RAID_TRIES = 3, RAID_PH = [0, 0, 150000, 500000], RAID_HEAT = 1.15;
 // paliers : [dégâts, gemmes, zel] — récompense unique
 const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 5, 30000], [500e3, 6, 50000], [800e3, 8, 80000], [1.2e6, 10, 120000], [2e6, 12, 150000], [3e6, 12, 150000], [5e6, 15, 200000], [8e6, 18, 250000], [12e6, 20, 300000], [20e6, 25, 400000]];
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16c", d: "16 décembre 2026", t: "L'Écho du Râle", l: [
+    "Nouvelle section Épreuves dans les Donjons, avec un premier boss à patterns : l'Écho du Râle. Il te parle à chaque tour.",
+    "Quand il parle de souffle ou de silence, il prépare le Souffle noir : au tour suivant, il éteint toute l'équipe. Les héros en Garde (glisse vers le bas) survivent en perdant la moitié de leurs PV. À toi de soigner ensuite !",
+    "Trois niveaux : Initiation (rythme fixe, il te prévient), Épreuve (rythme irrégulier, il ment parfois) et Cauchemar (imprévisible, il ment souvent, il frappe plus fort). Le mode Auto ne sait pas l'écouter…",
+    "Orya divisée et la bataille du Dernier Soleil affichent enfin leurs propres décors HD (ils prenaient ceux d'Orya et de Mal'tar)."
+  ] },
   { v: "2026-12-16b", d: "16 décembre 2026", t: "Six nouveaux décors", l: [
     "Orya : le quartier du triumvirat, une salle du trône sous verrière avec ses trois sièges et ses bannières.",
     "Fyrath : le terminal Ashkaari, le couloir souterrain qui descend vers la salle ronde du chapitre, comme dans le livre.",
@@ -271,9 +285,9 @@ const BZ = W => W.zones.length - 1;
 const zLv = (W, zi) => { const i = WORLDS.indexOf(W), nx = WORLDS[i + 1] ? WORLDS[i + 1].lv : W.lv + 14, span = Math.max(3, nx - W.lv - 1); return W.lv + Math.round(zi * span / Math.max(1, BZ(W))); };
 // Les combats grandissent avec l'histoire : 3, 4 puis 5 vagues par zone ; la zone de boss est un long parcours
 // (6, 8 puis 9 vagues) avec un lieutenant toutes les 3 vagues et le boss à la dernière.
-const nWaves = (wid, zi) => { if (wid === "dj-raid") return 1; if (isDj(wid)) return 3; const W = WORLDS.find(w => w.id === wid); if (!W || SCRIPTED.has(wid)) return 3; const a = W.act || 1; return zi === BZ(W) ? [6, 8, 9][a - 1] : 2 + a; };
+const nWaves = (wid, zi) => { if (wid === "dj-raid" || wid === "dj-rale") return 1; if (isDj(wid)) return 3; const W = WORLDS.find(w => w.id === wid); if (!W || SCRIPTED.has(wid)) return 3; const a = W.act || 1; return zi === BZ(W) ? [6, 8, 9][a - 1] : 2 + a; };
 const isBossZ = (wid, zi) => { if (isDj(wid)) return false; const W = WORLDS.find(w => w.id === wid); return !!W && zi === BZ(W); };
-const getW = w => w === "dj-raid" ? RAIDW : w === "dj-noel" ? NOELDJ : w === "dj-faille" ? failleW() : w === "dj-parade" ? PARADE : isDj(w) ? DONJONS.find(d => d.id === w) : WORLDS.find(v => v.id === w);
+const getW = w => w === "dj-raid" ? RAIDW : w === "dj-rale" ? RALEW : w === "dj-noel" ? NOELDJ : w === "dj-faille" ? failleW() : w === "dj-parade" ? PARADE : isDj(w) ? DONJONS.find(d => d.id === w) : WORLDS.find(v => v.id === w);
 const dayIdx = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
 const isWeekend = () => [0, 6].includes(new Date().getDay());
 const eventDj = () => DONJONS[dayIdx() % DONJONS.length].id; // donjon à butin ×2 du jour
@@ -281,6 +295,7 @@ const DJREW = {
   "dj-noel": t => [1, 2, 3, 5][t] + " à " + [2, 4, 6, 10][t] + " Flocons par ennemi" + (t === 3 ? " · boss : le Père Néon (4 % de chances qu'il te rejoigne, garanti à la 25ᵉ victoire)" : ""),
   "dj-parade": () => "Mékhans dorés en masse",
   "dj-faille": () => "Gemmes, Larmes, Éclats · héros rares de l'élément",
+  "dj-rale": t => ["Rythme fixe : il charge tous les 3 tours", "Rythme irrégulier, et il ment parfois", "Rythme imprévisible, il ment souvent, il frappe fort"][t] + " · Larme et " + (t + 2) + " Éclats d'Ombre par victoire",
   "dj-xp": t => ["Mékhans d'exercice", "Mékhans d'exercice, rares d'élite", "Mékhans d'élite", "Mékhans d'élite, dorés très rares", "Mékhans d'élite, dorés rares"][t],
   ...Object.fromEntries([..."FETDLO"].map(e => ["dj-xp-" + e, t => ["Mékhans d'exercice", "Mékhans d'exercice, rares d'élite", "Mékhans d'élite", "Mékhans d'élite, dorés très rares", "Mékhans d'élite, dorés rares"][t] + " de l'élément"])),
   "dj-or": t => "Zels ×" + [2, 3, 4, 6, 8][t],
@@ -673,7 +688,7 @@ function card(u, extra) { const d = DEF[u.id]; return `<div class="uc r${u.s} ${
 // Assez pour jouer matin, midi et soir : 1 point toutes les 4 minutes, réserve qui grandit avec le niveau.
 const EN_MIN = 4, enMax = () => Math.min(120, 40 + 2 * S.lvl);
 function enNow() { if (!S.en) S.en = { v: enMax(), t: Date.now() }; const m = enMax(); if (S.en.v >= m) { S.en.t = Date.now(); return S.en.v; } const g = Math.floor((Date.now() - S.en.t) / (EN_MIN * 60000)); if (g > 0) { S.en.v = Math.min(m, S.en.v + g); S.en.t += g * EN_MIN * 60000; if (S.en.v >= m) S.en.t = Date.now(); } return S.en.v; }
-function enCost(wid, zi) { if (wid === "dj-raid") return 0; if (wid === "dj-noel") return [5, 7, 9, 12][zi] || 6; if (wid === "dj-faille") return 8; if (wid === "dj-parade") return 6; if (isDj(wid)) return [4, 6, 8, 10, 12][zi]; const wi = WORLDS.findIndex(w => w.id === wid); return 3 + Math.floor(wi / 2) + (isBossZ(wid, zi) ? 2 : 0); }
+function enCost(wid, zi) { if (wid === "dj-raid") return 0; if (wid === "dj-noel") return [5, 7, 9, 12][zi] || 6; if (wid === "dj-faille") return 8; if (wid === "dj-rale") return [6, 9, 12][zi]; if (wid === "dj-parade") return 6; if (isDj(wid)) return [4, 6, 8, 10, 12][zi]; const wi = WORLDS.findIndex(w => w.id === wid); return 3 + Math.floor(wi / 2) + (isBossZ(wid, zi) ? 2 : 0); }
 const enNext = () => fmtDur(EN_MIN * 60000 - (Date.now() - S.en.t));
 // ================= Événement : Noël à Morn'zaar =================
 const NOEL = { start: new Date(2026, 11, 1).getTime(), end: new Date(2027, 0, 7).getTime() };
@@ -774,6 +789,7 @@ VIEWS.donj = () => {
   <div class="sec">Failles temporaires</div>
   ${f ? `${djBtn(failleW(), "Expire dans " + fmtDur(f.exp - Date.now()))}` : `<div class="panel muted">Aucune faille ouverte. Aménage le <b>Poste de guet</b> de la Tanière pour en repérer (${keysNow()} clé${keysNow() > 1 ? "s" : ""} de faille).</div>`}
   <div class="sec">Donjons permanents</div>${DONJONS.map(dj => djBtn(dj, dj.id === ev ? "×2" : "")).join("")}
+  <div class="sec">Épreuves</div>${djBtn(RALEW, "Nouveau")}
   <div class="sec">Défis</div><div class="soon"><b>Mode Défi</b><span>Prochainement</span><p>Des équipes fixes de plus en plus coriaces, un classement personnel, et peut-être les équipes de tes amis à affronter.</p></div>`;
 };
 // ---- Raid : le Destructeur ranimé par le Râle ----
@@ -1052,8 +1068,8 @@ const BGIMG = {}; for (const k in (window.BGART || {})) { const im = new Image()
 const bgOk = im => im && im.complete && im.naturalWidth ? im : null;
 // décor : variante « -b » pour la seconde moitié des zones (et le boss) quand elle existe
 // décors : base, puis variantes « -m », « -n » (milieu) et « -b » (fin et boss) si elles existent, réparties sur les zones
-const BGALIAS = { orya2: "aurora", dsoleil: "voile" };
-const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w => w.id === wid); if (W) { const bk = BGALIAS[wid] || wid; if (zi === W.zones.length - 1 && bgOk(BGIMG[bk + "-z"])) return bgOk(BGIMG[bk + "-z"]); /* décor dédié au combat final */ const vs = [bk, bk + "-m", bk + "-n", bk + "-b"].map(k => bgOk(BGIMG[k])).filter(Boolean); if (vs.length) return vs[Math.min(vs.length - 1, Math.floor(zi * vs.length / W.zones.length))]; } return bgOk(BGIMG[wid] || (isDj(wid) && BGIMG.donjon)); };
+const BGALIAS = { orya2: "aurora" }; // leur propre décor d'abord, puis les variantes du monde lié
+const bgFor = (wid, zi) => { const W = zi != null && !isDj(wid) && WORLDS.find(w => w.id === wid); if (W) { const bk = BGALIAS[wid] || wid; if (zi === W.zones.length - 1 && bgOk(BGIMG[bk + "-z"])) return bgOk(BGIMG[bk + "-z"]); /* décor dédié au combat final */ const vs = [BGIMG[wid] ? wid : bk, bk + "-m", bk + "-n", bk + "-b"].map(k => bgOk(BGIMG[k])).filter(Boolean); if (vs.length) return vs[Math.min(vs.length - 1, Math.floor(zi * vs.length / W.zones.length))]; } if (wid === "dj-rale") return bgOk(BGIMG["voile-n"]) || bgOk(BGIMG.voile); return bgOk(BGIMG[wid] || (isDj(wid) && BGIMG.donjon)); };
 function drawCover(x, im, W, H, t, ay = 0.6) { const s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.04, w = im.naturalWidth * s, h = im.naturalHeight * s; x.imageSmoothingEnabled = false; x.drawImage(im, (W - w) / 2 + Math.sin(t * 0.0002) * W * 0.01, (H - h) * ay, w, h); }
 const ATKIMG = {}; for (const k in (window.ATKART || {})) { const im = new Image(); im.src = window.ATKART[k]; ATKIMG[k] = im; }
 let MUS = null, MUSK = "";
@@ -1205,6 +1221,7 @@ function withPh(e, wid) {
   e.ph = 0; return e;
 }
 function makeWave(wid, zi, k, lv) {
+  if (wid === "dj-rale") { const e = mkEnemy(RALE_N, "O", lv, true, "c"); e.max = e.hp = Math.round(e.max * 2.2); if (zi === 2) e.atk = Math.round(e.atk * 1.15); Object.assign(e, { rale: 1, rc: 0, rn: 2, charge: false }); return [e]; }
   if (wid === "dj-raid") { const e = mkEnemy(RAID_N[1], "O", 50, true, "h", "mekhan"); Object.assign(e, { raid: 1, ph: 1, pm: 1, a0: 1250, atk: 1250, def: 600, max: 1e9, hp: 1e9, static: 1 }); return [e]; }
   if (wid === "dj-noel") { const n = ri(2, Math.min(5, 3 + zi)); if (k === 2 && zi === 3) { const b = mkEnemy("Père Néon", "D", lv + 5, true, "h", "humain"); return [mkEnemy("Renne mécanique", "F", lv + 2, false, "h", "mekhan"), b, mkEnemy("Livreur pressé", "D", lv + 2, false, "h", "humain")]; } if (k === 2) { const b = mkEnemy("Mékhan-traîneau de Corvin", "L", lv + 3, true, "h", "mekhan"); return [mkEnemy("Lutin de ferraille", "T", lv, false, "h", "mekhan"), b, mkEnemy("Bonhomme de neige mékhan", "E", lv, false, "h", "mekhan")]; } return Array.from({ length: n }, () => mkEnemy(pick(["Lutin de ferraille", "Bonhomme de neige mékhan", "Renne mécanique", "Livreur pressé"]), pick(["E", "L", "T", "F"]), lv, false, pick(["h", "c"]), pick(["mekhan", "humain"]))); }
   if (wid === "dj-parade") { const n = ri(3, 4); return Array.from({ length: n }, () => { const e = mkEnemy("Mékhan doré", "L", lv, false, "h", "mekhan"); e.def *= 3; e.max = e.hp = Math.round(e.max * 0.5); return e; }); }
@@ -1269,6 +1286,8 @@ function startBattle(wid, zi, friend) {
   B.enemies = B.waves[0];
   $("#battle").hidden = false; $("#bauto").classList.toggle("on", false); $("#bspd").textContent = "×" + SPEED; $("#bw").textContent = solo ? "Boss" : "Vague 1/" + nw;
   buildCards(); if (gaunt) bannerTxt("Zone de boss · " + nw + " vagues", "#ff5a6a", "Un lieutenant toutes les 3 vagues, puis " + W.boss[0] + "."); else bannerTxt("Vague 1", "#f5b642");
+  if (wid === "dj-rale") { B.rale = true; $("#bw").textContent = "Épreuve"; bannerTxt(RALE_N, "#d8c8ff", "Quand il parle de souffle ou de silence : tous en Garde (glisse vers le bas) !"); raleSay(B.enemies[0], "Approche, Tisseur. Montre-moi ce que valent tes liens.", false); try { music("boss"); } catch (e) {} }
+  else raleSay(null);
   if (wid === "dj-raid") { B.raid = true; B.raidDmg = 0; B.raidPal = 0; $("#bw").textContent = "Raid"; bannerTxt(RAID_N[1], "#c58bff", "Le Râle le répare à chaque coup. Frappe fort, tiens longtemps."); try { music("boss"); } catch (e) {} }
 }
 function buildCards() {
@@ -1459,6 +1478,7 @@ function kill(e) {
   // butin
   if (B.wid === "dj-noel") { const t = B.zi; B.flo = (B.flo || 0) + ri([1, 2, 3, 5][t], [2, 4, 6, 10][t]) * (e.boss ? (t === 3 ? 6 : 3) : 1); if (Math.random() < 0.25) B.drops.push("sh:" + e.el);  if (e.boss && e.name === "Père Néon") { S.ev.pn = (S.ev.pn || 0) + 1; if (Math.random() < 0.04 || S.ev.pn >= 25) { S.ev.pn = 0; B.drops.push("u:116"); pop(e, "IL REJOINT LA MEUTE !", "#ff5ec8", true); } } }
   else if (B.wid === "dj-parade") { const r = Math.random(); if (r < 0.03) B.drops.push(MK(3)); else if (r < 0.5) B.drops.push(MK(2)); }
+  else if (B.wid === "dj-rale") { if (e.boss) { B.drops.push("larme"); for (let i = 0; i < B.zi + 2; i++) B.drops.push("sh:O"); if (Math.random() < 0.3 + 0.2 * B.zi) B.drops.push("gem"); } }
   else if (B.wid === "dj-faille") { const el = (S.faille || { el: "O" }).el; B.drops.push("sh:" + el); if (Math.random() < (e.boss ? 1 : 0.3)) B.drops.push("larme"); if (e.boss) { B.drops.push("gem", "gem"); if (Math.random() < 0.5) B.drops.push("gem"); const pool = UNITS_P.filter(u => u.el === el && u.r >= 3); if (pool.length && Math.random() < 0.25) B.drops.push("u:" + pickWeighted(pool).id); } }
   else if (isDj(B.wid)) {
     const t = B.zi, r = Math.random;
@@ -1497,8 +1517,10 @@ function enemyAct(e) {
   if (e.dead || !B) return;
   if (e.st.para || e.st.gel) { pop(e, e.st.gel ? "Gelé" : "Paralysé", e.st.gel ? "#9fe0ff" : "#ffd93d"); return; }
   const team = alive(B.allies); if (!team.length) return;
+  if (e.rale && e.charge) return raleBreath(e, team);
   e.ai++;
-  const aoe = e.boss && e.ai % (e.aoeK || (e.feral ? 2 : 3)) === 0;
+  if (e.rale) later(900, () => raleNext(e));
+  const aoe = e.boss && !e.rale && e.ai % (e.aoeK || (e.feral ? 2 : 3)) === 0;
   if (aoe) { bannerTxt(e.name, "#ff5a6a", "Attaque de zone"); B.flash = { c: EL[e.el].c, t0: now() }; }
   const targets = aoe ? team : [pick(team)], hits = aoe ? 1 : ri(1, 2);
   e.dash = { t0: now(), tgt: targets[0], dur: (aoe ? 760 : 660) / SPEED, enemy: 1, aoe: aoe || !!e.static };
@@ -1514,6 +1536,36 @@ function enemyAct(e) {
       if (a.hp <= 0) { a.hp = 0; a.dead = true; a.bb = 0; pop(a, "KO", "#ff3d4f", true); }
     }
     updCards();
+  });
+}
+function raleSay(e, txt, warn) {
+  const d = $("#rsay"); if (!d) return;
+  if (!e || !txt) { d.hidden = true; d.innerHTML = ""; return; }
+  d.hidden = false; d.className = warn ? "warn" : ""; d.innerHTML = `<b>${esc(e.name)}</b><span>« ${esc(txt)} »</span>${warn ? `<i>Il prend une grande inspiration… mets ton équipe en Garde !</i>` : ""}`;
+}
+// Choisit la prochaine phrase : charge (souffle / silence) ou phrase sans danger (feinte possible à partir de l'Épreuve).
+function raleNext(e) {
+  if (!B || e.dead) return;
+  e.rc++; const tier = B.zi;
+  if (e.rc >= e.rn) { e.charge = true; e.rc = 0; e.rn = tier === 0 ? 2 : tier === 1 ? ri(1, 2) : ri(1, 3); raleSay(e, pick(RALE_CH), tier === 0); sfx("bb"); }
+  else raleSay(e, tier > 0 && Math.random() < (tier === 2 ? 0.5 : 0.3) ? pick(RALE_FT) : pick(RALE_OK), false);
+}
+function raleBreath(e, team) {
+  e.charge = false; bannerTxt("Souffle noir", "#d8c8ff", "Le Râle expire, et tout ce qui respire s'éteint."); B.flash = { c: "#d8c8ff", t0: now() }; sfx("bb");
+  e.dash = { t0: now(), tgt: team[0], dur: 900 / SPEED, enemy: 1, aoe: true };
+  later(450, () => {
+    for (const a of team) {
+      if (a.dead) continue;
+      let d;
+      if (a.guard) { d = Math.round(a.max * (B.zi === 2 ? 0.6 : 0.5) * (1 - bufv(a, "mit")));
+        if (a.buf.shd && d > 0) { const ab = Math.min(d, a.buf.shd.p); a.buf.shd.p -= ab; d -= ab; pop(a, "−" + fmt(ab), "#7fd8ff"); if (a.buf.shd.p <= 0) { delete a.buf.shd; pop(a, "Bouclier brisé", "#7fd8ff"); } } }
+      else d = a.hp + a.max;
+      a.hp -= d; a.sh = 1; a.fl = 1; pop(a, a.guard ? fmt(d) : "Souffle éteint", a.guard ? "#ff7a8a" : "#d8c8ff", !a.guard); gainBC(a, 1.5); sfx("hit");
+      if (a.hp <= 0 && a.buf.ange) { a.hp = 1; delete a.buf.ange; pop(a, "SURSIS !", "#fff4c0", true); burst(a.x, a.y - a.h / 2, "#fff4c0", 12); }
+      if (a.hp <= 0) { a.hp = 0; a.dead = true; a.bb = 0; pop(a, "KO", "#ff3d4f", true); }
+    }
+    updCards();
+    later(700, () => raleSay(e, alive(B.allies).length ? pick(["Encore debout ? Intéressant.", "Tu as écouté. Bien.", "Vos liens tiennent… pour l'instant."]) : "Silence.", false));
   });
 }
 function tickStatus(e, isAlly) {
@@ -1546,7 +1598,7 @@ function autoPlay() {
   todo.forEach((o, i) => { const cb = comboOf(o.a.u.id, o.a.u.s); o.imp = o.m === "atk" ? cb.app + cb.d[0] : 700; o.ord = i; });
   const base = Math.max(...todo.map(o => o.imp)); todo.forEach(o => later(base - o.imp + o.ord * 90, () => act(o.a, o.m)));
 }
-function endBattle() { B = null; $("#battle").hidden = true; $("#cutin").innerHTML = ""; }
+function endBattle() { B = null; $("#battle").hidden = true; $("#cutin").innerHTML = ""; raleSay(null); }
 function victory() {
   try { music("victory"); } catch (e) {}
   B.phase = "done"; sfx("win");
