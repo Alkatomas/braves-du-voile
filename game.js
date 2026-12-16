@@ -28,6 +28,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16e", d: "16 décembre 2026", t: "Le prologue", l: [
+    "Nouveau prologue pour les nouvelles parties : Morn'zaar, après la fin. Seule Syntara a survécu, et elle te voit. Une ombre approche…",
+    "Tu peux le revoir à tout moment dans Plus, « Revoir le prologue »."
+  ] },
   { v: "2026-12-16d", d: "16 décembre 2026", t: "Moins de flashs", l: [
     "Les flashs lumineux sont nettement atténués : invocations (surtout en série), évolutions et Brave Burst en combat. Merci Azylyss pour l'alerte !",
     "Nouveau réglage dans Plus : « Flashs lumineux : atténués / coupés ». Ils sont coupés d'office si ton appareil demande moins d'animations."
@@ -949,7 +953,7 @@ VIEWS.plus = () => {
   <p style="margin:0"><b class="f">Progression.</b> Les unités gagnent de l'XP en combat et en fusion. Au niveau max, fais-les évoluer avec des Éclats de leur élément (et des Larmes du Souffle pour 5★ et 6★). Pour passer en 5★ puis en 6★, il faut en plus un doublon du même héros (peu importe ses étoiles) : invoque et farme ! Les héros principaux et les natifs 3★ et plus montent jusqu'à 6★ ; les plus modestes plafonnent plus tôt (leur fiche l'indique).</p></div>
   <div class="sec">Réglages</div>
   <div class="panel vol"><label><span>Musique</span><input type="range" id="vm" min="0" max="100" step="5" value="${S.vm ?? 70}"><b id="vmo">${S.vm ?? 70} %</b></label><label><span>Bruitages</span><input type="range" id="vs" min="0" max="100" step="5" value="${S.vs ?? 70}"><b id="vso">${S.vs ?? 70} %</b></label></div>
-  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="menumus">Musique d'accueil : ${esc(MUSNAME[S.menuMus] || MUSNAME.menu)}</button><button data-a="fxt">Effets de combat : ${S.fx === "lite" ? "légers" : "complets"}</button><button data-a="flasht">Flashs lumineux : ${flashK() ? "atténués" : "coupés"}</button><button data-a="animt">Animations : ${S.anim === "on" ? "toujours" : "auto (selon l'appareil)"}</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
+  <div class="btns"><button data-a="sfxt">Bruitages : ${S.sfx ? "activés" : "coupés"}</button><button data-a="must">Musique : ${S.mus ? "activée" : "coupée"}</button><button data-a="menumus">Musique d'accueil : ${esc(MUSNAME[S.menuMus] || MUSNAME.menu)}</button><button data-a="fxt">Effets de combat : ${S.fx === "lite" ? "légers" : "complets"}</button><button data-a="flasht">Flashs lumineux : ${flashK() ? "atténués" : "coupés"}</button><button data-a="animt">Animations : ${S.anim === "on" ? "toujours" : "auto (selon l'appareil)"}</button><button data-a="prolo">Revoir le prologue</button><button data-a="patch">Notes de mise à jour</button><button data-a="export">Exporter la sauvegarde</button><button data-a="import">Importer</button><button class="ghost" data-a="reset">Recommencer</button></div>
   ${cloudHTML()}
   <div id="plusbox" style="margin-top:12px"></div>
   <p class="rates" style="margin-top:16px">Univers, personnages et lore : Héritage du Dernier Soleil, par Alkatom. ${cloudOn() && CS ? "Sauvegarde locale et en ligne." : "Sauvegarde locale dans ce navigateur."} ${S.wins} victoires · ${S.pulls} invocations.</p>`;
@@ -1970,6 +1974,39 @@ function friendSheet(wid, zi) {
 
 // ================= Démarrage =================
 const STARTERS = [1, 5, 13, 7, 2, 28];
+// ---- Prologue : Morn'zaar, après la fin. Le joueur est le Tisseur ; seule Syntara a survécu (elle ne respire pas). ----
+const PROLOGUE = [
+  ["", "Morn'zaar. Après."],
+  ["", "Plus de vent. Plus de voix. Des silhouettes figées dans la cendre, tournées vers le ciel."],
+  ["Syntara", "Observation : présence détectée. Aucune forme. Aucun souffle."],
+  ["Syntara", "… Tu nous regardes. Je ne sais pas ce que tu es."],
+  ["Syntara", "Constat : tu arrives trop tard. Le Souffle et le Râle se sont affrontés. Tous les vivants en ont payé le prix."],
+  ["Syntara", "Je suis la seule qui ne respirait pas."],
+  ["", "Au loin, une ombre se lève dans la cendre. Elle grandit. Elle approche."],
+  ["Syntara", "Affirmation : il t'a senti. Mais toi aussi, tu sens quelque chose. Des fils. Partout. Ils traversent le Voile."],
+  ["Syntara", "Les morts y sont encore accrochés. Tire sur un fil, et quelqu'un, quelque part dans le passé, te répondra."],
+  ["Syntara", "Retrouve le premier fil. Celui d'un enfant. Arrive plus tôt. Aide-les."],
+  ["Syntara", "Recommandation : bouge ton cul.", 1]
+];
+function prologue(done) {
+  const ov = document.createElement("div"); ov.className = "pro"; let i = -1, busy = false;
+  const xs = (window.EDATA || {})["sprites/e-xethir-phase-3.png"] || "", sy = hdPath(5, 4) || unitURL(5, 4), bg = (window.BGART || {}).morn || "";
+  ov.innerHTML = `<div class="pro-bg" style="${bg ? `background-image:url('${bg}')` : ""}"></div><div class="pro-ash">${Array.from({ length: 26 }, (_, k) => `<b style="left:${(k * 41) % 100}%;animation-delay:${(k * 0.53) % 6}s;animation-duration:${6 + (k % 5)}s"></b>`).join("")}</div>
+    ${xs ? `<img class="pro-x" src="${xs}" alt="">` : ""}<img class="pro-sy" src="${sy}" alt="">
+    <div class="pro-box"><b class="pro-who"></b><p class="pro-txt"></p><small class="bx-tap">Touche pour continuer</small></div><button class="pro-skip">Passer</button><div class="pro-th"></div>`;
+  document.body.appendChild(ov);
+  const who = ov.querySelector(".pro-who"), txt = ov.querySelector(".pro-txt");
+  const end = () => { if (ov.dataset.end) return; ov.dataset.end = 1; try { localStorage.setItem("hds-prologue", "1"); } catch (e) {} ov.classList.add("pro-go" + (flashK() ? "" : " soft"));
+    setTimeout(() => { ov.querySelector(".pro-box").innerHTML = `<p class="pro-cap">Morn'zaar. Vingt ans plus tôt.</p>`; ov.classList.add("pro-past"); }, 1500);
+    setTimeout(() => { ov.classList.add("out"); setTimeout(() => { ov.remove(); done && done(); }, 500); }, 3900); };
+  const next = () => { if (busy || ov.dataset.end) return; i++; if (i >= PROLOGUE.length) return end();
+    const [w, t, hot] = PROLOGUE[i]; who.textContent = w; txt.textContent = t; ov.classList.toggle("nar", !w); ov.classList.toggle("hot", !!hot);
+    if (i >= 6) ov.classList.add("near"); if (i >= 8) ov.classList.add("nearer");
+    busy = true; setTimeout(() => busy = false, 350); };
+  ov.addEventListener("click", e => { if (e.target.classList.contains("pro-skip")) return end(); next(); });
+  try { music("boss-voile"); } catch (e) {}
+  next();
+}
 function starterSheet() {
   modal(`<h2 class="f" style="color:var(--gold)">Bienvenue, Chef</h2><p>Le Souffle est blessé, le Voile se déchire, et quelqu'un doit rassembler une équipe. Choisis le héros qui t'accompagnera dès le départ :</p>
   <div class="ugrid stgrid">${STARTERS.map(id => { const d = DEF[id]; return `<div class="uc r4" data-a="starter" data-x="${id}">${chip(d.el)}<img class="pix" src="${unitURL(id, Math.max(4, d.r))}" alt=""><span class="lv">${esc(((d.forms && d.forms[Math.max(4, d.r)]) || d.n).split(",")[0])}</span></div>`; }).join("")}</div>
@@ -2000,6 +2037,7 @@ const ACT = {
   raidgo: () => { if (!raidS().nm) return raidNameSheet(true); friendSheet("dj-raid", 0); },
   raidnm: () => raidNameSheet(false),
   patch: () => patchSheet(true),
+  prolo: () => prologue(() => go("plus")),
   flasht: () => { S.flash = flashK() ? "off" : "doux"; save(); toast(S.flash === "off" ? "Flashs lumineux coupés" : "Flashs lumineux atténués"); go("plus"); },
   fxt: () => { S.fx = S.fx === "lite" ? "full" : "lite"; save(); toast(S.fx === "lite" ? "Effets de combat légers (plus fluide sur les petits appareils)" : "Effets de combat complets"); go("plus"); },
   animt: () => { S.anim = S.anim === "on" ? "auto" : "on"; save(); animCls(); toast(S.anim === "on" ? "Animations forcées, même si ton appareil demande moins de mouvement" : "Animations selon le réglage de ton appareil"); go("plus"); },
@@ -2182,7 +2220,7 @@ if (S.started && S.pv !== PATCH[0].v) setTimeout(() => { if ($("#modal").hidden)
 if (!S.zv) { WORLDS.forEach(w => { if (S.clr[w.id + 3] && w.zones.length > 4) for (let i = 0; i < w.zones.length; i++) S.clr[w.id + i] = S.clr[w.id + i] || 1; }); S.zv = 2; save(); }
 if (S.started && S.day !== today()) { S.day = today(); S.gems += 10; S.zel += 10000; save(); setTimeout(() => toast("Cadeau du jour : +10 gemmes et 10 000 zels"), 600); }
 go("monde");
-if (!S.started) starterSheet();
+if (!S.started) { let seen = false; try { seen = !!localStorage.getItem("hds-prologue"); } catch (e) {} if (seen) starterSheet(); else prologue(starterSheet); }
 requestAnimationFrame(loop);
 
 // ===== Brèche (invocation) =====

@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 async def setup(b,vw,vh):
     pg=await b.new_page(viewport={"width":vw,"height":vh},device_scale_factor=1.5); errs=[]
     pg.on("pageerror",lambda e:errs.append(str(e)))
-    await pg.goto("file:///home/claude/hds2/index.html"); await pg.wait_for_timeout(800)
+    await pg.add_init_script("try{localStorage.setItem('hds-prologue','1')}catch(e){}"); await pg.goto("file:///home/claude/hds2/index.html"); await pg.wait_for_timeout(800)
     await pg.click('[data-a="starter"][data-x="1"]'); await pg.wait_for_timeout(300)
     await pg.click('[data-a="starterOk"]'); await pg.wait_for_timeout(600)
     await pg.evaluate("()=>{const s=JSON.parse(localStorage.getItem('hds-braves-v1'));s.gems=500;const u=s.units[0];u.lvl=999;s.zel=9e6;for(const k in s.mats)s.mats[k]=999;const d=JSON.parse(JSON.stringify(u));d.u=99999;d.lvl=1;s.units.push(d);localStorage.setItem('hds-braves-v1',JSON.stringify(s));}")

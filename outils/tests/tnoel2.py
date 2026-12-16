@@ -9,7 +9,7 @@ async def main():
       body=open('/home/claude/hds/art.js').read()+'\n'
       await route.fulfill(body=body,content_type="application/javascript")
     await pg.route("**/art.js",fix)
-    await pg.goto("file:///home/claude/hds/index.html"); await pg.wait_for_timeout(800)
+    await pg.add_init_script("try{localStorage.setItem('hds-prologue','1')}catch(e){}"); await pg.goto("file:///home/claude/hds/index.html"); await pg.wait_for_timeout(800)
     await pg.click('[data-a="starter"][data-x="1"]'); await pg.wait_for_timeout(300)
     await pg.click('[data-a="starterOk"]'); await pg.wait_for_timeout(600)
     await pg.evaluate("()=>{const s=JSON.parse(localStorage.getItem('hds-braves-v1'));s.gems=500;s.ev=s.ev||{};s.ev.flo=2000;localStorage.setItem('hds-braves-v1',JSON.stringify(s));}")

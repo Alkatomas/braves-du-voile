@@ -6,7 +6,7 @@ async def main():
     pg=await b.new_page(viewport={"width":390,"height":800}); errs=[]
     pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.on("console",lambda m:errs.append("C:"+m.text) if m.type=="error" else None)
-    await pg.goto("file:///home/claude/hds2/index.html"); await pg.wait_for_timeout(800)
+    await pg.add_init_script("try{localStorage.setItem('hds-prologue','1')}catch(e){}"); await pg.goto("file:///home/claude/hds2/index.html"); await pg.wait_for_timeout(800)
     await pg.click('[data-a="starter"][data-x="1"]'); await pg.wait_for_timeout(300)
     await pg.click('[data-a="starterOk"]'); await pg.wait_for_timeout(600)
     await pg.click('#nav button[data-v="invoc"]'); await pg.wait_for_timeout(600)

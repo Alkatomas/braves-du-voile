@@ -5,7 +5,7 @@ async def main():
         b = await p.chromium.launch(executable_path="/opt/pw-browsers/chromium-1243/chrome-linux64/chrome")
         pg = await b.new_page(viewport={"width":390,"height":800})
         errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-        await pg.goto("file:///home/claude/test/hdsT/index.html"); await pg.wait_for_timeout(600)
+        await pg.add_init_script("try{localStorage.setItem('hds-prologue','1')}catch(e){}"); await pg.goto("file:///home/claude/test/hdsT/index.html"); await pg.wait_for_timeout(600)
         await pg.click('[data-a="starter"][data-x="2"]'); await pg.click('[data-a="starterOk"]'); await pg.wait_for_timeout(300)
         await pg.evaluate("""()=>{const S=JSON.parse(localStorage.getItem('hds-braves-v1'));const ids=[124,3,25,7,1];S.units=ids.map((id,i)=>({u:100+i,id,s:6,lvl:1,xp:0}));S.squad=[100,101,102,103,104];ids.forEach(i=>S.seen[i]=1);S.en={v:999,t:Date.now()};S.clr={};for(const w of ['morn','strates','vydos','velaris','eralith','nyssara','fyrath','aurora','irkan'])for(let z=0;z<12;z++)S.clr[w+z]=1;S.pv=null;localStorage.setItem('hds-braves-v1',JSON.stringify(S));}""")
         await pg.reload(); await pg.wait_for_timeout(800)

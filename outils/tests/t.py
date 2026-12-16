@@ -7,7 +7,7 @@ async def main():
         errs=[]
         pg.on("console", lambda m: errs.append(m.text) if m.type in ("error","warning") else None)
         pg.on("pageerror", lambda e: errs.append("PAGEERR "+str(e)))
-        await pg.goto("file:///home/claude/hds/index.html")
+        await pg.add_init_script("try{localStorage.setItem('hds-prologue','1')}catch(e){}"); await pg.goto("file:///home/claude/hds/index.html")
         await pg.wait_for_timeout(800)
         await pg.screenshot(path="/home/claude/test/1_starter.png")
         await pg.click('[data-a="starter"][data-x="1"]'); await pg.wait_for_timeout(300)
