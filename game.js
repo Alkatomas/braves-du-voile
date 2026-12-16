@@ -32,7 +32,7 @@ const PATCH = [
     "Nouvelle invocation : plus de mains dans la brèche. Un fil de lumière en pend : glisse vers le bas pour le tirer, et quelqu'un te répond depuis l'autre côté du Voile. Un simple toucher le tire tout seul, et « Passer » reste là.",
     "La couleur du fil annonce la rareté… et parfois, elle change en cours de route.",
     "Prologue : la voix qui te parle reste dans l'ombre, et son nom est brouillé. À toi de deviner qui c'est.",
-    "À la fin du prologue, un premier fil apparaît : tire-le pour remonter vingt ans en arrière. La cendre remonte, l'ombre se dissout, et Morn'zaar retrouve ses couleurs."
+    "Le prologue commence dans la trame des fils, et se termine par le premier fil à tirer pour revenir dans le passé… où quelqu'un t'attend."
   ] },
   { v: "2026-12-16e", d: "16 décembre 2026", t: "Le prologue", l: [
     "Nouveau prologue pour les nouvelles parties : Morn'zaar, après la fin. Seule Syntara a survécu, et elle te voit. Une ombre approche…",
@@ -1982,43 +1982,70 @@ function friendSheet(wid, zi) {
 const STARTERS = [1, 5, 13, 7, 2, 28];
 // ---- Prologue : Morn'zaar, après la fin. Le joueur est le Tisseur ; seule Syntara a survécu (elle ne respire pas). ----
 const PROLOGUE = [
-  ["", "Morn'zaar. Après."],
-  ["", "Plus de vent. Plus de voix. Des silhouettes figées dans la cendre, tournées vers le ciel."],
   ["Syntara", "Observation : présence détectée. Aucune forme. Aucun souffle."],
   ["Syntara", "… Tu nous regardes. Interrogation : qu'es-tu ?"],
   ["Syntara", "Conclusion : tu arrives trop tard. Le Souffle et le Râle se sont affrontés. Tous les vivants en ont payé le prix."],
   ["Syntara", "Je suis la seule qui ne respirait pas."],
-  ["", "Au loin, une ombre se lève dans la cendre. Elle grandit. Elle approche."],
-  ["Syntara", "Affirmation : il t'a senti. Mais toi aussi, tu sens quelque chose. Des fils. Partout. Ils traversent le Voile."],
+  ["Syntara", "Affirmation : il t'a senti. Mais toi aussi, tu sens quelque chose. Des fils. Partout. Ils traversent le Voile.", 0, "near"],
   ["Syntara", "Les morts y sont encore accrochés. Tire sur un fil, et quelqu'un, quelque part dans le passé, te répondra."],
-  ["Syntara", "Retrouve le premier fil. Celui d'un enfant. Arrive plus tôt. Aide-les."],
+  ["Syntara", "Retrouve le premier fil. Celui d'un enfant. Arrive plus tôt. Aide-les.", 0, "nearer"],
   ["Syntara", "Recommandation : pars. Maintenant. Probabilité de survie en cas d'hésitation : nulle.", 1]
 ];
+// La trame : un filet de fils dans le noir, des mailles qui clignotent, puis on plonge dans l'une d'elles.
+function proWeb(cv, done) {
+  const x = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0, raf = 0, t0 = performance.now(), fin = false;
+  const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }; size();
+  const S0 = 46, cols = Math.ceil(W / S0) + 4, rows = Math.ceil(H / S0) + 4, tg = { c: Math.floor(cols / 2), r: Math.floor(rows * 0.45) };
+  const nodes = Array.from({ length: cols * rows }, () => ({ ph: Math.random() * 6.3, sp: 0.6 + Math.random() * 2, on: Math.random() < 0.18 }));
+  const P = (c, r, t) => [(c - 2) * S0 + Math.sin(r * 0.7 + t * 0.0006) * 6, (r - 2) * S0 + Math.cos(c * 0.6 + t * 0.0005) * 6];
+  const frame = now => {
+    if (fin) return; const t = now - t0; raf = requestAnimationFrame(frame);
+    const z = t < 2600 ? 1 : Math.pow(1.0028, t - 2600), [tx, ty] = P(tg.c, tg.r, t);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = "#020306"; x.fillRect(0, 0, W, H);
+    x.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - tx * z + (tx - W / 2) * Math.min(1, (z - 1) / 3) * 0), dpr * (H / 2 - ty * z)); 
+    const a = Math.min(1, t / 900);
+    x.lineWidth = 1 / z; x.strokeStyle = `rgba(140,170,220,${0.16 * a})`;
+    for (let r = 0; r < rows; r++) { x.beginPath(); for (let c = 0; c < cols; c++) { const [px, py] = P(c, r, t); c ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+    for (let c = 0; c < cols; c++) { x.beginPath(); for (let r = 0; r < rows; r++) { const [px, py] = P(c, r, t); r ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const n = nodes[r * cols + c]; if (!n.on) continue; const [px, py] = P(c, r, t), v = Math.max(0, Math.sin(n.ph + t * 0.002 * n.sp)); if (v < 0.2) continue;
+      x.fillStyle = `rgba(255,${200 + 40 * v | 0},150,${v * a * 0.8})`; x.beginPath(); x.arc(px, py, (1.5 + v * 2) / Math.sqrt(z), 0, 7); x.fill(); }
+    if (t > 1400) { const k = Math.min(1, (t - 1400) / 700), pu = 0.6 + 0.4 * Math.sin(t * 0.012), R = 22 * pu * k / Math.pow(z, 0.8), g = x.createRadialGradient(tx, ty, 0, tx, ty, R); g.addColorStop(0, "#ffffff"); g.addColorStop(0.3, "#ffd76a"); g.addColorStop(1, "rgba(255,215,106,0)"); x.fillStyle = g; x.beginPath(); x.arc(tx, ty, R, 0, 7); x.fill(); }
+    if (t > 3500) { x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = `rgba(2,3,6,${Math.min(1, (t - 3500) / 700)})`; x.fillRect(0, 0, W, H); }
+    if (t > 4300 && !fin) { fin = true; cancelAnimationFrame(raf); done(); }
+  };
+  raf = requestAnimationFrame(frame);
+  return () => { if (fin) return; fin = true; cancelAnimationFrame(raf); done(); };
+}
 function prologue(done) {
-  const ov = document.createElement("div"); ov.className = "pro"; let i = -1, busy = false;
-  const xs = (window.EDATA || {})["sprites/e-xethir-phase-3.png"] || "", sy = hdPath(5, 4) || unitURL(5, 4), bg = (window.BGART || {}).morn || "";
+  const ov = document.createElement("div"); ov.className = "pro web"; let i = -1, busy = false, phase = "web";
+  const xs = (window.EDATA || {})["sprites/e-xethir-phase-3.png"] || "", sy = hdPath(5, 4) || unitURL(5, 4), bg = (window.BGART || {}).morn || "", kid = unitURL(1, 1);
   ov.innerHTML = `<div class="pro-bg" style="${bg ? `background-image:url('${bg}')` : ""}"></div><div class="pro-ash">${Array.from({ length: 26 }, (_, k) => `<b style="left:${(k * 41) % 100}%;animation-delay:${(k * 0.53) % 6}s;animation-duration:${6 + (k % 5)}s"></b>`).join("")}</div>
-    ${xs ? `<img class="pro-x" src="${xs}" alt="">` : ""}<img class="pro-sy" src="${sy}" alt="">
-    <div class="pro-box"><b class="pro-who"></b><p class="pro-txt"></p><small class="bx-tap">Touche pour continuer</small></div><button class="pro-skip">Passer</button><div class="pro-th"></div><div class="pro-fil"><i></i><b></b><span>Tire le fil ↓</span></div>`;
+    ${xs ? `<img class="pro-x" src="${xs}" alt="">` : ""}<img class="pro-sy" src="${sy}" alt=""><img class="pro-kid pix" src="${kid}" alt="">
+    <div class="pro-box"><b class="pro-who"></b><p class="pro-txt"></p><small class="bx-tap">Touche pour continuer</small></div><button class="pro-skip">Passer</button><div class="pro-th"></div><div class="pro-fil"><i></i><b></b><span>Tire le fil ↓</span></div><canvas class="pro-web"></canvas>`;
   document.body.appendChild(ov);
-  const who = ov.querySelector(".pro-who"), txt = ov.querySelector(".pro-txt");
-  const end = () => { if (ov.dataset.end) return; ov.dataset.end = 1; try { localStorage.setItem("hds-prologue", "1"); } catch (e) {} ov.classList.add("pro-go" + (flashK() ? "" : " soft"));
-    setTimeout(() => { ov.querySelector(".pro-box").innerHTML = `<p class="pro-cap">Morn'zaar. Vingt ans plus tôt.</p>`; ov.classList.add("pro-past"); }, 1500);
-    setTimeout(() => { ov.classList.add("out"); setTimeout(() => { ov.remove(); done && done(); }, 500); }, 3900); };
+  const who = ov.querySelector(".pro-who"), txt = ov.querySelector(".pro-txt"), box = ov.querySelector(".pro-box");
+  const finish = () => { if (ov.dataset.done) return; ov.dataset.done = 1; try { localStorage.setItem("hds-prologue", "1"); } catch (e) {} ov.classList.add("out"); setTimeout(() => { ov.remove(); done && done(); }, 500); };
+  // Le passé : Morn'zaar vivant, et un gamin qui t'aborde.
+  const past = () => { phase = "past"; ov.classList.add("pro-past"); who.textContent = "Jared"; who.classList.add("clear"); txt.textContent = "Hé ! Qu'est-ce que tu fiches sur Morn'zaar, toi ? T'as pas l'air d'être d'ici."; ov.classList.remove("hot", "nar"); busy = true; setTimeout(() => busy = false, 900); };
+  const end = () => { if (ov.dataset.end) return; ov.dataset.end = 1; ov.classList.add("pro-go" + (flashK() ? "" : " soft")); setTimeout(past, 1500); };
   let fil = 0, drag = null, auto = false, raf = 0;
   const setFil = v => { fil = Math.max(fil, Math.min(1, v)); ov.style.setProperty("--p", fil); if (fil >= 1) { cancelAnimationFrame(raf); ov.classList.remove("filmode"); end(); } };
   const tick = () => { if (auto) setFil(fil + 0.018); if (fil < 1 && !ov.dataset.end) raf = requestAnimationFrame(tick); };
-  const filMode = () => { ov.classList.add("filmode"); ov.querySelector(".pro-box").innerHTML = `<p class="pro-cap" style="color:#e8eef6;font-size:15px">Un fil brille dans la cendre. Le premier.</p>`; raf = requestAnimationFrame(tick); };
-  ov.addEventListener("pointerdown", e => { if (!ov.classList.contains("filmode") || e.target.classList.contains("pro-skip")) return; e.preventDefault(); drag = { y: e.clientY, p: fil, m: 0 }; ov.classList.add("rew"); });
+  const filMode = () => { phase = "fil"; ov.classList.add("filmode"); raf = requestAnimationFrame(tick); };
+  ov.addEventListener("pointerdown", e => { if (phase !== "fil" || e.target.classList.contains("pro-skip")) return; e.preventDefault(); drag = { y: e.clientY, p: fil, m: 0 }; ov.classList.add("rew"); });
   ov.addEventListener("pointermove", e => { if (!drag) return; const dy = e.clientY - drag.y; drag.m = Math.max(drag.m, Math.abs(dy)); setFil(drag.p + dy / (innerHeight * 0.4)); });
   ov.addEventListener("pointerup", () => { if (drag && (drag.m < 8 || fil > 0.3)) { auto = true; ov.classList.add("rew"); } drag = null; });
-  const next = () => { if (busy || ov.dataset.end || ov.classList.contains("filmode")) return; i++; if (i >= PROLOGUE.length) return filMode();
-    const [w, t, hot] = PROLOGUE[i]; who.textContent = w ? "S̷y̷n̷t̷a̷r̷a̷" : ""; txt.textContent = t; ov.classList.toggle("nar", !w); ov.classList.toggle("hot", !!hot);
-    if (i >= 6) ov.classList.add("near"); if (i >= 8) ov.classList.add("nearer");
+  const next = () => { if (busy || phase !== "talk") return; i++; if (i >= PROLOGUE.length) return filMode();
+    const [w, t, hot, cls] = PROLOGUE[i]; who.textContent = w ? "S̷y̷n̷t̷a̷r̷a̷" : ""; txt.textContent = t; ov.classList.toggle("hot", !!hot); if (cls) ov.classList.add(cls);
     busy = true; setTimeout(() => busy = false, 350); };
-  ov.addEventListener("click", e => { if (e.target.classList.contains("pro-skip")) return end(); next(); });
+  const stopWeb = proWeb(ov.querySelector(".pro-web"), () => { ov.classList.remove("web"); phase = "talk"; setTimeout(next, 700); });
+  ov.addEventListener("click", e => {
+    if (e.target.classList.contains("pro-skip")) { stopWeb(); return finish(); }
+    if (phase === "web") return stopWeb();
+    if (phase === "past") { if (!busy) finish(); return; }
+    next();
+  });
   try { music("boss-voile"); } catch (e) {}
-  next();
 }
 function starterSheet() {
   modal(`<h2 class="f" style="color:var(--gold)">Bienvenue, Chef</h2><p>Le Souffle est blessé, le Voile se déchire, et quelqu'un doit rassembler une équipe. Choisis le héros qui t'accompagnera dès le départ :</p>

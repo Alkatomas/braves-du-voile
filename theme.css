@@ -248,3 +248,17 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .pro.filmode .pro-sy{opacity:calc(1 - var(--p))}
 .pro.pro-go .pro-fil{opacity:0}
 .pro{touch-action:none;user-select:none;-webkit-user-select:none}.pro img{pointer-events:none;-webkit-user-drag:none}
+
+/* Prologue v2 : trame, passé */
+.pro-web{position:absolute;inset:0;width:100%;height:100%;z-index:5;transition:opacity .9s}
+.pro:not(.web) .pro-web{opacity:0;pointer-events:none}
+.pro.web .pro-box,.pro.web .pro-sy,.pro.web .pro-x{opacity:0}
+.pro-box{transition:opacity .6s}
+.pro.filmode .pro-txt{color:#ffcf5a}
+.pro-kid{position:absolute;left:8%;bottom:24%;height:22%;opacity:0;transition:opacity 1s .4s;filter:drop-shadow(0 0 8px #0008)}
+.pro.pro-past .pro-kid{opacity:1}
+.pro.pro-past .pro-sy,.pro.pro-past .pro-x,.pro.pro-past .pro-fil{opacity:0!important}
+.pro.pro-past .pro-bg{filter:none!important;box-shadow:none!important}
+.pro-who.clear{filter:none;color:#ff9a3c}
+.pro.pro-past .pro-box{border-color:#3a4a5a;animation:none}
+.pro.pro-past .pro-txt{color:#e8eef6!important;font-weight:500;font-size:15px}
