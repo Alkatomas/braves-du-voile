@@ -28,6 +28,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-16k", d: "16 décembre 2026", t: "La vipère du conseil", l: [
+    "Le Traître du conseil change d'allure en phase 2 : robe déchirée, cheveux défaits, dague tenue à l'envers. Le masque tombe, le conseiller reste.",
+    "Prologue : plus d'ombres de passants, mais Morn'zaar a enfin un son. La pluie et le brouhaha de la foule t'accueillent."
+  ] },
   { v: "2026-12-16j", d: "16 décembre 2026", t: "Le vrai visage du Râle", l: [
     "L'Écho du Râle a enfin son apparence : une silhouette d'ombre et de cristaux, un cœur qui aspire les fils de lumière.",
     "Prologue : Morn'zaar grouille de vie quand tu y arrives, avant que la caméra ne descende vers le gamin qui t'interpelle."
@@ -2084,21 +2088,37 @@ function proWeb(cv, done) {
   raf = requestAnimationFrame(frame);
   return () => { if (fin) return; fin = true; cancelAnimationFrame(raf); done(); };
 }
+// Ambiance de Morn'zaar vivante : pluie et brouhaha de foule, synthétisés (bruit filtré, modulé au rythme de la parole).
+function proAmb() {
+  if (!S.sfx) return () => {};
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime, out = AC.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(1, t + 2.5); out.connect(AC.destination);
+    const len = AC.sampleRate * 4, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = () => { const n = AC.createBufferSource(); n.buffer = buf; n.loop = true; n.loopStart = Math.random() * 3; n.start(t, Math.random() * 3); return n; }, nodes = [];
+    const rain = src(), hp = AC.createBiquadFilter(), rg = AC.createGain(); hp.type = "highpass"; hp.frequency.value = 2400; rg.gain.value = 0.035; rain.connect(hp); hp.connect(rg); rg.connect(out); nodes.push(rain);
+    for (let k = 0; k < 7; k++) { // des voix : bande de bruit autour des fréquences de la parole, volume qui vacille comme des syllabes
+      const n = src(), bp = AC.createBiquadFilter(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+      bp.type = "bandpass"; bp.frequency.value = 280 + Math.random() * 700; bp.Q.value = 3 + Math.random() * 3; g.gain.value = 0.5;
+      lfo.frequency.value = 2.5 + Math.random() * 4; lg.gain.value = 0.45; lfo.connect(lg); lg.connect(g.gain); lfo.start(t);
+      n.connect(bp); bp.connect(g); g.connect(out); nodes.push(n, lfo);
+    }
+    return () => { const e = AC.currentTime; out.gain.cancelScheduledValues(e); out.gain.setValueAtTime(out.gain.value, e); out.gain.linearRampToValueAtTime(0, e + 1.2); setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch (er) {} }); out.disconnect(); }, 1400); };
+  } catch (e) { return () => {}; }
+}
 function prologue(done) {
   const ov = document.createElement("div"); ov.className = "pro web"; let i = -1, busy = false, phase = "web";
   const xs = (window.EDATA || {})["sprites/e-xethir-phase-3.png"] || "", sy = hdPath(5, 4) || unitURL(5, 4), bg = (window.BGART || {}).morn || "", kid = unitURL(1, 1);
   ov.innerHTML = `<div class="pro-bg" style="${bg ? `background-image:url('${bg}')` : ""}"></div><div class="pro-ash">${Array.from({ length: 26 }, (_, k) => `<b style="left:${(k * 41) % 100}%;animation-delay:${(k * 0.53) % 6}s;animation-duration:${6 + (k % 5)}s"></b>`).join("")}</div>
     ${xs ? `<img class="pro-x" src="${xs}" alt="">` : ""}<img class="pro-sy" src="${sy}" alt=""><img class="pro-kid pix" src="${kid}" alt="">
-    <div class="pro-crowd">${[[3, 0, 9, 0.9, 0], [28, 1, 12, 0.6, 2.2], [13, 0, 7, 1.15, 4.1], [7, 1, 10, 0.75, 1.1], [2, 0, 14, 0.5, 5.3], [14, 1, 8, 1, 3.4]].map(([id, rev, du, sc, dl]) => `<img class="${rev ? "rev" : ""}" src="${unitURL(id, 3)}" style="--s:${sc};animation-duration:${du}s;animation-delay:${dl}s;bottom:${(14 + (1.2 - sc) * 30) | 0}%" alt="">`).join("")}</div>
     <div class="pro-box"><b class="pro-who"></b><p class="pro-txt"></p><small class="bx-tap">Touche pour continuer</small></div><button class="pro-skip">Passer</button><div class="pro-th"></div><div class="pro-fil"><i></i><b></b><span>Tire le fil ↓</span></div><canvas class="pro-web"></canvas>`;
   document.body.appendChild(ov);
   const who = ov.querySelector(".pro-who"), txt = ov.querySelector(".pro-txt"), box = ov.querySelector(".pro-box");
-  const finish = () => { if (ov.dataset.done) return; ov.dataset.done = 1; try { localStorage.setItem("hds-prologue", "1"); } catch (e) {} ov.classList.add("out"); setTimeout(() => { ov.remove(); done && done(); }, 500); };
+  const finish = () => { if (ov.dataset.done) return; ov.dataset.done = 1; ambStop(); try { localStorage.setItem("hds-prologue", "1"); } catch (e) {} ov.classList.add("out"); setTimeout(() => { ov.remove(); done && done(); }, 500); };
   // Le passé : Morn'zaar vivant, et un gamin qui t'aborde.
   // Le passé : Morn'zaar grouillante de vie (plan 7, sinon le décor HD), une voix, puis le gamin (plan 6).
-  let pstep = 0;
+  let pstep = 0, ambStop = () => {};
   const past = () => { phase = "past"; ov.classList.remove("ill", "hot", "nar"); if (!ov.classList.contains("ill7")) ov.querySelector(".pro-bg").style.backgroundImage = bg ? `url('${bg}')` : "";
-    ov.classList.add("pro-past", "arrive"); who.textContent = ""; txt.textContent = ""; busy = true;
+    ov.classList.add("pro-past", "arrive"); ambStop = proAmb(); who.textContent = ""; txt.textContent = ""; busy = true;
     setTimeout(() => { ov.classList.remove("arrive"); who.textContent = "???"; who.classList.add("clear"); txt.textContent = "Hé ! Toi, là-haut !"; pstep = 1; setTimeout(() => busy = false, 700); }, 4200); };
   const kidStep = () => { pstep = 2; ov.classList.add("kid"); who.textContent = "Jared"; txt.textContent = "T'as pas l'air d'être d'ici, toi. Perdu ? Je connais tous les coins de Morn'zaar… moyennant deux-trois pièces, bien sûr."; busy = true; setTimeout(() => busy = false, 2400); };
   const end = () => { if (ov.dataset.end) return; ov.dataset.end = 1; ov.classList.add("pro-go" + (flashK() ? "" : " soft")); setTimeout(past, 2600); };
