@@ -45,6 +45,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-17a", d: "17 décembre 2026", t: "Bruits d'atelier", l: [
+    "On entend des clés de douze dans les bas-fonds de Morn'zaar… Quelqu'un prépare son arrivée."
+  ] },
   { v: "2026-12-16p", d: "16 décembre 2026", t: "Plus de Rhein, plus de place", l: [
     "Xethir prend plus de place dans sa forme finale, sur Mal'tar : sa troisième phase est enfin plus grande (la première retouche ne prenait pas)."
   ] },
@@ -464,7 +467,7 @@ const KIT = {
   109: "salve", 110: "chant", 114: "traque", 120: "lame", 123: "salve",
   3: "rempart", 6: "sentinelle", 13: "rempart", 19: "rempart", 24: "rempart", 26: "sentinelle", 34: "sentinelle", 44: "rempart", 53: "rempart", 57: "sentinelle",
   62: "rempart", 74: "sentinelle", 77: "sentinelle", 78: "rempart", 83: "sentinelle", 88: "rempart", 90: "rempart", 96: "rempart", 99: "sentinelle",
-  101: "sentinelle", 106: "sentinelle", 107: "rempart", 122: "rempart", 124: "rempart", 125: "traque", 126: "soin",
+  101: "sentinelle", 106: "sentinelle", 107: "rempart", 122: "rempart", 124: "rempart", 125: "traque", 126: "soin", 127: "aube",
   5: "soin", 14: "chant", 16: "soin", 17: "aube", 29: "soin", 33: "chant", 37: "aube", 43: "soin", 49: "aube", 52: "soin", 58: "soin", 66: "aube", 68: "soin",
   75: "chant", 82: "soin", 89: "aube", 98: "aube", 104: "aube", 112: "aube", 113: "chant", 119: "chant",
   4: "tactique", 15: "lien", 18: "tactique", 21: "lien", 31: "tactique", 39: "lien", 40: "chant", 45: "tactique", 48: "tactique", 50: "lien", 54: "tactique",
@@ -517,6 +520,7 @@ const VARK = {
   124: (f, sb, { V, t }) => { f.buf.mit = [V(sb ? 0.25 : 0.2, sb ? 0.4 : 0.3), t]; if (sb) { f.buf.regen = [0.05, t]; f.bcGain = 3; f.jack = 2; } }, // Vanika : le coffre-bouclier
   125: (f, sb) => { if (sb) f.encore = 6; else f.steal = 1; }, // Pomme : le chapardage, puis « encore une partie »
   126: (f) => { f.oups = 0.15; }, // Azylyss : la maladresse qui soigne
+  127: (f, sb, { V, t }) => { f.mek = 2; f.buf.def = [V(sb ? 0.4 : 0.25), t]; if (sb) f.bcGain = 4; }, // Boulon : la clé de douze, deux fois plus efficace sur les mékhans
   117: (f, sb, { V, t }) => { if (sb) f.buf.atk = [V(0.5), t]; else f.bcGain = 2; }, // le Pantin désarticulé (Rhein) : les fils corrompent et affaiblissent
   10: (f, sb, { g, hb }) => { f.dmg = { aoe: 1, m: (sb ? 2.6 : 1.4) * g, h: 3 + hb }; } // Rhein : l'ordre de bataille frappe aussi
 };
@@ -546,6 +550,7 @@ function fxTxt(f, t) {
   if (f.bcGain) out.push(`jauge BB +${f.bcGain} immédiate pour l'équipe`);
   if (f.steal) out.push("chaparde des zels à chaque utilisation");
   if (f.encore) out.push(`chaque ennemi achevé par ce SBB lui rend ${f.encore} de jauge BB (il ne sait pas s'arrêter)`);
+  if (f.mek) out.push(`soins, bouclier et DEF ×${f.mek} sur les mékhans`);
   if (f.oups) out.push(`${Math.round(f.oups * 100)} % de chances de « Oups ! » : une maladresse qui soigne 50 % de plus`);
   if (f.jack) out.push(`Garantie totale : jusqu'à la fin du combat, chances de recruter le boss et butin du boss ×${f.jack}`);
   const s = out.join(", "); return s.charAt(0).toUpperCase() + s.slice(1);
@@ -554,7 +559,7 @@ function fxTxt(f, t) {
 // ---- Liens ----
 // Un lien relie des PERSONNAGES, pas des unités : toutes leurs versions comptent (Mira de Noël = Mira).
 // PERSO ramène chaque version alternative à son personnage de base.
-const PERSO = { 110: 1, 111: 2, 112: 14, 113: 82, 117: 10 };
+const PERSO = { 110: 1, 111: 2, 112: 14, 113: 82, 117: 10, 119: 127 }; // 119 = Boulon de Noël, variante de Boulon (127)
 const perso = id => PERSO[id] || id;
 // Champs d'un lien :
 //   ids : personnages concernés · min : nombre de présents requis (défaut : tous)
@@ -565,7 +570,7 @@ const perso = id => PERSO[id] || id;
 //   exact : les ids sont des unités précises (ex. les versions de Noël), pas des personnages
 // Deux exemplaires du même personnage ne cumulent pas : seul le premier reçoit les bonus d'un lien.
 const LIENS = [
-  { ids: [122, 119], n: "Rouages jumeaux", txt: "Écrou et Boulon : DEF +20 % et gain de jauge BB +20 % pour les deux. Quand l'un lance son BB, l'autre gagne 6 de jauge.", def: 0.2, bc: 0.2, echo: 6 },
+  { ids: [122, 127], n: "Rouages jumeaux", txt: "Écrou et Boulon (toutes ses versions) : DEF +20 % et gain de jauge BB +20 % pour les deux. Quand l'un lance son BB, l'autre gagne 6 de jauge.", def: 0.2, bc: 0.2, echo: 6 },
   { ids: [100, 2], n: "Il touche le sol", txt: "Caillou et Mira (toutes ses versions) : Mira gagne +20 % de critiques et +15 % d'ATK, Caillou +30 % de DEF. Quand Mira lance son BB, Caillou gagne 6 de jauge.", per: { 2: { crit: 0.2, atk: 0.15 }, 100: { def: 0.3 } }, echoFrom: 2, echo: 6 },
   { ids: [121, 118], n: "L'orage et la chaîne", txt: "Orvel et Vaer'Khan : ATK +20 % pour les deux, et leurs altérations ont 20 % de chances en plus de toucher.", atk: 0.2, stp: 0.2 },
   { ids: [1, 14, 12, 13, 21], min: 2, grp: 1, n: "La Meute", txt: "Kael, Alesha, Tariq, Sam et Darel (toutes leurs versions) : dès que deux d'entre eux combattent ensemble, ATK et gain de jauge BB augmentent pour chacun. Plus ils sont nombreux, plus c'est fort : jusqu'à ATK +15 % et jauge +20 % quand les cinq sont là.", atk: 0.15, bc: 0.2 },
@@ -574,6 +579,10 @@ const LIENS = [
   { ids: [110, 111, 112, 113], exact: 1, min: 2, grp: 1, n: "La tournée de Noël", txt: "Kael, Mira, Alesha et Grelot de Noël : dès que deux d'entre eux combattent ensemble, ATK, DEF et jauge BB augmentent, et chaque BB offre un peu de jauge aux autres. Au complet : ATK +10 %, DEF +10 %, jauge +20 %, et 4 de jauge en cadeau par BB.", atk: 0.1, def: 0.1, bc: 0.2, echo: 4 },
   { ids: [125, 12], n: "Deux paires d'yeux rouges", txt: "Pomme et Tariq, deux gamins cyralis qui ont grandi dans le noir : critiques +10 % et gain de jauge BB +15 % pour les deux. Quand l'un lance son BB, l'autre gagne 5 de jauge.", crit: 0.1, bc: 0.15, echo: 5 },
   { ids: [124, 125, 126], min: 2, grp: 1, n: "Les bêta-testeurs", txt: "Vanika, Pomme et Azylyss : ceux qui ont tout testé avant tout le monde. Dès que deux d'entre eux combattent ensemble, critiques et jauge BB augmentent. Au complet : critiques +15 %, gain de jauge BB +20 %, et chaque BB donne 4 de jauge aux deux autres.", crit: 0.15, bc: 0.2, echo: 4 },
+  { ids: [3, 15, 1], n: "Famille réunie", txt: "Elya, Amedda et Kael (toutes leurs versions) : la famille Amedda, enfin au complet. ATK, DEF et gain de jauge BB +20 % pour les trois, et chaque BB donne 8 de jauge aux deux autres.", atk: 0.2, def: 0.2, bc: 0.2, echo: 8 },
+  { ids: [122, 24, 38, 49, 57, 58, 83, 84, 106], min: 2, grp: 1, full: 5, n: "#include <amitie.h>", txt: "Les mékhans entre eux parlent en langage C. Personne d'autre ne comprend les blagues, mais elles compilent. Dès que deux mékhans combattent ensemble, DEF et jauge BB augmentent ; à cinq : DEF +20 %, jauge +20 %, et chaque BB donne 3 de jauge aux autres mékhans.", def: 0.2, bc: 0.2, echo: 3 },
+  { ids: [115, 125, 80, 51, 52, 53, 54, 91, 127], min: 2, grp: 1, full: 4, n: "Gosses des rues", txt: "Lena, Pomme, Pépin, Boulon et les gamins des bas-fonds : on a grandi sans rien, alors on partage tout. Dès que deux d'entre eux combattent ensemble, critiques et jauge BB augmentent ; à quatre : critiques +15 %, jauge +25 %, et chaque BB donne 3 de jauge aux autres.", crit: 0.15, bc: 0.25, echo: 3 },
+  { ids: [127, 14], n: "Tirées d'affaire", txt: "Boulon et Alesha : elles se sont sorties de tant de pétrins ensemble qu'elles n'ont plus besoin de se parler. Gain de jauge BB +20 % pour les deux, Alesha gagne +15 % de DEF. Quand l'une lance son BB, l'autre gagne 5 de jauge.", bc: 0.2, per: { 14: { bc: 0.2, def: 0.15 } }, echo: 5 },
   { ids: [3, 101, 102], min: 2, grp: 1, n: "Le triumvirat d'Orya", txt: "Elya, Malkyr et Helara : dès que deux d'entre eux combattent ensemble, DEF et chance d'altération augmentent. Au complet : DEF +25 %, altérations +15 %, et chaque BB donne 5 de jauge aux deux autres.", def: 0.25, stp: 0.15, echo: 5 }
 ];
 function applyLiens() {
@@ -582,16 +591,16 @@ function applyLiens() {
   for (const L of LIENS) {
     const key = id => L.exact ? id : perso(id), here = new Set(B.allies.map(a => key(a.u.id)));
     const cnt = L.ids.filter(i => here.has(i)).length; if (cnt < (L.min || L.ids.length)) continue;
-    const k = L.grp ? (cnt - 1) / (L.ids.length - 1) : 1; // lien de groupe : plein effet au complet
+    const k = L.grp ? Math.min(1, (cnt - 1) / ((L.full || L.ids.length) - 1)) : 1; // lien de groupe : plein effet au complet
     const took = new Set(); // un seul exemplaire par personnage profite du lien
     for (const a of B.allies) { const pid = key(a.u.id); if (!L.ids.includes(pid) || took.has(pid)) continue; took.add(pid);
-      a.lkn.push(L.n + (L.grp ? " (" + cnt + "/" + L.ids.length + ")" : ""));
+      a.lkn.push(L.n + (L.grp ? " (" + Math.min(cnt, L.full || 99) + "/" + (L.full || L.ids.length) + ")" : ""));
       const P = Object.assign({ atk: L.atk || 0, def: L.def || 0, crit: L.crit || 0, bc: L.bc || 0, stp: L.stp || 0 }, (L.per || {})[pid] || {});
       a.atk *= 1 + P.atk * k; a.def *= 1 + P.def * k; a.lk.crit += P.crit * k; a.lk.bc += P.bc * k; a.lk.stp += P.stp * k;
       if (L.echo && (!L.echoFrom || L.echoFrom === pid)) for (const to of L.ids) if (to !== pid && here.has(to)) a.lk.echo.push({ n: Math.round(L.echo * (L.grp ? k : 1)) || 1, to });
     }
     const first = !S.liens[L.n]; S.liens[L.n] = 1; save();
-    later((first ? 1600 : 1200) + 1400 * nb++, () => bannerTxt((first ? "Lien caché découvert : " : "Lien : ") + L.n + (L.grp ? " (" + cnt + "/" + L.ids.length + ")" : ""), "#5ee6d0", L.txt));
+    later((first ? 1600 : 1200) + 1400 * nb++, () => bannerTxt((first ? "Lien caché découvert : " : "Lien : ") + L.n + (L.grp ? " (" + Math.min(cnt, L.full || 99) + "/" + (L.full || L.ids.length) + ")" : ""), "#5ee6d0", L.txt));
   }
 }
 function lienHTML(d) {
@@ -1533,9 +1542,10 @@ function act(a, mode) {
     else bannerTxt(sb ? a.d.sbb : a.d.bb, EL[a.el].c === "#f4f1ff" ? "#fff4c0" : EL[a.el].c, a.name + (sb ? " · Super Brave Burst " : " · Brave Burst ") + ROMAN[a.u.s]);
     later(500 + CD, () => {
       const team = alive(B.allies);
-      if (fx.buf) for (const k in fx.buf) for (const m of team) { const [v, t] = fx.buf[k]; if (k === "shd") { const p = Math.round(m.max * v); if (!m.buf.shd || m.buf.shd.p <= p) m.buf.shd = { v, t, p }; } else if (!m.buf[k] || m.buf[k].v <= v) m.buf[k] = { v, t }; }
+      const mekK = m => fx.mek && m.d && m.d.sp === "mekhan" ? fx.mek : 1;
+      if (fx.buf) for (const k in fx.buf) for (const m of team) { const [v0, t] = fx.buf[k], v = (k === "shd" || k === "def") ? v0 * mekK(m) : v0; if (k === "shd") { const p = Math.round(m.max * v); if (!m.buf.shd || m.buf.shd.p <= p) m.buf.shd = { v, t, p }; } else if (!m.buf[k] || m.buf[k].v <= v) m.buf[k] = { v, t }; }
       const oups = fx.oups && Math.random() < fx.oups; if (oups) B.pops.push({ x: a.x, y: a.y - a.h - 14, txt: "Oups ! Soin +50 %", c: "#9fe0ff", t0: now(), big: 1 });
-      if (fx.heal) { sfx("heal"); for (const m of team) { const h = Math.round((a.rec * fx.heal[0] + m.max * fx.heal[1]) * (oups ? 1.5 : 1)); a.heal = (a.heal || 0) + Math.min(h, m.max - m.hp); m.hp = Math.min(m.max, m.hp + h); pop(m, "+" + fmt(h), "#7dff9a"); burst(m.x, m.y - m.h / 2, "#7dff9a", 6); } }
+      if (fx.heal) { sfx("heal"); for (const m of team) { const h = Math.round((a.rec * fx.heal[0] + m.max * fx.heal[1]) * (oups ? 1.5 : 1) * mekK(m)); a.heal = (a.heal || 0) + Math.min(h, m.max - m.hp); m.hp = Math.min(m.max, m.hp + h); pop(m, "+" + fmt(h), "#7dff9a"); burst(m.x, m.y - m.h / 2, "#7dff9a", 6); } }
       if (fx.cure) for (const m of team) m.st = {};
       if (fx.bcGain) for (const m of team) if (m !== a) gainBC(m, fx.bcGain);
       if (fx.steal) { const z = Math.round((200 + B.lv * 25) * rnd(0.8, 1.2)); B.zel += z; pop(a, "Chapardé ! +" + fmt(z) + " zels", "#ffd25e"); }
