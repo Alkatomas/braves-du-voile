@@ -45,6 +45,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-17b", d: "17 décembre 2026", t: "La Reine des Rouages", l: [
+    "Boulon débarque pour de bon : la mécanicienne des casses de Morn'zaar, avec sa clé de douze. Elle soigne et protège l'équipe, et deux fois mieux les mékhans.",
+    "Sa tournée de Noël devient une version alternative d'elle-même.",
+    "Sa forme 6★ arrive bientôt."
+  ] },
   { v: "2026-12-17a", d: "17 décembre 2026", t: "Bruits d'atelier", l: [
     "On entend des clés de douze dans les bas-fonds de Morn'zaar… Quelqu'un prépare son arrivée."
   ] },
@@ -582,7 +587,7 @@ const LIENS = [
   { ids: [3, 15, 1], n: "Famille réunie", txt: "Elya, Amedda et Kael (toutes leurs versions) : la famille Amedda, enfin au complet. ATK, DEF et gain de jauge BB +20 % pour les trois, et chaque BB donne 8 de jauge aux deux autres.", atk: 0.2, def: 0.2, bc: 0.2, echo: 8 },
   { ids: [122, 24, 38, 49, 57, 58, 83, 84, 106], min: 2, grp: 1, full: 5, n: "#include <amitie.h>", txt: "Les mékhans entre eux parlent en langage C. Personne d'autre ne comprend les blagues, mais elles compilent. Dès que deux mékhans combattent ensemble, DEF et jauge BB augmentent ; à cinq : DEF +20 %, jauge +20 %, et chaque BB donne 3 de jauge aux autres mékhans.", def: 0.2, bc: 0.2, echo: 3 },
   { ids: [115, 125, 80, 51, 52, 53, 54, 91, 127], min: 2, grp: 1, full: 4, n: "Gosses des rues", txt: "Lena, Pomme, Pépin, Boulon et les gamins des bas-fonds : on a grandi sans rien, alors on partage tout. Dès que deux d'entre eux combattent ensemble, critiques et jauge BB augmentent ; à quatre : critiques +15 %, jauge +25 %, et chaque BB donne 3 de jauge aux autres.", crit: 0.15, bc: 0.25, echo: 3 },
-  { ids: [127, 14], n: "Tirées d'affaire", txt: "Boulon et Alesha : elles se sont sorties de tant de pétrins ensemble qu'elles n'ont plus besoin de se parler. Gain de jauge BB +20 % pour les deux, Alesha gagne +15 % de DEF. Quand l'une lance son BB, l'autre gagne 5 de jauge.", bc: 0.2, per: { 14: { bc: 0.2, def: 0.15 } }, echo: 5 },
+  { ids: [127, 12], n: "Deux mains pour la Source", txt: "Boulon et Tariq : lui imagine, elle bricole, et ça finit toujours par marcher. ATK et DEF +15 %, gain de jauge BB +20 % pour les deux. Quand l'un lance son BB, l'autre gagne 6 de jauge.", atk: 0.15, def: 0.15, bc: 0.2, echo: 6 },
   { ids: [3, 101, 102], min: 2, grp: 1, n: "Le triumvirat d'Orya", txt: "Elya, Malkyr et Helara : dès que deux d'entre eux combattent ensemble, DEF et chance d'altération augmentent. Au complet : DEF +25 %, altérations +15 %, et chaque BB donne 5 de jauge aux deux autres.", def: 0.25, stp: 0.15, echo: 5 }
 ];
 function applyLiens() {
