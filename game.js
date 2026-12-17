@@ -45,6 +45,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-17i", d: "17 décembre 2026", t: "Le Réacteur figé", l: [
+    "Nouveau décor HD du Cœur de l'Irkan : le Réacteur figé, ses anneaux immobiles au fond de la caverne."
+  ] },
   { v: "2026-12-17h", d: "17 décembre 2026", t: "Le bouton retour", l: [
     "Le bouton retour du téléphone marche enfin dans le jeu : il ferme la fenêtre ouverte, sinon il revient à l'écran précédent. À l'accueil, appuie deux fois pour quitter.",
     "En combat, il ne fait rien (pour ne pas fuir par erreur) : utilise « Fuir »."
