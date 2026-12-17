@@ -45,6 +45,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-17f", d: "17 décembre 2026", t: "Tout l'atelier est sorti", l: [
+    "Augurd est complet jusqu'à 6★ : Boulon lui a ajouté un deuxième œil, une roue, une hélice, une ombrelle… et ce n'est que le début.",
+    "Boum rejoint l'invocation : un petit drone, un canon beaucoup trop gros, et la clé rose de Boulon peinte sur le flanc."
+  ] },
   { v: "2026-12-17e", d: "17 décembre 2026", t: "Une forge par élément", l: [
     "Dans Donjons → Trésors, la Forge des Éclats a maintenant six petites sœurs : une par élément (braise, marée, sève, orage, lumière, ombre). Golems et Forgeron de l'élément, et tous les éclats gagnés sont de cet élément. Merci Zion pour l'idée !",
     "La Forge d'origine reste là, pour les éclats de toutes les couleurs."
