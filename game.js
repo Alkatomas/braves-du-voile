@@ -45,6 +45,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-17d", d: "17 décembre 2026", t: "Sortis de l'atelier", l: [
+    "Boulon a enfin sa forme 6★ : la Reine des Rouages, toujours entre ses mékhans et le danger.",
+    "Augurd, le petit boîtier qui calcule tout, et Doudou, le gros mékhan de charge qui protège les petits de la Tanière, rejoignent l'invocation. Leurs formes supérieures arrivent bientôt.",
+    "Boum, lui, est encore sur l'établi."
+  ] },
   { v: "2026-12-17c", d: "17 décembre 2026", t: "Ça bricole dans la casse", l: [
     "Trois mékhans se préparent dans l'atelier de Boulon. Ils arrivent dès qu'ils tiennent debout (ou qu'ils flottent)."
   ] },
