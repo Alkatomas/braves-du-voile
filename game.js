@@ -45,6 +45,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-17e", d: "17 décembre 2026", t: "Une forge par élément", l: [
+    "Dans Donjons → Trésors, la Forge des Éclats a maintenant six petites sœurs : une par élément (braise, marée, sève, orage, lumière, ombre). Golems et Forgeron de l'élément, et tous les éclats gagnés sont de cet élément. Merci Zion pour l'idée !",
+    "La Forge d'origine reste là, pour les éclats de toutes les couleurs."
+  ] },
   { v: "2026-12-17d", d: "17 décembre 2026", t: "Sortis de l'atelier", l: [
     "Boulon a enfin sa forme 6★ : la Reine des Rouages, toujours entre ses mékhans et le danger.",
     "Augurd, le petit boîtier qui calcule tout, et Doudou, le gros mékhan de charge qui protège les petits de la Tanière, rejoignent l'invocation. Doudou est complet jusqu'à 6★ ; les formes supérieures d'Augurd arrivent bientôt.",
@@ -394,6 +398,7 @@ const DJREW = {
   ...Object.fromEntries([..."FETDLO"].map(e => ["dj-xp-" + e, t => ["Mékhans d'exercice", "Mékhans d'exercice, rares d'élite", "Mékhans d'élite", "Mékhans d'élite, dorés très rares", "Mékhans d'élite, dorés rares"][t] + " de l'élément"])),
   "dj-or": t => "Zels ×" + [2, 3, 4, 6, 8][t],
   "dj-eclats": t => (t + 2) + " à " + (t + 4) + " éclats par victoire" + (t >= 3 ? " · Larmes" : ""),
+  ...Object.fromEntries([..."FETDLO"].map(e => ["dj-eclats-" + e, t => (t + 1) + " à " + (t + 3) + " éclats de l'élément par victoire" + (t >= 3 ? " · Larmes" : "")])),
   "dj-larmes": t => ["1 à 2", "2 à 3", "3 à 5", "5 à 7", "7 à 10"][t] + " Larmes par victoire"
 };
 const DEF = {}; UNITS.forEach(u => DEF[u.id] = u); FODDER.forEach(u => DEF[u.id] = u);
@@ -880,7 +885,7 @@ VIEWS.monde = () => {
   <div class="soon"><b>Scènes d'histoire</b><span>Prochainement</span><p>Des dialogues entre les personnages avant et après chaque boss, tirés des tomes, façon Tales of Berseria.</p></div>
   ${wl}<div class="sec">Acte IV · La Réalité fracturée</div><button class="world lock" data-a="locked" data-x="">${ballOf("acte4", "#5a3a8a", "#0a0612")}<span class="grow"><h3>La faille ne se referme pas</h3><small>Le Rhein totalitaire est trop puissant. La Meute et Syntara tiennent bon… en attendant de l'aide.</small></span><span class="prog">Arrive bientôt</span></button>`;
 };
-const ballOf = (id, c1, c2) => (window.PLANET || {})[id] ? `<img class="planet" src="${PLANET[id]}" alt="">` : `<span class="ball" style="background:radial-gradient(circle at 35% 35%,${c1},${c2})"></span>`;
+const ballOf = (id, c1, c2) => ((window.PLANET || {})[id = id.startsWith("dj-eclats-") ? "dj-eclats" : id]) ? `<img class="planet" src="${PLANET[id]}" alt="">` : `<span class="ball" style="background:radial-gradient(circle at 35% 35%,${c1},${c2})"></span>`;
 const djBtn = (dj, tag) => { const done = dj.tiers.filter((_, z) => S.clr[dj.id + z]).length; return `<button class="world" data-a="world" data-x="${dj.id}">${ballOf(dj.id, dj.ball[0], dj.ball[1])}<span class="grow"><h3>${esc(dj.n)}${tag ? ` <span class="evt">${tag}</span>` : ""}</h3><small>${esc(dj.sub)} · ${esc(dj.desc)}</small></span><span class="prog">${done}/${dj.tiers.length}</span></button>`; };
 // Donjons rangés en sous-pages : Événements, Mékhans (expérience), Trésors (zels, éclats, larmes), Combats (raid, épreuves, défis).
 const DJTABS = [["evt", "✦", "Événements"], ["mek", "⚙", "Mékhans"], ["tre", "◆", "Trésors"], ["cbt", "⚔", "Combats"]];
@@ -1433,6 +1438,7 @@ function makeWave(wid, zi, k, lv) {
     if (wid.startsWith("dj-xp-")) { const el = wid.slice(6); return k === 2 ? [mkEnemy("Mékhan d'exercice", el, lv, false, "h", "mekhan"), boss("Mékhan instructeur", el, "mekhan"), mkEnemy("Mékhan d'exercice", el, lv, false, "h", "mekhan")] : Array.from({ length: n }, () => mkEnemy(t >= 3 && Math.random() < 0.05 ? "Mékhan doré" : "Mékhan d'exercice", el, lv, false, "h", "mekhan")); }
     if (wid === "dj-xp") return k === 2 ? [mkEnemy("Mékhan d'exercice", "T", lv, false, "h", "mekhan"), boss("Mékhan instructeur", "L", "mekhan"), mkEnemy("Mékhan d'exercice", "D", lv, false, "h", "mekhan")] : Array.from({ length: n }, () => mkEnemy(t >= 3 && Math.random() < 0.05 ? "Mékhan doré" : "Mékhan d'exercice", pick(["T", "D", "L"]), lv, false, "h", "mekhan"));
     if (wid === "dj-or") return k === 2 ? [boss("Coffre-fort ambulant", "L", "mekhan")] : Array.from({ length: n }, () => mkEnemy(pick(["Pilleur de coffres", "Mékhan comptable", "Garde de Corvin"]), el(), lv, false, "h", pick(["humain", "mekhan", "vashari"])));
+    if (wid.startsWith("dj-eclats-")) { const e = wid.slice(10); return k === 2 ? [boss("Forgeron mékhan", e, "mekhan")] : Array.from({ length: n }, () => mkEnemy("Golem d'éclats " + EL[e].n, e, lv, false, "c")); }
     if (wid === "dj-eclats") return k === 2 ? [boss("Forgeron mékhan", "F", "mekhan")] : Array.from({ length: n }, () => { const e = el(); return mkEnemy("Golem d'éclats " + EL[e].n, e, lv, false, "c"); });
     return k === 2 ? [boss("Gardien des Larmes", "E")] : Array.from({ length: Math.min(n, 3) }, () => mkEnemy("Larme errante", pick(["E", "O", "L"]), lv, false, "c"));
   }
@@ -1687,6 +1693,7 @@ function kill(e) {
     const t = B.zi, r = Math.random;
     if (B.wid.startsWith("dj-xp")) { const mel = B.wid.length > 5 ? B.wid.slice(6) : null; const P = [[0.3, 0, 0], [0.6, 0.02, 0], [0.7, 0.15, 0], [0.5, 0.4, 0.008], [0.2, 0.6, 0.02]][t], k = e.boss ? 2 : 1; for (let i = 0; i < k; i++) { const L = B.loot || 1; if (r() < P[0] * L) B.drops.push(MK(1, mel)); if (r() < P[1] * L) B.drops.push(MK(2, mel)); if (r() < (P[2] + (e.name === "Mékhan doré" ? 0.08 : 0)) * L) B.drops.push(MK(3, mel)); } }
     else if (B.wid === "dj-or") { B.zel += Math.round((100 + e.lv * 50) * [2, 3, 4, 6, 8][t] * (e.boss ? 3 : 1)); }
+    else if (B.wid.startsWith("dj-eclats-")) { const e2 = B.wid.slice(10), nb = e.boss ? 1 + t : (r() < 0.5 ? 1 : 0) + (t >= 2 ? 1 : 0); for (let i = 0; i < nb; i++) B.drops.push("sh:" + e2); if (t >= 3 && e.boss) B.drops.push("larme"); }
     else if (B.wid === "dj-eclats") { const nb = e.boss ? 2 + t : (r() < 0.5 ? 1 : 0) + (t >= 2 ? 1 : 0); for (let i = 0; i < nb; i++) B.drops.push("sh:" + (r() < 0.5 ? e.el : pick(Object.keys(EL)))); if (t >= 3 && e.boss) B.drops.push("larme"); }
     else { const nb = e.boss ? [1, 2, 2, 3, 4][t] : (r() < [0.3, 0.5, 0.7, 0.9, 1][t] ? 1 : 0) + (t >= 3 && r() < 0.5 ? 1 : 0); for (let i = 0; i < nb; i++) B.drops.push("larme"); }
   } else {
