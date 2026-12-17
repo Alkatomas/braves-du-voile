@@ -45,6 +45,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-17h", d: "17 décembre 2026", t: "Le bouton retour", l: [
+    "Le bouton retour du téléphone marche enfin dans le jeu : il ferme la fenêtre ouverte, sinon il revient à l'écran précédent. À l'accueil, appuie deux fois pour quitter.",
+    "En combat, il ne fait rien (pour ne pas fuir par erreur) : utilise « Fuir »."
+  ] },
   { v: "2026-12-17g", d: "17 décembre 2026", t: "Les labos de la jungle", l: [
     "Nouveau décor HD de l'Irkan : les installations abandonnées, cuves violettes fissurées et passerelles mangées par la jungle."
   ] },
@@ -874,7 +878,22 @@ function renderTop() {
   const need = 60 + S.lvl * 35;
   $("#top").innerHTML = `<div class="lv"><b>Niveau ${S.lvl}</b><div class="xpbar"><i style="width:${clamp(S.xp / need * 100, 0, 100)}%"></i></div></div><span class="res en">⚡ ${enNow()}/${enMax()}</span><span class="res" data-a="gemtap"><span class="gem"></span>${fmt(S.gems)}</span><span class="res"><span class="zel"></span>${fmt(S.zel)}</span><button class="gear qbtn" data-a="nav" data-x="quetes" aria-label="Quêtes">📜${claimable() ? `<i>${claimable()}</i>` : ""}</button><button class="gear" data-a="nav" data-x="plus" aria-label="Réglages">⚙</button>`;
 }
-function go(v, arg) { VIEW = v; VARG = arg; try { music(v === "havre" ? "taniere" : v === "noel" ? "noel" : "menu"); } catch (e) {} document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v || (v === "zones" && b.dataset.v === (isDj(arg) ? "donj" : "monde")) || (v === "raid" && b.dataset.v === "donj"))); renderTop(); (VIEWS[v] || VIEWS.monde)(arg); $("#view").scrollTop = 0; }
+// Bouton « retour » du téléphone : on garde un historique des écrans du jeu et une entrée piège dans l'historique du navigateur.
+// Retour = ferme la fenêtre ouverte, sinon revient à l'écran précédent ; à l'accueil, il faut appuyer deux fois pour quitter.
+const NAVH = []; let navBack = false, navQuit = 0;
+function navInit() { // le piège est posé au premier toucher : Chrome ignore les entrées ajoutées sans interaction
+  addEventListener("pointerdown", () => { try { history.pushState({ hds: 1 }, ""); } catch (e) {} }, { once: true, capture: true });
+  addEventListener("popstate", () => {
+    if (Date.now() - navQuit < 2000) { try { history.back(); } catch (e) {} return; }
+    try { history.pushState({ hds: 1 }, ""); } catch (e) {}
+    const pro = document.querySelector(".pro"); if (pro) return;
+    if (!$("#modal").hidden) return closeModal();
+    if (!$("#battle").hidden) return toast("En combat : utilise « Fuir » pour partir");
+    const p = NAVH.pop(); if (p) { navBack = true; go(p.v, p.a); navBack = false; return; }
+    navQuit = Date.now(); toast("Appuie encore sur retour pour quitter le jeu");
+  });
+}
+function go(v, arg) { if (!navBack && (v !== VIEW || (arg ?? null) !== (VARG ?? null))) { NAVH.push({ v: VIEW, a: VARG }); if (NAVH.length > 30) NAVH.shift(); } VIEW = v; VARG = arg; try { music(v === "havre" ? "taniere" : v === "noel" ? "noel" : "menu"); } catch (e) {} document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v || (v === "zones" && b.dataset.v === (isDj(arg) ? "donj" : "monde")) || (v === "raid" && b.dataset.v === "donj"))); renderTop(); (VIEWS[v] || VIEWS.monde)(arg); $("#view").scrollTop = 0; }
 function modal(html) { $("#sheet").innerHTML = html; $("#modal").hidden = false; $("#sheet").scrollTop = 0; $("#modal").scrollTop = 0; }
 function closeModal() { $("#modal").hidden = true; }
 
@@ -2550,7 +2569,7 @@ S.maxs = S.maxs || {}; S.units.forEach(u => { if (!DEF[u.id].fodder) reach(u.id,
 if (S.started && S.pv !== PATCH[0].v) setTimeout(() => { if ($("#modal").hidden) patchSheet(false); else S.pv = PATCH[0].v; }, 900);
 if (!S.zv) { WORLDS.forEach(w => { if (S.clr[w.id + 3] && w.zones.length > 4) for (let i = 0; i < w.zones.length; i++) S.clr[w.id + i] = S.clr[w.id + i] || 1; }); S.zv = 2; save(); }
 if (S.started && S.day !== today()) { S.day = today(); S.gems += 10; S.zel += 10000; save(); setTimeout(() => toast("Cadeau du jour : +10 gemmes et 10 000 zels"), 600); }
-go("monde");
+go("monde"); NAVH.length = 0; navInit();
 if (!S.started) { let seen = false; try { seen = !!localStorage.getItem("hds-prologue"); } catch (e) {} if (seen) starterSheet(); else prologue(starterSheet); }
 requestAnimationFrame(loop);
 
