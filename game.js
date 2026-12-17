@@ -47,7 +47,7 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 const PATCH = [
   { v: "2026-12-17d", d: "17 décembre 2026", t: "Sortis de l'atelier", l: [
     "Boulon a enfin sa forme 6★ : la Reine des Rouages, toujours entre ses mékhans et le danger.",
-    "Augurd, le petit boîtier qui calcule tout, et Doudou, le gros mékhan de charge qui protège les petits de la Tanière, rejoignent l'invocation. Leurs formes supérieures arrivent bientôt.",
+    "Augurd, le petit boîtier qui calcule tout, et Doudou, le gros mékhan de charge qui protège les petits de la Tanière, rejoignent l'invocation. Doudou est complet jusqu'à 6★ ; les formes supérieures d'Augurd arrivent bientôt.",
     "Boum, lui, est encore sur l'établi."
   ] },
   { v: "2026-12-17c", d: "17 décembre 2026", t: "Ça bricole dans la casse", l: [
