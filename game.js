@@ -45,6 +45,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-17c", d: "17 décembre 2026", t: "Ça bricole dans la casse", l: [
+    "Trois mékhans se préparent dans l'atelier de Boulon. Ils arrivent dès qu'ils tiennent debout (ou qu'ils flottent)."
+  ] },
   { v: "2026-12-17b", d: "17 décembre 2026", t: "La Reine des Rouages", l: [
     "Boulon débarque pour de bon : la mécanicienne des casses de Morn'zaar, avec sa clé de douze. Elle soigne et protège l'équipe, et deux fois mieux les mékhans.",
     "Sa tournée de Noël devient une version alternative d'elle-même.",
@@ -472,7 +475,7 @@ const KIT = {
   109: "salve", 110: "chant", 114: "traque", 120: "lame", 123: "salve",
   3: "rempart", 6: "sentinelle", 13: "rempart", 19: "rempart", 24: "rempart", 26: "sentinelle", 34: "sentinelle", 44: "rempart", 53: "rempart", 57: "sentinelle",
   62: "rempart", 74: "sentinelle", 77: "sentinelle", 78: "rempart", 83: "sentinelle", 88: "rempart", 90: "rempart", 96: "rempart", 99: "sentinelle",
-  101: "sentinelle", 106: "sentinelle", 107: "rempart", 122: "rempart", 124: "rempart", 125: "traque", 126: "soin", 127: "aube",
+  101: "sentinelle", 106: "sentinelle", 107: "rempart", 122: "rempart", 124: "rempart", 125: "traque", 126: "soin", 127: "aube", 128: "chant", 129: "rempart", 130: "lame",
   5: "soin", 14: "chant", 16: "soin", 17: "aube", 29: "soin", 33: "chant", 37: "aube", 43: "soin", 49: "aube", 52: "soin", 58: "soin", 66: "aube", 68: "soin",
   75: "chant", 82: "soin", 89: "aube", 98: "aube", 104: "aube", 112: "aube", 113: "chant", 119: "chant",
   4: "tactique", 15: "lien", 18: "tactique", 21: "lien", 31: "tactique", 39: "lien", 40: "chant", 45: "tactique", 48: "tactique", 50: "lien", 54: "tactique",
@@ -585,9 +588,11 @@ const LIENS = [
   { ids: [125, 12], n: "Deux paires d'yeux rouges", txt: "Pomme et Tariq, deux gamins cyralis qui ont grandi dans le noir : critiques +10 % et gain de jauge BB +15 % pour les deux. Quand l'un lance son BB, l'autre gagne 5 de jauge.", crit: 0.1, bc: 0.15, echo: 5 },
   { ids: [124, 125, 126], min: 2, grp: 1, n: "Les bêta-testeurs", txt: "Vanika, Pomme et Azylyss : ceux qui ont tout testé avant tout le monde. Dès que deux d'entre eux combattent ensemble, critiques et jauge BB augmentent. Au complet : critiques +15 %, gain de jauge BB +20 %, et chaque BB donne 4 de jauge aux deux autres.", crit: 0.15, bc: 0.2, echo: 4 },
   { ids: [3, 15, 1], n: "Famille réunie", txt: "Elya, Amedda et Kael (toutes leurs versions) : la famille Amedda, enfin au complet. ATK, DEF et gain de jauge BB +20 % pour les trois, et chaque BB donne 8 de jauge aux deux autres.", atk: 0.2, def: 0.2, bc: 0.2, echo: 8 },
-  { ids: [122, 24, 38, 49, 57, 58, 83, 84, 106], min: 2, grp: 1, full: 5, n: "#include <amitie.h>", txt: "Les mékhans entre eux parlent en langage C. Personne d'autre ne comprend les blagues, mais elles compilent. Dès que deux mékhans combattent ensemble, DEF et jauge BB augmentent ; à cinq : DEF +20 %, jauge +20 %, et chaque BB donne 3 de jauge aux autres mékhans.", def: 0.2, bc: 0.2, echo: 3 },
+  { ids: [122, 24, 38, 49, 57, 58, 83, 84, 106, 128, 129, 130], min: 2, grp: 1, full: 5, n: "#include <amitie.h>", txt: "Les mékhans entre eux parlent en langage C. Personne d'autre ne comprend les blagues, mais elles compilent. Dès que deux mékhans combattent ensemble, DEF et jauge BB augmentent ; à cinq : DEF +20 %, jauge +20 %, et chaque BB donne 3 de jauge aux autres mékhans.", def: 0.2, bc: 0.2, echo: 3 },
   { ids: [115, 125, 80, 51, 52, 53, 54, 91, 127], min: 2, grp: 1, full: 4, n: "Gosses des rues", txt: "Lena, Pomme, Pépin, Boulon et les gamins des bas-fonds : on a grandi sans rien, alors on partage tout. Dès que deux d'entre eux combattent ensemble, critiques et jauge BB augmentent ; à quatre : critiques +15 %, jauge +25 %, et chaque BB donne 3 de jauge aux autres.", crit: 0.15, bc: 0.25, echo: 3 },
   { ids: [127, 12], n: "Deux mains pour la Source", txt: "Boulon et Tariq : lui imagine, elle bricole, et ça finit toujours par marcher. ATK et DEF +15 %, gain de jauge BB +20 % pour les deux. Quand l'un lance son BB, l'autre gagne 6 de jauge.", atk: 0.15, def: 0.15, bc: 0.2, echo: 6 },
+  { ids: [127, 122, 128, 130], min: 2, grp: 1, n: "L'atelier de Boulon", txt: "Boulon, Écrou, Augurd et Boum : tout ce qui sort de son atelier finit par marcher, et en équipe. Dès que deux d'entre eux combattent ensemble, ATK, DEF et jauge BB augmentent. Au complet : ATK +15 %, DEF +15 %, jauge +20 %, et chaque BB donne 4 de jauge aux autres.", atk: 0.15, def: 0.15, bc: 0.2, echo: 4 },
+  { ids: [129, 12, 115, 125, 80, 51, 52, 53, 54, 91], min: 2, grp: 1, full: 3, n: "Le gardien des petits", txt: "Doudou, Tariq et les gamins des bas-fonds : Tariq l'a construit pour eux, et il ne les lâche jamais. Doudou gagne jusqu'à +35 % de DEF, les autres +15 % d'ATK et de jauge BB.", atk: 0.15, bc: 0.15, per: { 129: { def: 0.35, bc: 0.15 } } },
   { ids: [3, 101, 102], min: 2, grp: 1, n: "Le triumvirat d'Orya", txt: "Elya, Malkyr et Helara : dès que deux d'entre eux combattent ensemble, DEF et chance d'altération augmentent. Au complet : DEF +25 %, altérations +15 %, et chaque BB donne 5 de jauge aux deux autres.", def: 0.25, stp: 0.15, echo: 5 }
 ];
 function applyLiens() {
