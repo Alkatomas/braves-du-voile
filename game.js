@@ -45,6 +45,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-17g", d: "17 décembre 2026", t: "Les labos de la jungle", l: [
+    "Nouveau décor HD de l'Irkan : les installations abandonnées, cuves violettes fissurées et passerelles mangées par la jungle."
+  ] },
   { v: "2026-12-17f", d: "17 décembre 2026", t: "Tout l'atelier est sorti", l: [
     "Augurd est complet jusqu'à 6★ : Boulon lui a ajouté un deuxième œil, une roue, une hélice, une ombrelle… et ce n'est que le début.",
     "Boum rejoint l'invocation : un petit drone, un canon beaucoup trop gros, et la clé rose de Boulon peinte sur le flanc."
