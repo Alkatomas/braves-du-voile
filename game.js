@@ -45,6 +45,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-19a", d: "19 décembre 2026", t: "Chacun à sa place", l: [
+    "Équipes : glisse un héros de l'équipe sur une autre place pour changer l'ordre (ou faire de lui le chef).",
+    "Nouveau bouton « Gérer l'équipe » : touche un héros de la liste, puis choisis directement sa place. S'il reste de la place, les autres se décalent au lieu de partir.",
+    "Depuis cette fenêtre, tu peux aussi retirer un héros de l'équipe ou ouvrir sa fiche."
+  ] },
   { v: "2026-12-17i", d: "17 décembre 2026", t: "Au fond de la caverne", l: [
     "Nouveaux décors HD du Cœur de l'Irkan : le Réacteur figé, ses anneaux immobiles au fond de la caverne, et les cages des Noctis, là où on les a forgés.",
     "Et au secteur 82 : le marché fermé, sous la pluie et les flammes, et le repaire de l'Éclipse, avec son trône d'obus.",
@@ -1111,6 +1116,52 @@ function eqView(tabs) {
   <div class="tools">${[["all", "Tout"], ...Object.entries(EQ_SLOTS).map(([k, v]) => [k, v.ic + " " + v.n])].map(([k, n]) => `<button class="${UI.eqf === k ? "on" : ""}" data-a="eqfil" data-x="${k}">${n}</button>`).join("")}</div>
   ${inv.length ? inv.map(it => itemLine(it, "eqinfo", it.i, it.on ? `<small class="muted">${esc(eqWho(it))}</small>` : "")).join("") : `<p class="muted">Pas encore d'équipement. Grimpe dans la Tour du Voile (Donjons → Combats) ou fabrique ton premier objet ci-dessus.</p>`}`;
 }
+// Équipes : glisser pour réordonner, et « Gérer l'équipe » (toucher un héros → choisir sa place)
+function teamPut(T, u, i) { const j = T.indexOf(u); if (j >= 0) T[j] = T[i]; T[i] = u; const nt = T.filter(Boolean); T.length = 0; T.push(...nt); }
+function sqDrag() {
+  const box = $("#view .squad"); if (!box) return;
+  const cells = [...box.children];
+  cells.forEach((c, i) => {
+    c.style.touchAction = "pan-y"; c.addEventListener("dragstart", e => e.preventDefault()); c.addEventListener("contextmenu", e => e.preventDefault());
+    c.addEventListener("pointerdown", e => {
+      const T = teamArr(UI.tview); if (!T[i] || e.button > 0) return;
+      const x0 = e.clientX, y0 = e.clientY, id = e.pointerId; let g = null, over = -1, lx = x0, ly = y0;
+      const at = (x, y) => cells.findIndex(k => { const r = k.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+      const mv = ev => {
+        if (ev.pointerId !== id) return;
+        if (!g) {
+          if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 10) return;
+          if (Math.abs(ev.clientY - y0) > Math.abs(ev.clientX - x0) * 1.6 && ev.pointerType === "touch") return end(); // geste vertical = défilement
+          const r = c.getBoundingClientRect(); g = c.cloneNode(true); g.className = "sqghost";
+          Object.assign(g.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", pointerEvents: "none", zIndex: 90, opacity: .92, transform: "scale(1.08)", filter: "drop-shadow(0 6px 12px #000a)" });
+          document.body.appendChild(g); c.classList.add("sqfrom"); g.dx = x0 - r.left; g.dy = y0 - r.top;
+          try { c.setPointerCapture(id); } catch (er) {}
+        }
+        ev.preventDefault(); lx = ev.clientX; ly = ev.clientY;
+        g.style.left = ev.clientX - g.dx + "px"; g.style.top = ev.clientY - g.dy + "px";
+        const o = at(ev.clientX, ev.clientY); if (o !== over) { if (over >= 0) cells[over].classList.remove("sqover"); over = o; if (o >= 0 && o !== i) cells[o].classList.add("sqover"); }
+      };
+      const up = ev => {
+        if (ev.pointerId !== id) return; const was = !!g; end();
+        if (!was) return;
+        const eat = k => { k.stopPropagation(); k.preventDefault(); }; addEventListener("click", eat, { capture: true, once: true }); setTimeout(() => removeEventListener("click", eat, true), 350);
+        const j = at(lx, ly); if (j < 0 || j === i) return;
+        const T2 = teamArr(UI.tview), u = T2[i];
+        if (j >= T2.length) { T2.splice(i, 1); T2.push(u); } else { T2[i] = T2[j]; T2[j] = u; }
+        UI.pickSlot = -1; save(); sfx("tap"); const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y;
+      };
+      const end = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); if (g) g.remove(); c.classList.remove("sqfrom"); cells.forEach(k => k.classList.remove("sqover")); };
+      addEventListener("pointermove", mv, { passive: false }); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+    });
+  });
+}
+function placeAsk(uid) {
+  const u = byUid(uid); if (!u) return; const T = teamArr(UI.tview), k = T.indexOf(uid);
+  const cell = i => { const o = byUid(T[i]); return `<button class="pl${i === k ? " on" : ""}" data-a="tplace" data-x="${uid}:${i}">${o ? `<img class="pix" src="${unitURL(o.id, o.s)}" alt="">` : `<span class="pv">Vide</span>`}<small>${i === 0 ? "Chef" : "Place " + (i + 1)}</small></button>`; };
+  modal(`<h3 style="margin:0 0 4px">${esc(uname(u))}</h3><p class="rates" style="margin:0 0 10px">${k >= 0 ? "Déjà à la place " + (k + 1) + ". Touche une autre place pour l'y déplacer." : "À quelle place le mettre ? " + (T.length < 5 ? "Les autres se décalent." : "Il prendra la place du héros choisi.")} La place 1 est celle du chef.</p>
+  <div class="plgrid">${[0, 1, 2, 3, 4].map(cell).join("")}</div>
+  <div class="btns" style="margin-top:12px">${k >= 0 ? `<button data-a="tunset" data-x="${uid}">Retirer de l'équipe</button>` : ""}<button data-a="tsheet" data-x="${uid}">Voir la fiche</button><button class="ghost" data-a="close">Annuler</button></div>`);
+}
 VIEWS.unites = () => {
   if (UI.tview < 0 || UI.tview >= NTEAMS) UI.tview = S.tsel || 0;
   const tab = UI.utab === "coll" || UI.utab === "eq" ? UI.utab : "equipes", so = UI.sort;
@@ -1130,10 +1181,12 @@ VIEWS.unites = () => {
     const sq = [0, 1, 2, 3, 4].map(i => { const u = byUid(T[i]); return u ? `<div style="position:relative">${card(u, UI.pickSlot === i ? "sel" : "").replace('data-a="unit"', 'data-a="slot" data-i="' + i + '"').replace(`data-x="${u.u}"`, `data-x="${i}"`)}${i === 0 ? '<span class="lead">CHEF</span>' : ""}</div>` : `<div class="slot ${UI.pickSlot === i ? "sel" : ""}" data-a="slot" data-x="${i}">Vide</div>`; }).join("");
     const lead = byUid(T[0]), act = UI.tview === S.tsel;
     $("#view").innerHTML = `${tabs}${tsw}
-    <div class="sec">Équipe ${UI.tview + 1} ${act ? "· active (c'est elle qui combat)" : ""}${UI.pickSlot >= 0 ? " · choisis une unité pour l'emplacement " + (UI.pickSlot + 1) : " · touche un emplacement pour le changer"}</div><div class="squad">${sq}</div>
+    <div class="sec">Équipe ${UI.tview + 1} ${act ? "· active (c'est elle qui combat)" : ""}${UI.pickSlot >= 0 ? " · choisis une unité pour l'emplacement " + (UI.pickSlot + 1) : ""}</div><div class="squad">${sq}</div>
+    <p class="rates" style="margin:6px 0 0">${UI.pickSlot >= 0 ? "Touche un héros de la liste pour le mettre à cette place." : "Glisse un héros de l'équipe sur une autre place pour changer l'ordre. Touche une place pour la changer."}</p>
     ${lead ? `<div class="skill" style="margin-top:10px"><span class="k">CHEF</span><b>${esc(uname(lead))}</b><p>${esc(lsOf(DEF[lead.id], lead.s).txt)}</p></div>` : ""}
-    <div class="btns" style="margin-top:10px">${act ? `<button class="gold" disabled>Équipe active</button>` : `<button class="gold" data-a="tuse">Combattre avec cette équipe</button>${T.length ? "" : `<button data-a="tcopy">Copier l'équipe active</button>`}`}</div>
-    <div class="sec">${UI.pickSlot >= 0 ? "Choisis une unité" : "Tes héros"} (${list.length})</div>${sortBar}${grid()}`;
+    <div class="btns" style="margin-top:10px">${act ? `<button class="gold" disabled>Équipe active</button>` : `<button class="gold" data-a="tuse">Combattre avec cette équipe</button>${T.length ? "" : `<button data-a="tcopy">Copier l'équipe active</button>`}`}<button class="${UI.tman ? "on gold" : ""}" data-a="tman">${UI.tman ? "✓ Gérer l'équipe : activé" : "Gérer l'équipe"}</button></div>
+    <div class="sec">${UI.pickSlot >= 0 ? "Choisis une unité" : UI.tman ? "Touche un héros pour choisir sa place" : "Tes héros"} (${list.length})</div>${sortBar}${grid()}`;
+    sqDrag();
     return;
   }
   const nl = Object.keys(S.lock || {}).filter(k => byUid(+k)).length;
@@ -2400,7 +2453,11 @@ const ACT = {
   zone: x => { const [w, z] = x.split("|"); if (!S.squad.length) return toast("Ton équipe est vide !"); friendSheet(w, +z); },
   fpick: x => { const [w, z, i] = x.split("|"); const f = +i >= 0 ? friendSheet.list[+i] : null; LAST_FRIEND = f; closeModal(); startBattle(w, +z, f); },
   again: x => { const [w, z] = x.split("|"); closeModal(); if (B && B.phase === "done") { endBattle(); go("zones", w); } /* si on annule le choix d'ami, on retombe sur la carte, pas sur un combat fini */ friendSheet(w, +z); },
-  unit: uid => { if (VIEW === "unites" && UI.fpick) { UI.fpick = false; const b = byUid(+uid); if (b && DEF[b.id].fodder) return toast("Choisis un héros à améliorer"); return ACT.fuse(uid); } if (VIEW === "unites" && UI.multi) { uid = +uid; if (prot(uid)) return toast(S.lock[uid] ? "Cette unité est verrouillée" : "Cette unité est dans une équipe"); const i = UI.msel.indexOf(uid); if (i >= 0) UI.msel.splice(i, 1); else UI.msel.push(uid); const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y; return; } if (VIEW === "unites" && UI.pickSlot >= 0) { const u = +uid, i = UI.pickSlot, T = teamArr(UI.tview); if (DEF[byUid(u).id].fodder) return toast("Un mékhan d'exercice ne combat pas"); const j = T.indexOf(u); if (j >= 0) T[j] = T[i]; T[i] = u; const nt = T.filter(Boolean); T.length = 0; T.push(...nt); UI.pickSlot = -1; save(); return go("unites"); } unitSheet(+uid); },
+  unit: uid => { if (VIEW === "unites" && UI.fpick) { UI.fpick = false; const b = byUid(+uid); if (b && DEF[b.id].fodder) return toast("Choisis un héros à améliorer"); return ACT.fuse(uid); } if (VIEW === "unites" && UI.multi) { uid = +uid; if (prot(uid)) return toast(S.lock[uid] ? "Cette unité est verrouillée" : "Cette unité est dans une équipe"); const i = UI.msel.indexOf(uid); if (i >= 0) UI.msel.splice(i, 1); else UI.msel.push(uid); const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y; return; } if (VIEW === "unites" && UI.pickSlot >= 0) { const u = +uid, i = UI.pickSlot, T = teamArr(UI.tview); if (DEF[byUid(u).id].fodder) return toast("Un mékhan d'exercice ne combat pas"); teamPut(T, u, i); UI.pickSlot = -1; save(); return go("unites"); } if (VIEW === "unites" && UI.tman && UI.utab === "equipes") { if (DEF[byUid(+uid).id].fodder) return toast("Un mékhan d'exercice ne combat pas"); return placeAsk(+uid); } unitSheet(+uid); },
+  tman: () => { UI.tman = !UI.tman; UI.pickSlot = -1; const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y; },
+  tplace: x => { const [u, i] = x.split(":").map(Number), T = teamArr(UI.tview); if (!T.includes(u) && T[i] && T.length < 5) T.splice(i, 0, u); else teamPut(T, u, i); save(); closeModal(); const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y; toast(T[0] === u ? "Nouveau chef !" : "Placé en " + (T.indexOf(u) + 1)); },
+  tunset: uid => { const T = teamArr(UI.tview), k = T.indexOf(+uid); if (k < 0) return closeModal(); if (UI.tview === S.tsel && T.length <= 1) return toast("Il faut au moins une unité dans l'équipe active"); T.splice(k, 1); save(); closeModal(); const y = $("#view").scrollTop; go("unites"); $("#view").scrollTop = y; },
+  tsheet: uid => unitSheet(+uid),
   slot: i => { UI.pickSlot = UI.pickSlot === +i ? -1 : +i; go("unites"); },
   unslot: () => { const T = teamArr(UI.tview); if (UI.tview === S.tsel && T.length <= 1) return toast("Il faut au moins une unité dans l'équipe active"); T.splice(UI.pickSlot, 1); UI.pickSlot = -1; save(); go("unites"); },
   sort: k => { UI.sort = k; go("unites"); },
