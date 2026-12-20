@@ -26,7 +26,9 @@ const TOUR_POOL = ["Malfrat", "Chasseur de primes", "Vigile corporatiste", "Dron
 const TOUR_MODS = [
   { k: "atk", n: "Rage", d: "ATK ennemie +30 %" }, { k: "def", n: "Carapace", d: "DEF ennemie +60 %" }, { k: "hp", n: "Endurance", d: "PV ennemis +40 %" },
   { k: "el", n: "Marée", d: "tous les ennemis ont le même élément" }, { k: "calme", n: "Accalmie", d: "aucune règle" }, { k: "nombre", n: "Horde", d: "une vague de plus" }];
-const NORETRY = new Set(["dj-rale", "dj-tour"]);
+const NORETRY = new Set(["dj-rale", "dj-tour", "dj-mann"]);
+// Salle d'entraînement (20/12) : un mannequin increvable qui ne riposte pas, 10 tours, pour comparer les équipes (theory craft)
+const MANNW = { id: "dj-mann", n: "Salle d'entraînement", sub: "Mannequin", desc: "10 tours sans danger pour mesurer les dégâts de ton équipe", sky: ["#0a0f14", "#1d2a36"], ground: "#0c1218", ball: ["#9fe0ff", "#13202c"], els: ["T"], tiers: "FETDLO".split("").map(k => ({ n: "Mannequin " + EL[k].n, el: k, lv: 60 })) }, MANN_T = 10;
 const monthKey = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
 function tourS() { const m = monthKey(); let T = S.tour; if (!T) T = S.tour = { m, f: 0, best: 0 }; if (T.m !== m) { T.m = m; T.f = 0; } return T; }
 const tourBoss = i => (i + 1) % 10 === 0;
@@ -45,6 +47,11 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-20e", d: "20 décembre 2026", t: "Le mannequin", l: [
+    "Nouveau : la Salle d'entraînement (Donjons → Combats → Entraînement). Un mannequin increvable qui ne riposte pas, pendant 10 tours, avec l'élément de ton choix.",
+    "À la fin : dégâts totaux, moyenne par tour, graphique tour par tour, détail par héros (part des dégâts, Sparks) et rappel des chefs, du bonus d'équipe et des liens actifs. Parfait pour comparer tes équipes au pourcent près.",
+    "Gratuit, sans énergie et sans récompense : c'est un banc d'essai."
+  ] },
   { v: "2026-12-20d", d: "20 décembre 2026", t: "Entre Braves", l: [
     "Sur GitHub Pages, avec un compte en ligne : les autres joueurs apparaissent maintenant dans la liste des amis (badge JOUEUR). Chacun prête le chef de son équipe active.",
     "Les amis inventés restent là pour compléter la liste."
@@ -424,13 +431,14 @@ const BZ = W => W.zones.length - 1;
 const zLv = (W, zi) => { const i = WORLDS.indexOf(W), nx = WORLDS[i + 1] ? WORLDS[i + 1].lv : W.lv + 14, span = Math.max(3, nx - W.lv - 1); return W.lv + Math.round(zi * span / Math.max(1, BZ(W))); };
 // Les combats grandissent avec l'histoire : 3, 4 puis 5 vagues par zone ; la zone de boss est un long parcours
 // (6, 8 puis 9 vagues) avec un lieutenant toutes les 3 vagues et le boss à la dernière.
-const nWaves = (wid, zi) => { if (wid === "dj-raid" || wid === "dj-rale") return 1; if (wid === "dj-tour") return tourMod(zi).k === "nombre" ? 3 : 2; if (isDj(wid)) return 3; const W = WORLDS.find(w => w.id === wid); if (!W || SCRIPTED.has(wid)) return 3; const a = W.act || 1; return zi === BZ(W) ? [6, 8, 9][a - 1] : 2 + a; };
+const nWaves = (wid, zi) => { if (wid === "dj-raid" || wid === "dj-rale" || wid === "dj-mann") return 1; if (wid === "dj-tour") return tourMod(zi).k === "nombre" ? 3 : 2; if (isDj(wid)) return 3; const W = WORLDS.find(w => w.id === wid); if (!W || SCRIPTED.has(wid)) return 3; const a = W.act || 1; return zi === BZ(W) ? [6, 8, 9][a - 1] : 2 + a; };
 const isBossZ = (wid, zi) => { if (isDj(wid)) return false; const W = WORLDS.find(w => w.id === wid); return !!W && zi === BZ(W); };
-const getW = w => w === "dj-raid" ? RAIDW : w === "dj-tour" ? TOURW : w === "dj-rale" ? RALEW : w === "dj-noel" ? NOELDJ : w === "dj-faille" ? failleW() : w === "dj-parade" ? PARADE : isDj(w) ? DONJONS.find(d => d.id === w) : WORLDS.find(v => v.id === w);
+const getW = w => w === "dj-mann" ? MANNW : w === "dj-raid" ? RAIDW : w === "dj-tour" ? TOURW : w === "dj-rale" ? RALEW : w === "dj-noel" ? NOELDJ : w === "dj-faille" ? failleW() : w === "dj-parade" ? PARADE : isDj(w) ? DONJONS.find(d => d.id === w) : WORLDS.find(v => v.id === w);
 const dayIdx = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
 const isWeekend = () => [0, 6].includes(new Date().getDay());
 const eventDj = () => DONJONS[dayIdx() % DONJONS.length].id; // donjon à butin ×2 du jour
 const DJREW = {
+  "dj-mann": () => "10 tours · aucune récompense · il ne riposte pas",
   "dj-noel": t => [1, 2, 3, 5][t] + " à " + [2, 4, 6, 10][t] + " Flocons par ennemi" + (t === 3 ? " · boss : le Père Néon (4 % de chances qu'il te rejoigne, garanti à la 25ᵉ victoire)" : ""),
   "dj-parade": () => "Mékhans dorés en masse",
   "dj-faille": () => "Gemmes, Larmes, Éclats · héros rares de l'élément",
@@ -839,7 +847,7 @@ function card(u, extra) { const d = DEF[u.id]; return `<div class="uc r${u.s} ${
 // Assez pour jouer matin, midi et soir : 1 point toutes les 4 minutes, réserve qui grandit avec le niveau.
 const EN_MIN = 4, enMax = () => Math.min(120, 40 + 2 * S.lvl);
 function enNow() { if (!S.en) S.en = { v: enMax(), t: Date.now() }; const m = enMax(); if (S.en.v >= m) { S.en.t = Date.now(); return S.en.v; } const g = Math.floor((Date.now() - S.en.t) / (EN_MIN * 60000)); if (g > 0) { S.en.v = Math.min(m, S.en.v + g); S.en.t += g * EN_MIN * 60000; if (S.en.v >= m) S.en.t = Date.now(); } return S.en.v; }
-function enCost(wid, zi) { if (wid === "dj-raid" || wid === "dj-tour") return 0; if (wid === "dj-noel") return [5, 7, 9, 12][zi] || 6; if (wid === "dj-faille") return 8; if (wid === "dj-rale") return [6, 9, 12][zi]; if (wid === "dj-parade") return 6; if (isDj(wid)) return [4, 6, 8, 10, 12][zi]; const wi = WORLDS.findIndex(w => w.id === wid); return 3 + Math.floor(wi / 2) + (isBossZ(wid, zi) ? 2 : 0); }
+function enCost(wid, zi) { if (wid === "dj-raid" || wid === "dj-tour" || wid === "dj-mann") return 0; if (wid === "dj-noel") return [5, 7, 9, 12][zi] || 6; if (wid === "dj-faille") return 8; if (wid === "dj-rale") return [6, 9, 12][zi]; if (wid === "dj-parade") return 6; if (isDj(wid)) return [4, 6, 8, 10, 12][zi]; const wi = WORLDS.findIndex(w => w.id === wid); return 3 + Math.floor(wi / 2) + (isBossZ(wid, zi) ? 2 : 0); }
 const enNext = () => fmtDur(EN_MIN * 60000 - (Date.now() - S.en.t));
 // ================= Événement : Noël à Morn'zaar =================
 const NOEL = { start: new Date(2026, 11, 1).getTime(), end: new Date(2027, 0, 7).getTime() };
@@ -962,6 +970,7 @@ VIEWS.donj = () => {
   else body = `<div class="sec">Raid</div><button class="world raidb" data-a="nav" data-x="raid">${ballOf("dj-raid", "#e0b0ff", "#3a0a4a")}<span class="grow"><h3>Raid · Destructeur</h3><small>Increvable · classement des Braves · ${RAID_TRIES - raidS().n}/${RAID_TRIES} essais</small></span><span class="prog">${raidS().best ? fmt(raidS().best) : "—"}</span></button>
     <div class="sec">Fin de jeu</div><button class="world" data-a="nav" data-x="tour">${ballOf("dj-tour", "#ffd76a", "#2a1040")}<span class="grow"><h3>La Tour du Voile <span class="evt">Nouveau</span></h3><small>50 étages · une règle par étage · remise à zéro chaque mois</small></span><span class="prog">${tourS().f}/${TOUR_N}</span></button>
     <div class="sec">Épreuves</div>${djBtn(RALEW, "Nouveau")}
+    <div class="sec">Entraînement</div>${djBtn(MANNW, "Nouveau")}
     <div class="sec">Défis</div><div class="soon"><b>Mode Défi</b><span>Prochainement</span><p>Des équipes fixes de plus en plus coriaces, un classement personnel, et peut-être les équipes de tes amis à affronter.</p></div>`;
   $("#view").innerHTML = `<div class="hero" style="height:130px"><canvas id="heroc" data-w="dj-xp"></canvas><div class="t"><h1 style="font-size:26px">Donjons</h1><p>Entraînement, butin et événements</p></div></div>${tabs}${body}`;
 };
@@ -1067,8 +1076,8 @@ VIEWS.zones = wid => {
   if (wid === "dj-tour") return VIEWS.tour();
   const isD = isDj(wid), W = getW(wid);
   const zl = (isD ? W.tiers : W.zones).map((z, i) => {
-    const nm = isD ? "Palier " + (i + 1) + " · " + z.n : z, lv = isD ? z.lv : zLv(W, i), lock = i > 0 && !S.clr[wid + (i - 1)], ok = S.clr[wid + i];
-    const sub = isD ? DJREW[wid](i) + (ok ? "" : " · 1er passage : +" + (2 + i) + " gemmes") : (i === BZ(W) ? (SCRIPTED.has(wid) ? "Boss · " : "Boss · combat unique · ") : "") + (ok ? "Terminé" : "Premier passage : +" + (i === BZ(W) ? 10 : 2) + " gemmes");
+    const nm = isD ? "Palier " + (i + 1) + " · " + z.n : z, lv = isD ? z.lv : zLv(W, i), lock = i > 0 && wid !== "dj-mann" && !S.clr[wid + (i - 1)], ok = S.clr[wid + i];
+    const sub = isD ? DJREW[wid](i) + (ok || wid === "dj-mann" ? "" : " · 1er passage : +" + (2 + i) + " gemmes") : (i === BZ(W) ? (SCRIPTED.has(wid) ? "Boss · " : "Boss · combat unique · ") : "") + (ok ? "Terminé" : "Premier passage : +" + (i === BZ(W) ? 10 : 2) + " gemmes");
     return `<button class="zone" data-a="${lock ? "locked" : "zone"}" data-x="${wid}|${i}" ${lock ? 'style="opacity:.45"' : ""}><span><span class="f" style="font-size:16px">${esc(nm)}</span><br><small style="font:400 13px Barlow;color:var(--mute)">${esc(sub)}</small></span><span class="ok">${lock ? "Verrouillé" : "Niv. " + lv + "<br><small>" + enCost(wid, i) + " ⚡</small>"}</span></button>`;
   }).join("");
   $("#view").innerHTML = `<button class="ghost" data-a="nav" data-x="${wid === "dj-noel" ? "noel" : isD ? "donj" : "monde"}">${wid === "dj-noel" ? "← Noël" : isD ? "← Donjons" : "← Histoire"}</button><div class="hero" style="height:120px;margin-top:10px"><canvas id="heroc" data-w="${wid}"></canvas><div class="t"><h1 style="font-size:24px">${esc(W.n)}</h1><p>${esc(W.sub)}</p></div></div>${W.story ? `<p class="story">${esc(W.story)}</p>` : ""}${zl}`;
@@ -1535,6 +1544,7 @@ function makeWave(wid, zi, k, lv) {
     return w;
   }
   if (wid === "dj-rale") { const e = mkEnemy(RALE_N, "O", lv, true, "c"); e.max = e.hp = Math.round(e.max * 5); if (zi === 2) e.atk = Math.round(e.atk * 1.15); Object.assign(e, { rale: 1, rc: 0, rn: 2, charge: false }); return [e]; }
+  if (wid === "dj-mann") { const k = MANNW.tiers[zi] ? MANNW.tiers[zi].el : "T", e = mkEnemy("Mannequin d'entraînement", k, 60, true, "h", "mekhan"); Object.assign(e, { mann: 1, atk: 0, def: 600, max: 1e9, hp: 1e9, static: 1, boss: false }); return [e]; }
   if (wid === "dj-raid") { const e = mkEnemy(RAID_N[1], "O", 50, true, "h", "mekhan"); Object.assign(e, { raid: 1, ph: 1, pm: 1, a0: 1250, atk: 1250, def: 600, max: 1e9, hp: 1e9, static: 1 }); return [e]; }
   if (wid === "dj-noel") { const n = ri(2, Math.min(5, 3 + zi)); if (k === 2 && zi === 3) { const b = mkEnemy("Père Néon", "D", lv + 5, true, "h", "humain"); return [mkEnemy("Renne mécanique", "F", lv + 2, false, "h", "mekhan"), b, mkEnemy("Livreur pressé", "D", lv + 2, false, "h", "humain")]; } if (k === 2) { const b = mkEnemy("Mékhan-traîneau de Corvin", "L", lv + 3, true, "h", "mekhan"); return [mkEnemy("Lutin de ferraille", "T", lv, false, "h", "mekhan"), b, mkEnemy("Bonhomme de neige mékhan", "E", lv, false, "h", "mekhan")]; } return Array.from({ length: n }, () => mkEnemy(pick(["Lutin de ferraille", "Bonhomme de neige mékhan", "Renne mécanique", "Livreur pressé"]), pick(["E", "L", "T", "F"]), lv, false, pick(["h", "c"]), pick(["mekhan", "humain"]))); }
   if (wid === "dj-parade") { const n = ri(3, 4); return Array.from({ length: n }, () => { const e = mkEnemy("Mékhan doré", "L", lv, false, "h", "mekhan"); e.def *= 3; e.max = e.hp = Math.round(e.max * 0.5); return e; }); }
@@ -1607,6 +1617,7 @@ function startBattle(wid, zi, friend) {
   buildCards(); if (gaunt) bannerTxt("Zone de boss · " + nw + " vagues", "#ff5a6a", "Un lieutenant toutes les 3 vagues, puis " + W.boss[0] + "."); else bannerTxt("Vague 1", "#f5b642");
   if (wid === "dj-rale") { B.rale = true; $("#bw").textContent = "Épreuve"; bannerTxt(RALE_N, "#d8c8ff", "Quand il parle de souffle ou de silence : tous en Garde (glisse vers le bas) !"); raleSay(B.enemies[0], "Approche, Tisseur. Montre-moi ce que valent tes liens.", false); try { music("boss"); } catch (e) {} }
   else raleSay(null);
+  if (wid === "dj-mann") { B.mann = true; B.mannDmg = 0; B.mannLog = []; $("#bw").textContent = "Tour 1/" + MANN_T; bannerTxt("Salle d'entraînement", "#9fe0ff", MANN_T + " tours, il ne riposte pas. Frappe comme tu veux."); }
   if (wid === "dj-raid") { B.raid = true; B.raidDmg = 0; B.raidPal = 0; $("#bw").textContent = "Raid"; bannerTxt(RAID_N[1], "#c58bff", "Le Râle le répare à chaque coup. Frappe fort, tiens longtemps."); try { music("boss"); } catch (e) {} }
 }
 function buildCards() {
@@ -1723,6 +1734,7 @@ function hitEnemy(a, e, mult, isBB, deb) {
   gainBC(a, bc); B.parts.push({ x: e.x, y: e.y - e.h / 2, vx: 0, vy: 0, c: "#5ee6d0", t0: now(), life: 600, home: a });
   sfx(spark ? "spark" : "hit");
   if (deb) for (const k in deb) { const [v, tt] = deb[k]; if (k === "defd" || k === "atkr") { if (!e.deb[k] || e.deb[k].v <= v) e.deb[k] = { v, t: tt }; } else if (Math.random() < v + (a.lk ? a.lk.stp : 0) && !(e.boss && (k === "para" || k === "gel") && Math.random() < 0.5)) { e.st[k] = tt; pop(e, STN[k], "#d9b8ff"); } }
+  if (e.mann) { B.mannDmg += Math.max(0, e.max - e.hp); e.hp = e.max; return; }
   if (e.raid) return raidTick(e);
   if (e.phs && e.ph < e.phs.length && e.hp <= phTh(e)) { e.hp = Math.max(1, Math.round(phTh(e))); bossPhase(e); }
   if (e.flee && !e.dead && e.hp <= e.max * e.flee) return flee(e);
@@ -1739,6 +1751,19 @@ function raidTick(e) {
     B.flash = { c: EL.O.c, t0: now() }; burst(e.x, e.y - e.h / 2, EL.O.c, 30); sfx("ko");
     bannerTxt(ph === 2 ? "Le blindage cède !" : "Le Râle à nu !", "#c58bff", ph === 2 ? "Les cristaux Nihil percent sous les plaques" : "Il ne reste qu'un squelette et un cœur violet. Il frappe plus vite.");
   }
+}
+function mannEnd() {
+  if (!B || !B.mann || B.phase === "done") return; B.phase = "done";
+  const tot = Math.round(B.mannDmg), log = B.mannLog.slice(0, MANN_T), n = Math.max(1, log.length), mx = Math.max(1, ...log), best = Math.max(...B.allies.map(a => a.dmg || 0)), wid = B.wid, zi = B.zi, el = MANNW.tiers[zi].el;
+  const rows = B.allies.map(a => { const dm = Math.round(a.dmg || 0); return `<div class="dmrow"><img class="pix" src="${unitURL(a.u.id, a.u.s)}" width="34" alt=""><div class="grow"><div class="row"><span class="grow nm">${dm === best && dm > 0 ? '<span class="mvp">MVP</span> ' : ""}${esc(a.name)}${a.fr ? ' <span class="amitag">AMI</span>' : ""}</span><b>${fmt(dm)}</b></div><div class="dmbar"><i style="width:${Math.round(100 * dm / Math.max(1, best))}%;background:${EL[a.el].c}"></i></div><small class="muted">${Math.round(100 * dm / Math.max(1, tot))} % · ${fmt(Math.round(dm / n))} par tour${a.sparks ? " · " + a.sparks + " Sparks" : ""}</small></div></div>`; }).join("");
+  const bars = `<div class="mannbars">${log.map((v, i) => `<div title="Tour ${i + 1}"><i style="height:${Math.round(100 * v / mx)}%"></i><small>${i + 1}</small></div>`).join("")}</div>`;
+  const ls = B.ls.map(l => l.txt).join(" + "), lk = [...new Set(B.allies.flatMap(a => a.lkn || []))];
+  setTimeout(() => modal(`<div class="res-sheet"><h2 class="f" style="text-align:center">Entraînement terminé</h2><p class="muted" style="text-align:center;margin:0">Mannequin ${EL[el].n} · ${n} tour${n > 1 ? "s" : ""}</p>
+    <div class="raidtot" style="text-align:center;font:700 34px 'Chakra Petch';color:#9fe0ff;margin:8px 0 0">${fmt(tot)}</div><p style="text-align:center;margin:0">dégâts · <b>${fmt(Math.round(tot / n))}</b> par tour en moyenne · ${B.sparks} Sparks</p>
+    <div class="sec">Dégâts par tour</div>${bars}
+    <div class="sec">Par héros</div><div class="panel">${rows}</div>
+    <p class="rates" style="margin-top:8px">Chefs : ${esc(ls)}${B.cmp ? "<br>Équipe " + esc(B.cmp) + " : dégâts +" + Math.round((B.cmpK - 1) * 100) + " %" : ""}${lk.length ? "<br>Liens actifs : " + lk.map(esc).join(", ") : ""}<br>Le mannequin ne riposte pas : la survie n'est pas mesurée ici.</p>
+    <div class="btns"><button class="gold" data-a="mannAgain" data-x="${wid}|${zi}">Recommencer</button><button data-a="mannQuit">Quitter</button></div></div>`), 500);
 }
 function raidEnd() {
   if (!B || !B.raid || B.phase === "done") return; B.phase = "done"; try { music("defeat"); } catch (e) {}
@@ -1833,7 +1858,7 @@ function waveClear() {
   });
 }
 function enemyPhase() {
-  B.phase = "enemy"; const es = alive(B.enemies); let t = 450;
+  B.phase = "enemy"; const es = alive(B.enemies).filter(e => !e.mann); let t = 450;
   es.forEach(e => { later(t, () => enemyAct(e)); t += e.boss ? 1150 : 820; });
   later(t + 350, endTurn);
 }
@@ -1893,7 +1918,7 @@ function raleBreath(e, team) {
   });
 }
 function tickStatus(e, isAlly) {
-  for (const k of ["burn", "pois"]) if (e.st[k] && !e.dead) { const d = Math.round(Math.min(e.max * (k === "burn" ? 0.06 : 0.05), isAlly ? 1e9 : (e.boss ? 3000 : 1e9))); e.hp -= d; pop(e, fmt(d), "#c58bff"); if (e.raid) raidTick(e); else if (e.hp <= 0) { if (isAlly) { e.hp = 1; } else kill(e); } }
+  for (const k of ["burn", "pois"]) if (e.st[k] && !e.dead) { const d = Math.round(Math.min(e.max * (k === "burn" ? 0.06 : 0.05), isAlly ? 1e9 : (e.boss ? 3000 : 1e9))); e.hp -= d; pop(e, fmt(d), "#c58bff"); if (e.mann) { B.mannDmg += d; e.hp = e.max; } else if (e.raid) raidTick(e); else if (e.hp <= 0) { if (isAlly) { e.hp = 1; } else kill(e); } }
   for (const k in e.st) { e.st[k]--; if (e.st[k] <= 0) delete e.st[k]; }
   for (const k in e.buf) { e.buf[k].t--; if (e.buf[k].t <= 0) delete e.buf[k]; }
   for (const k in e.deb) { e.deb[k].t--; if (e.deb[k].t <= 0) delete e.deb[k]; }
@@ -1911,6 +1936,7 @@ function endTurn() {
   }
   for (const e of alive(B.enemies)) tickStatus(e, false);
   B.turn++;
+  if (B.mann) { B.mannLog.push(B.mannDmg - B.mannLog.reduce((t, v) => t + v, 0)); if (B.turn > MANN_T) return mannEnd(); $("#bw").textContent = "Tour " + B.turn + "/" + MANN_T; }
   if (B.raid) { const e = B.enemies[0]; e.atk = Math.round(e.a0 * Math.pow(RAID_HEAT, B.turn - 1) * e.pm); if (B.turn % 3 === 1) bannerTxt("Surchauffe ×" + (Math.pow(RAID_HEAT, B.turn - 1) * e.pm).toFixed(2).replace(".", ","), "#ff8a4a", "Le Destructeur s'emballe"); }
   if (!alive(B.enemies).length) { B.phase = "player"; return checkEnd(); }
   B.phase = "player"; updCards();
@@ -2481,6 +2507,8 @@ const ACT = {
   aclaim: i => { const a = ACH[+i]; if (S.ach[i] || achVal(a[0]) < a[1]) return; S.ach[i] = 1; S.gems += a[3]; save(); renderTop(); render(); toast("Succès « " + a[2] + " » : +" + a[3] + " gemmes"); },
   faille: () => { if (roomLv("guet")) collect("guet", true); if (S.tan.keys < 1 || (S.faille && S.faille.exp > Date.now())) return; S.tan.keys--; const l = Math.max(1, roomLv("guet")); S.faille = { el: pick(Object.keys(EL)), exp: Date.now() + 3600000, lv: 15 + l * 8 + Math.floor(S.lvl / 2) }; save(); toast("Une faille " + EL[S.faille.el].n + " s'ouvre pour 1 heure !"); go("donj"); }, close: closeModal, locked: () => toast("Termine le boss de la zone précédente pour débloquer"),
   world: id => go("zones", id),
+  mannAgain: x => { const [w, z] = x.split("|"); closeModal(); endBattle(); friendSheet(w, +z); },
+  mannQuit: () => { closeModal(); endBattle(); go("zones", "dj-mann"); },
   raidgo: () => { if (!raidS().nm) return raidNameSheet(true); friendSheet("dj-raid", 0); },
   raidnm: () => raidNameSheet(false),
   patch: () => patchSheet(true),
@@ -2555,7 +2583,7 @@ const ACT = {
     toast("Ton équipe est prête. Direction Morn'zaar !"); setTimeout(cloudAsk, 2500);
   },
   revive: () => { if (S.gems < 1 || !B || NORETRY.has(B.wid)) return; S.gems--; save(); renderTop(); closeModal(); B.allies.forEach(a => { a.dead = false; a.hp = a.max; a.st = {}; a.bb = a.sbbOk ? a.cost * 2 : a.cost; a.acted = false; a.guard = false; }); B.phase = "player"; bannerTxt("Retour au combat !", "#5ee6d0"); updCards(); if (B.auto) autoPlay(); },
-  giveup: () => { if (B && B.raid) { closeModal(); return raidEnd(); } closeModal(); const w = B ? B.wid : "monde"; endBattle(); go("zones", w); }
+  giveup: () => { if (B && B.mann) { closeModal(); return mannEnd(); } if (B && B.raid) { closeModal(); return raidEnd(); } closeModal(); const w = B ? B.wid : "monde"; endBattle(); go("zones", w); }
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (b.closest("#cards")) return; const f = ACT[b.dataset.a]; if (f) { sfx("tap"); f(b.dataset.x, b); } });
 document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => { UI.pickSlot = -1; UI.multi = false; UI.msel = []; go(b.dataset.v); }));
