@@ -45,6 +45,9 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-20b", d: "20 décembre 2026", t: "Antisèche de combat", l: [
+    "En combat, reste appuyé sur la carte d'un héros : en plus de ses stats et de ses effets en cours, la bulle résume maintenant son BB et son SBB, avec un rappel des gestes (↑ BB, ↓ garde)."
+  ] },
   { v: "2026-12-20a", d: "20 décembre 2026", t: "Tout le confort", l: [
     "Tanière : toutes les salles au niveau 5 donnent maintenant 100 % d'habitabilité, comme prévu (on plafonnait à 90 %, et le succès « La Tanière » était impossible). Merci Berzy !",
     "Le Sapin garde son +8 % : il aide pendant la construction, mais n'est plus nécessaire pour atteindre 100 %."
@@ -2233,8 +2236,13 @@ function infoShow(u) {
   const stars = u.side === "a" ? " " + "★".repeat(u.u.s) : "";
   const el = $("#binfo"); el.innerHTML = `<div class="bi-h" style="border-color:${EL[u.el].c}"><b>${esc(u.name)}</b><span>${EL[u.el].n}${stars}${u.side === "e" ? " · niv. " + u.lv : ""}${u.boss ? " · Boss" : u.mini ? " · Lieutenant" : ""}</span></div>
   <div class="bi-g"><span>PV</span><b>${fmt(Math.max(0, Math.round(u.hp)))} / ${fmt(u.max)}</b><span>ATK</span><b>${fmt(Math.round(u.atk))}</b><span>DEF</span><b>${fmt(Math.round(u.def))}</b>${u.side === "a" ? `<span>REC</span><b>${fmt(Math.round(u.rec))}</b><span>Jauge BB</span><b>${Math.floor(u.bb)} / ${u.cost}</b>` : ""}</div>
-  ${bufs.length ? `<div class="bi-l bon">${bufs.map(esc).join("<br>")}</div>` : ""}${sts.length || debs.length ? `<div class="bi-l mal">${[...sts, ...debs].map(esc).join("<br>")}</div>` : ""}${!bufs.length && !sts.length && !debs.length ? `<div class="bi-l">Aucun effet en cours</div>` : ""}${u.lkn && u.lkn.length ? `<div class="bi-l" style="color:#5ee6d0">Liens actifs : ${u.lkn.map(esc).join(", ")}</div>` : ""}`;
+  ${bufs.length ? `<div class="bi-l bon">${bufs.map(esc).join("<br>")}</div>` : ""}${sts.length || debs.length ? `<div class="bi-l mal">${[...sts, ...debs].map(esc).join("<br>")}</div>` : ""}${!bufs.length && !sts.length && !debs.length ? `<div class="bi-l">Aucun effet en cours</div>` : ""}${u.lkn && u.lkn.length ? `<div class="bi-l" style="color:#5ee6d0">Liens actifs : ${u.lkn.map(esc).join(", ")}</div>` : ""}${u.side === "a" ? infoSkills(u) : ""}`;
   el.hidden = false;
+}
+function infoSkills(u) {
+  const d = u.d || DEF[u.u.id], st = u.u.s; if (!d) return "";
+  const bb = bbFx(d, st, false), sb = hasSBB(d) && st >= sbbAt(d) ? bbFx(d, st, true) : null;
+  return `<div class="bi-s"><b class="k">BB</b> <b>${esc(d.bb)}</b><br>${esc(bb.txt)}</div>${sb ? `<div class="bi-s sb"><b class="k">SBB</b> <b>${esc(d.sbb)}</b><br>${esc(sb.txt)}</div>` : ""}<div class="bi-h2">Jauge bleue pleine : glisse ↑ pour le BB${sb ? " (jauge dorée pleine : SBB)" : ""} · glisse ↓ : garde</div>`;
 }
 function infoHide() { if (LP) { clearTimeout(LP.t); LP = null; } $("#binfo").hidden = true; }
 function unitAt(px, py) { let best = null, bd = 1e9; for (const u of [...alive(B.enemies), ...alive(B.allies)]) { if (u.hx == null) continue; const d = Math.hypot(u.hx - px, u.hy - (u.h || 60) / 2 - py); if (d < bd) { bd = d; best = u; } } return bd < 90 ? best : null; }

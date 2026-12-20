@@ -321,3 +321,7 @@ ul.patch{margin:6px 0 10px;padding-left:18px}ul.patch li{margin:5px 0;line-heigh
 .plgrid .pl:first-child small{color:var(--gold,#e8c46a)}
 .plgrid .pl.on{outline:2px solid var(--cyan,#6fd)}
 .squad>div{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.squad img{-webkit-user-drag:none}
+#binfo .bi-s{margin-top:8px;padding-top:6px;border-top:1px solid rgba(120,200,255,.18);font-size:12px;line-height:1.35}
+#binfo .bi-s .k{color:var(--cyan);font-size:11px;letter-spacing:.06em}#binfo .bi-s.sb .k{color:var(--gold)}
+#binfo .bi-h2{margin-top:6px;font-size:11px;opacity:.6}
+#binfo{max-height:calc(100vh - 80px);overflow:hidden}
