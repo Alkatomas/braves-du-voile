@@ -45,6 +45,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-20a", d: "20 décembre 2026", t: "Tout le confort", l: [
+    "Tanière : toutes les salles au niveau 5 donnent maintenant 100 % d'habitabilité, comme prévu (on plafonnait à 90 %, et le succès « La Tanière » était impossible). Merci Berzy !",
+    "Le Sapin garde son +8 % : il aide pendant la construction, mais n'est plus nécessaire pour atteindre 100 %."
+  ] },
   { v: "2026-12-19a", d: "19 décembre 2026", t: "Chacun à sa place", l: [
     "Équipes : glisse un héros de l'équipe sur une autre place pour changer l'ordre (ou faire de lui le chef).",
     "Nouveau bouton « Gérer l'équipe » : touche un héros de la liste, puis choisis directement sa place. S'il reste de la place, les autres se décalent au lieu de partir.",
@@ -847,7 +851,7 @@ const ROOMS = [
 const RMAX = 5, ROOM = k => ROOMS.find(r => r.k === k);
 const roomLv = k => (S.tan.rooms[k] || 0);
 const roomCost = (r, l) => ({ zel: Math.round(2000 * (l + 1) ** 2 * (1 + r.need / 30)), fer: 40 * (l + 1) ** 2, comp: l >= 1 ? 3 * l * l : 0 });
-const habit = () => Math.min(100, ROOMS.reduce((t, r) => t + r.hab * roomLv(r.k) * 0.4, 0) + ((S.tan.deco || {}).sapin ? 8 : 0));
+const habit = () => Math.min(100, ROOMS.reduce((t, r) => t + r.hab * roomLv(r.k) * 100 / 225, 0) + ((S.tan.deco || {}).sapin ? 8 : 0));
 const habMul = () => 0.5 + habit() / 100;
 function stock(k) {
   const r = ROOM(k), l = roomLv(k); if (!r.prod || !l) return 0;
