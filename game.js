@@ -45,6 +45,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-20d", d: "20 décembre 2026", t: "Entre Braves", l: [
+    "Sur GitHub Pages, avec un compte en ligne : les autres joueurs apparaissent maintenant dans la liste des amis (badge JOUEUR). Chacun prête le chef de son équipe active.",
+    "Les amis inventés restent là pour compléter la liste."
+  ] },
   { v: "2026-12-20c", d: "20 décembre 2026", t: "Chaque chef a son plan", l: [
     "Grand rééquilibrage des compétences de chef : il n'y a plus une seule compo gagnante. Une équipe montée au hasard reste moyenne, une équipe réfléchie devient nettement plus forte.",
     "Chefs Brise (Spark) : Spark +120 % à 6★, jauge BB +20 % (au lieu de +50 %). Les bonus de jauge des deux chefs (le tien et celui de l'ami) sont plafonnés ensemble à +30 %. Les bonus de Spark sont plafonnés à +100 % (+240 % dans le raid, au lieu de +900 %).",
@@ -2286,7 +2290,21 @@ function loop(t) {
 // ================= Amis =================
 // Amis : dans l'histoire, ils ont le niveau de la zone (et les étoiles du moment) pour ne pas tout raser à leur place.
 // En donjon, ils restent au maximum de leurs étoiles.
+// Vrais joueurs en ami (comptes en ligne) : chacun prête le chef de son équipe active (colonne scores.ami)
+let CLOUD_FR = [], CLOUD_FR_T = 0, AMI_OFF = 0;
+const amiOf = () => { const u = byUid(S.squad[0]); return u ? { id: u.id, s: u.s, lvl: u.lvl } : null; };
+async function cloudFriends(force) {
+  if (!cloudOn() || AMI_OFF || (!force && Date.now() - CLOUD_FR_T < 120000)) return; CLOUD_FR_T = Date.now();
+  try {
+    const rows = await sb("scores?select=user_id,pseudo,ami&ami=not.is.null&order=updated_at.desc&limit=40") || [];
+    CLOUD_FR = rows.filter(r => !(CS && r.user_id === CS.uid)).map(r => { const a = r.ami || {}, d = DEF[+a.id], st = Math.round(+a.s); if (!d || d.fodder || !(st >= 1 && st <= (d.mx || 6))) return null; return { id: d.id, s: st, lvl: Math.max(1, Math.min(CAP[st], Math.round(+a.lvl) || 1)), who: String(r.pseudo || "Brave").slice(0, 16), real: 1 }; }).filter(Boolean);
+  } catch (e) { if (/ami/.test(String(e))) AMI_OFF = 1; }
+}
 function friends(wid, zi) {
+  const real = CLOUD_FR.slice().sort(() => Math.random() - 0.5).slice(0, 3); cloudFriends();
+  return [...real, ...fakeFriends(wid, zi)].slice(0, Math.max(3, real.length + 1));
+}
+function fakeFriends(wid, zi) {
   const pool = UNITS_P.filter(u => u.r >= 3), story = wid && !isDj(wid), zl = story ? zLv(getW(wid), zi) : 0;
   const sFor = l => l < 20 ? 3 : l < 40 ? 4 : l < 72 ? 5 : 6;
   return Array.from({ length: 3 }, (_, i) => { const d = pick(pool); const s = story ? Math.min(6, Math.max(d.r, sFor(zl))) : Math.min(6, d.r + ri(1, 2)); return { id: d.id, s, lvl: story ? Math.max(1, Math.min(CAP[s], zl + ri(-2, 2))) : CAP[s] - ri(0, 10), who: pick(["Alkatom", "Vaeren_officiel", "LaMeute_Sam", "Nari-statistique", "Tisse_Souffle", "MiraCaillou", "Serek", "Orsalis_42"]) }; });
@@ -2294,7 +2312,7 @@ function friends(wid, zi) {
 function friendSheet(wid, zi) {
   const fs = friends(wid, zi); friendSheet.list = fs;
   modal(`<h2 class="f">Choisis un ami</h2><p style="color:var(--mute);margin:6px 0 10px">Son unité combat à tes côtés et sa compétence de Chef s'ajoute à la tienne. +25 points de Lien.</p>
-  ${fs.map((f, i) => { const d = DEF[f.id]; return `<button class="zone" data-a="fpick" data-x="${wid}|${zi}|${i}" style="text-align:left"><span class="row"><img class="pix" src="${unitURL(f.id, f.s)}" width="44" alt=""><span><b class="f">${esc(f.who)}</b><br><small style="font:400 13px Barlow">${esc((d.forms && d.forms[f.s]) || d.n)} · ${f.s}★ · niv. ${f.lvl}<br>${esc(lsOf(d, f.s).txt)}</small></span></span></button>`; }).join("")}
+  ${fs.map((f, i) => { const d = DEF[f.id]; return `<button class="zone" data-a="fpick" data-x="${wid}|${zi}|${i}" style="text-align:left"><span class="row"><img class="pix" src="${unitURL(f.id, f.s)}" width="44" alt=""><span><b class="f">${esc(f.who)}</b>${f.real ? ' <span class="amitag">JOUEUR</span>' : ""}<br><small style="font:400 13px Barlow">${esc((d.forms && d.forms[f.s]) || d.n)} · ${f.s}★ · niv. ${f.lvl}<br>${esc(lsOf(d, f.s).txt)}</small></span></span></button>`; }).join("")}
   <div class="btns"><button class="ghost" data-a="fpick" data-x="${wid}|${zi}|-1">Sans ami</button><button class="ghost" data-a="close">Annuler</button></div>`);
 }
 
@@ -2589,7 +2607,9 @@ async function cloudPush(force) {
     const now = new Date().toISOString();
     await sb("saves", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: CS.uid, data: S, v: PATCH[0].v, updated_at: now }) });
     const R = S.raid || {};
-    await sb("scores", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: CS.uid, pseudo: CS.pseudo, raid: R.best || 0, prog: cloudProg(), wins: S.wins || 0, lvl: S.lvl || 1, updated_at: now }) });
+    const row = { user_id: CS.uid, pseudo: CS.pseudo, raid: R.best || 0, prog: cloudProg(), wins: S.wins || 0, lvl: S.lvl || 1, updated_at: now }, ami = amiOf();
+    const put = b => sb("scores", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(b) });
+    if (ami && !AMI_OFF) { try { await put({ ...row, ami }); } catch (e) { if (!/ami/.test(String(e))) throw e; AMI_OFF = 1; await put(row); } } else await put(row);
     S.cloudAt = now; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   } catch (e) { CLOUD_DIRTY = 1; }
 }
@@ -2664,7 +2684,7 @@ S.maxs = S.maxs || {}; S.units.forEach(u => { if (!DEF[u.id].fodder) reach(u.id,
 if (S.started && S.pv !== PATCH[0].v) setTimeout(() => { if ($("#modal").hidden) patchSheet(false); else S.pv = PATCH[0].v; }, 900);
 if (!S.zv) { WORLDS.forEach(w => { if (S.clr[w.id + 3] && w.zones.length > 4) for (let i = 0; i < w.zones.length; i++) S.clr[w.id + i] = S.clr[w.id + i] || 1; }); S.zv = 2; save(); }
 if (S.started && S.day !== today()) { S.day = today(); S.gems += 10; S.zel += 10000; save(); setTimeout(() => toast("Cadeau du jour : +10 gemmes et 10 000 zels"), 600); }
-go("monde"); NAVH.length = 0; navInit();
+go("monde"); NAVH.length = 0; navInit(); setTimeout(() => cloudFriends(true), 2500);
 if (!S.started) { let seen = false; try { seen = !!localStorage.getItem("hds-prologue"); } catch (e) {} if (seen) starterSheet(); else prologue(starterSheet); }
 requestAnimationFrame(loop);
 
