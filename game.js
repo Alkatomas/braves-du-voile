@@ -47,6 +47,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-20f", d: "20 décembre 2026", t: "La reine des murmures", l: [
+    "Lena peut maintenant monter jusqu'à 6★ : deux nouvelles formes, « la toile des murmures » (5★) et « Reine des murmures » (6★). Leurs illustrations arrivent bientôt.",
+    "Lyss s'arrête désormais à 5★. Si tu l'as déjà en 6★, elle reste en 6★."
+  ] },
   { v: "2026-12-20e", d: "20 décembre 2026", t: "Le mannequin", l: [
     "Nouveau : la Salle d'entraînement (Donjons → Combats → Entraînement). Un mannequin increvable qui ne riposte pas, pendant 10 tours, avec l'élément de ton choix.",
     "À la fin : dégâts totaux, moyenne par tour, graphique tour par tour, détail par héros (part des dégâts, Sparks) et rappel des chefs, du bonus d'équipe et des liens actifs. Parfait pour comparer tes équipes au pourcent près.",
