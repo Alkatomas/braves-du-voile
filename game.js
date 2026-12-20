@@ -45,6 +45,16 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-20c", d: "20 décembre 2026", t: "Chaque chef a son plan", l: [
+    "Grand rééquilibrage des compétences de chef : il n'y a plus une seule compo gagnante. Une équipe montée au hasard reste moyenne, une équipe réfléchie devient nettement plus forte.",
+    "Chefs Brise (Spark) : Spark +120 % à 6★, jauge BB +20 % (au lieu de +50 %). Les bonus de jauge des deux chefs (le tien et celui de l'ami) sont plafonnés ensemble à +30 %. Les bonus de Spark sont plafonnés à +100 % (+240 % dans le raid, au lieu de +900 %).",
+    "Chefs Attaque : si les 6 héros (ami compris) sont de l'élément du chef, l'équipe Mono inflige +30 % de dégâts. Gare aux ennemis qui résistent à cet élément !",
+    "Chefs Défense : chacun gagne en plus 25 % de sa DEF en ATK. Les tanks frappent enfin.",
+    "Chefs Soin : les soins en trop remplissent la jauge BB.",
+    "Chefs Équilibre : toutes les stats +30 %, et +1 de jauge BB par tour à partir de 5★.",
+    "Équipe Arc-en-ciel : 6 éléments différents (ami compris) = dégâts +20 % et un peu plus de jauge BB, quel que soit le chef.",
+    "Raid : les records déjà établis restent au classement. Ils ont été gagnés à la loyale avec les règles d'avant."
+  ] },
   { v: "2026-12-20b", d: "20 décembre 2026", t: "Antisèche de combat", l: [
     "En combat, reste appuyé sur la carte d'un héros : en plus de ses stats et de ses effets en cours, la bulle résume maintenant son BB et son SBB, avec un rappel des gestes (↑ BB, ↓ garde)."
   ] },
@@ -481,14 +491,16 @@ function xpNeed(u) { return Math.round(10 * Math.pow(u.lvl, 1.45) * (1 + 0.15 * 
 function gainXp(u, x) { if (DEF[u.id].fodder) return 0; let ups = 0; u.xp += x; while (u.lvl < CAP[u.s] && u.xp >= xpNeed(u)) { u.xp -= xpNeed(u); u.lvl++; ups++; } if (u.lvl >= CAP[u.s]) u.xp = 0; return ups; }
 function uname(u) { const d = DEF[u.id]; return (d.forms && d.forms[u.s]) || d.n; }
 function bbCost(d, s) { return Math.round(ROLES[d.role].bc * (1 + 0.04 * s)); }
+const LSK = { mono: 0.3, rainbow: 0.2, conv: 0.5, all: 0.6, tbc: [0, 0, 0, 0, 0, 1, 1], spark: 2.4, bc: 0.4, bcCap: 0.3, ovhBC: 7 };
 function lsOf(d, s) {
   const t = [0, 10, 15, 20, 30, 40, 50][s];
   switch (d.role) {
-    case "ATK": return { txt: `ATK +${t + 10} % pour les unités ${EL[d.el].n}`, atk: { el: d.el, v: (t + 10) / 100 } };
-    case "DEF": return { txt: `PV et DEF +${t} % pour toute l'équipe`, hp: t / 100, def: t / 100 };
-    case "SOIN": return { txt: `REC +${t} %, régénère ${Math.round(t / 5)} % des PV par tour`, rec: t / 100, regen: t / 500 };
-    case "EQU": return { txt: `Toutes les stats +${Math.round(t * 0.6)} %`, all: t * 0.6 / 100 };
-    case "BRK": return { txt: `Dégâts de Spark +${t * 2} %, gain de BC +${t} %`, spark: t * 2 / 100, bc: t / 100 };
+    // Rééquilibrage du 20/12 : chaque type de chef a sa mécanique (valeurs dans LSK)
+    case "ATK": return { txt: `ATK +${t + 10} % pour les unités ${EL[d.el].n}. Équipe 100 % ${EL[d.el].n} (ami compris) : dégâts +${Math.round(LSK.mono * 100)} %`, atk: { el: d.el, v: (t + 10) / 100 }, mono: d.el };
+    case "DEF": return { txt: `PV et DEF +${t} % pour toute l'équipe, et chacun gagne ${Math.round(t * LSK.conv)} % de sa DEF en ATK`, hp: t / 100, def: t / 100, conv: t * LSK.conv / 100 };
+    case "SOIN": return { txt: `REC +${t} %, régénère ${Math.round(t / 5)} % des PV par tour. Les soins en trop remplissent la jauge BB`, rec: t / 100, regen: t / 500, ovh: t / 50 };
+    case "EQU": return { txt: `Toutes les stats +${Math.round(t * LSK.all)} %${s >= 5 ? ", jauge BB +" + LSK.tbc[s] + " par tour" : ""}`, all: t * LSK.all / 100, tbc: LSK.tbc[s] || 0 };
+    case "BRK": return { txt: `Dégâts de Spark +${Math.round(t * LSK.spark)} % (bonus de Spark plafonnés à +${SPARK_CAP * 100} %, +${RAID_SPARK_CAP * 100} % dans le raid), gain de BC +${Math.round(t * LSK.bc)} %`, spark: t * LSK.spark / 100, bc: t * LSK.bc / 100 };
   }
 }
 // ================= BB et SBB : kits (refonte du 15/12/2026) =================
@@ -1480,6 +1492,7 @@ function mkAlly(u, fr, ls, idx) {
   const d = DEF[u.id], s = st(u);
   const eb = fr || !(u.u > 0) ? null : eqBonus(u.u); if (eb) { for (const k in eb.st) s[k] += eb.st[k]; if (eb.p.atk) s.atk *= 1 + eb.p.atk; if (eb.p.def) s.def *= 1 + eb.p.def; }
   for (const l of ls) { if (l.atk && l.atk.el === d.el) s.atk *= 1 + l.atk.v; if (l.hp) s.hp *= 1 + l.hp; if (l.def) s.def *= 1 + l.def; if (l.rec) s.rec *= 1 + l.rec; if (l.all) { s.hp *= 1 + l.all; s.atk *= 1 + l.all; s.def *= 1 + l.all; s.rec *= 1 + l.all; } }
+  { const cv = Math.max(0, ...ls.map(l => l.conv || 0)); if (cv) s.atk += s.def * cv; }
   return { eqp: eb ? eb.p : {}, side: "a", idx, u, d, fr, el: d.el, name: uname(u), max: Math.round(s.hp), hp: Math.round(s.hp), atk: s.atk, def: s.def, rec: s.rec, bb: 0, cost: bbCost(d, u.s), sbbOk: u.s >= sbbAt(d), acted: false, guard: false, buf: {}, st: {}, deb: {}, dead: false, spr: unitSpr(u.id, u.s), art: !!artSpr(u.id, u.s), ch: !artSpr(u.id, u.s) && chKey(u.id, u.s) ? CHIBI.frames(chKey(u.id, u.s)) : null, x: 0, y: 0, fl: 0, sh: 0 };
 }
 const vkStage = n => n.includes("Monstre") ? 6 : n.includes("Poète") ? 4 : 3;
@@ -1574,9 +1587,14 @@ function startBattle(wid, zi, friend) {
   const ls = [lsOf(DEF[party[0].id], party[0].s)]; if (friend) ls.push(lsOf(DEF[friend.id], friend.s));
   BID++; const LOOT = lootMul([...party, friend]);
   B = { id: BID, W, wid, zi, lv, wave: 0, turn: 1, phase: "player", allies: [], enemies: [], pops: [], parts: [], proj: [], slashes: [], busy: 0, auto: false, tgt: null, flash: null, ls, zel: 0, drops: [], sparks: 0, friend, boss: null, loot: LOOT, xpm: xpMul([...party, friend]) };
-  B.lsSpark = ls.reduce((t, l) => t + (l.spark || 0), 0); B.lsBc = ls.reduce((t, l) => t + (l.bc || 0), 0); B.lsRegen = ls.reduce((t, l) => t + (l.regen || 0), 0);
+  B.lsSpark = ls.reduce((t, l) => t + (l.spark || 0), 0); B.lsBc = Math.min(LSK.bcCap, ls.reduce((t, l) => t + (l.bc || 0), 0)); B.lsRegen = ls.reduce((t, l) => t + (l.regen || 0), 0);
+  B.lsOvh = Math.max(0, ...ls.map(l => l.ovh || 0)); B.lsTbc = ls.reduce((t, l) => t + (l.tbc || 0), 0);
   party.forEach((u, i) => B.allies.push(mkAlly(u, false, ls, i)));
   if (friend) B.allies.push(mkAlly({ u: -1, id: friend.id, s: friend.s, lvl: friend.lvl }, true, ls, B.allies.length));
+  { const els = new Set(B.allies.map(a => a.el)); B.cmpK = 1; B.cmp = "";
+    if (els.size === 1 && ls.some(l => l.mono === B.allies[0].el)) { B.cmpK = 1 + LSK.mono; B.cmp = "Mono " + EL[B.allies[0].el].n; }
+    else if (els.size >= 6) { B.cmpK = 1 + LSK.rainbow; B.cmp = "Arc-en-ciel"; B.lsBc += 0.1; }
+    if (B.cmp) later(1200, () => bannerTxt("Équipe " + B.cmp, "#ffd76a", "Dégâts +" + Math.round((B.cmpK - 1) * 100) + " %")); }
   applyLiens();
   const solo = wid === "dj-raid", nw = nWaves(wid, zi), gaunt = isBossZ(wid, zi) && !SCRIPTED.has(wid);
   B.waves = Array.from({ length: nw }, (_, k) => makeWave(wid, zi, k, lv + (nw > 3 ? Math.round(2 * k / (nw - 1)) : k)));
@@ -1615,6 +1633,7 @@ function updCards() {
 const canBB = a => !a.dead && a.bb >= a.cost, canSBB = a => !a.dead && a.sbbOk && a.bb >= a.cost * 2;
 const alive = arr => arr.filter(e => !e.dead);
 const bufv = (e, k) => (e.buf[k] ? e.buf[k].v : 0) + (e.eqp && (k === "crit" || k === "spark" || k === "mit") ? e.eqp[k] || 0 : 0);
+function ovh(m, x) { if (!B || !B.lsOvh || x <= 0 || m.dead) return; gainBC(m, Math.min(8, LSK.ovhBC * B.lsOvh * x / m.max)); }
 function gainBC(a, n) { if (a.dead) return; a.bb = Math.min(a.sbbOk ? a.cost * 2 : a.cost, a.bb + n * (1 + B.lsBc + (a.lk ? a.lk.bc : 0))); }
 function elMod(a, t) { if ((a === "L" && t === "O") || (a === "O" && t === "L")) return 1.5; if (ADV[a] === t) return 1.5; if (ADV[t] === a) return 0.75; return 1; }
 function dmgCalc(att, tgt, mult) {
@@ -1657,7 +1676,7 @@ function act(a, mode) {
       const mekK = m => fx.mek && m.d && m.d.sp === "mekhan" ? fx.mek : 1;
       if (fx.buf) for (const k in fx.buf) for (const m of team) { const [v0, t] = fx.buf[k], v = (k === "shd" || k === "def") ? v0 * mekK(m) : v0; if (k === "shd") { const p = Math.round(m.max * v); if (!m.buf.shd || m.buf.shd.p <= p) m.buf.shd = { v, t, p }; } else if (!m.buf[k] || m.buf[k].v <= v) m.buf[k] = { v, t }; }
       const oups = fx.oups && Math.random() < fx.oups; if (oups) B.pops.push({ x: a.x, y: a.y - a.h - 14, txt: "Oups ! Soin +50 %", c: "#9fe0ff", t0: now(), big: 1 });
-      if (fx.heal) { sfx("heal"); for (const m of team) { const h = Math.round((a.rec * fx.heal[0] + m.max * fx.heal[1]) * (oups ? 1.5 : 1) * mekK(m)); a.heal = (a.heal || 0) + Math.min(h, m.max - m.hp); m.hp = Math.min(m.max, m.hp + h); pop(m, "+" + fmt(h), "#7dff9a"); burst(m.x, m.y - m.h / 2, "#7dff9a", 6); } }
+      if (fx.heal) { sfx("heal"); for (const m of team) { const h = Math.round((a.rec * fx.heal[0] + m.max * fx.heal[1]) * (oups ? 1.5 : 1) * mekK(m)); a.heal = (a.heal || 0) + Math.min(h, m.max - m.hp); ovh(m, h - (m.max - m.hp)); m.hp = Math.min(m.max, m.hp + h); pop(m, "+" + fmt(h), "#7dff9a"); burst(m.x, m.y - m.h / 2, "#7dff9a", 6); } }
       if (fx.cure) for (const m of team) m.st = {};
       if (fx.bcGain) for (const m of team) if (m !== a) gainBC(m, fx.bcGain);
       if (fx.steal) { const z = Math.round((200 + B.lv * 25) * rnd(0.8, 1.2)); B.zel += z; pop(a, "Chapardé ! +" + fmt(z) + " zels", "#ffd25e"); }
@@ -1678,7 +1697,7 @@ function act(a, mode) {
 }
 // Spark : ×1,5 en attaque normale, ×1,2 sur les coups de BB/SBB (sinon une salve de SBB synchronisés rase un boss final),
 // et les bonus de Spark (chef + buffs) sont plafonnés à +40 %.
-const SPARK_CAP = 0.4; // le raid garde les anciennes règles de Spark (pas de plafond, ×1,5 en BB) : ses records restent comparables
+const SPARK_CAP = 1.0, RAID_SPARK_CAP = 2.4; // 20/12 : un chef Brise 6★ tient sous le plafond ; dans le raid, plafond +240 % (avant : +900 %)
 function hitEnemy(a, e, mult, isBB, deb) {
   if (!B || B.phase === "done") return;
   if (!e || e.dead) { if (isBB) return; e = targetOf(); if (!e) return; }
@@ -1688,7 +1707,8 @@ function hitEnemy(a, e, mult, isBB, deb) {
   if (e.inv === B.turn && e.phs) { if (t - (e.ip || 0) > 400) { e.ip = t; pop(e, "Intouchable", "#c8c8d8"); } return; }
   let d = dmgCalc(a, e, mult);
   const crit = Math.random() < 0.08 + bufv(a, "crit") + (a.lk ? a.lk.crit : 0); if (crit) d *= 1.5;
-  if (spark) { d *= (isBB && !B.raid ? 1.2 : 1.5) * (1 + Math.min(B.raid ? 9 : SPARK_CAP, B.lsSpark + bufv(a, "spark"))); B.sparks++; }
+  if (spark) { d *= (isBB && !B.raid ? 1.2 : 1.5) * (1 + Math.min(B.raid ? RAID_SPARK_CAP : SPARK_CAP, B.lsSpark + bufv(a, "spark"))); B.sparks++; }
+  d *= B.cmpK || 1;
   d = Math.round(d); a.dmg = (a.dmg || 0) + Math.min(d, Math.max(0, e.hp)); a.hits = (a.hits || 0) + 1; if (spark) a.sparks = (a.sparks || 0) + 1; e.hp -= d; e.sh = 1; e.fl = 1;
   e.lastA = a;
   if (fxOn(a)) { B.pops.push({ x: e.x + rnd(-22, 22), y: e.y - e.h * 0.7 + rnd(-12, 8), txt: fmt(d), c: spark ? "#ffb800" : crit ? "#ff5a2a" : EL[a.el].c, c2: spark ? "#fff36a" : crit ? "#ffb08a" : EL[a.el].l, t0: t, big: crit || spark, fancy: 1, rot: rnd(-0.12, 0.08) }); shake(isBB ? 3 : crit || spark ? 5 : 2, crit || spark ? 220 : 140); if (crit || spark) B.flash = { c: "#ffffff", t0: t - 300 }; }
@@ -1880,7 +1900,8 @@ function endTurn() {
   if (!alive(B.allies).length) return defeat();
   for (const a of B.allies) {
     if (a.dead) continue;
-    const rg = (a.buf.regen ? a.buf.regen.v : 0) + B.lsRegen + ((a.eqp && a.eqp.regen) || 0); if (rg) { const h = Math.round(a.max * rg + a.rec * 0.1); a.hp = Math.min(a.max, a.hp + h); pop(a, "+" + fmt(h), "#7dff9a"); }
+    if (B.lsTbc) gainBC(a, B.lsTbc);
+    const rg = (a.buf.regen ? a.buf.regen.v : 0) + B.lsRegen + ((a.eqp && a.eqp.regen) || 0); if (rg) { const h = Math.round(a.max * rg + a.rec * 0.1); ovh(a, h - (a.max - a.hp)); a.hp = Math.min(a.max, a.hp + h); pop(a, "+" + fmt(h), "#7dff9a"); }
     if (a.buf.bcf || (a.eqp && a.eqp.bcf)) gainBC(a, (a.buf.bcf ? a.buf.bcf.v : 0) + ((a.eqp && a.eqp.bcf) || 0));
     const para = a.st.para ? "Paralysé" : a.st.gel ? "Gelé" : ""; tickStatus(a, true); a.guard = false; a.acted = false;
     if (para) { a.acted = true; pop(a, para, para === "Gelé" ? "#9fe0ff" : "#ffd93d"); }
