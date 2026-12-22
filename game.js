@@ -651,7 +651,9 @@ const LIENS = [
   { ids: [6, 7], n: "Sur mesure", txt: "Serek et Nari : Nari entretient l'armure de Serek. Serek gagne +30 % de DEF, Nari +20 % de gain de jauge BB. Quand Nari lance son BB, Serek gagne 6 de jauge.", per: { 6: { def: 0.3 }, 7: { bc: 0.2 } }, echoFrom: 7, echo: 6 },
   { ids: [110, 111, 112, 113], exact: 1, min: 2, grp: 1, n: "La tournée de Noël", txt: "Kael, Mira, Alesha et Grelot de Noël : dès que deux d'entre eux combattent ensemble, ATK, DEF et jauge BB augmentent, et chaque BB offre un peu de jauge aux autres. Au complet : ATK +10 %, DEF +10 %, jauge +20 %, et 4 de jauge en cadeau par BB.", atk: 0.1, def: 0.1, bc: 0.2, echo: 4 },
   { ids: [124, 125, 126], min: 2, grp: 1, n: "Les bêta-testeurs", txt: "Vanika, Pomme et Azylyss : ceux qui ont tout testé avant tout le monde. Dès que deux d'entre eux combattent ensemble, critiques et jauge BB augmentent. Au complet : critiques +15 %, gain de jauge BB +20 %, et chaque BB donne 4 de jauge aux deux autres.", crit: 0.15, bc: 0.2, echo: 4 },
-  { ids: [2, 1, 7, 6, 5], min: 2, grp: 1, n: "Escouade Phoenix", txt: "Mira, Kael, Nari, Serek et Syntara (toutes leurs versions) : l'escouade de Mira se retrouve. Dès que deux d'entre eux combattent ensemble, critiques, DEF et gain de jauge BB augmentent pour chacun : jusqu'à critiques +12 %, DEF +15 % et jauge +15 % quand les cinq sont là.", crit: 0.12, def: 0.15, bc: 0.15 },
+  { ids: [2, 1, 7, 6, 5], min: 2, grp: 1, n: "Escouade Phoenix", txt: "Mira, Kael, Nari, Serek et Syntara (toutes leurs versions) : l'escouade de Mira se retrouve. Dès que deux d'entre eux combattent ensemble, critiques, DEF et gain de jauge BB augmentent pour chacun : jusqu'à critiques +12 %, DEF +15 % et jauge +15 % quand les cinq sont là. Maître et élève : si Mira et Kael sont tous les deux là, Kael gagne en plus +15 % d'ATK et +15 % de jauge BB, Mira +10 % de critiques, et chaque BB de Mira donne 5 de jauge à Kael.", crit: 0.12, def: 0.15, bc: 0.15,
+    duo: { ids: [2, 1], n: "Maître et élève", per: { 1: { atk: 0.15, bc: 0.15 }, 2: { crit: 0.1 } }, echoFrom: 2, echo: 5 } },
+  { ids: [3, 2], n: "L'apprentie d'Elya", txt: "Elya et Mira (toutes leurs versions) : c'est Elya qui a formé Mira chez les Lucens. Elya gagne +25 % de DEF, Mira +15 % d'ATK et +15 % de critiques. Quand Elya lance son BB, Mira gagne 6 de jauge.", per: { 3: { def: 0.25 }, 2: { atk: 0.15, crit: 0.15 } }, echoFrom: 3, echo: 6 },
   { ids: [3, 15, 1], n: "Famille réunie", txt: "Elya, Amedda et Kael (toutes leurs versions) : la famille Amedda, enfin au complet. ATK, DEF et gain de jauge BB +20 % pour les trois, et chaque BB donne 8 de jauge aux deux autres.", atk: 0.2, def: 0.2, bc: 0.2, echo: 8 },
   { ids: [122, 24, 38, 49, 57, 58, 83, 84, 106, 128, 129, 130], min: 2, grp: 1, full: 5, n: "#include <amitie.h>", txt: "Les mékhans entre eux parlent en langage C. Personne d'autre ne comprend les blagues, mais elles compilent. Dès que deux mékhans combattent ensemble, DEF et jauge BB augmentent ; à cinq : DEF +20 %, jauge +20 %, et chaque BB donne 3 de jauge aux autres mékhans.", def: 0.2, bc: 0.2, echo: 3 },
   { ids: [115, 125, 80, 51, 52, 53, 54, 91, 127], min: 2, grp: 1, full: 4, n: "Gosses des rues", txt: "Lena, Pomme, Pépin, Boulon et les gamins des bas-fonds : on a grandi sans rien, alors on partage tout. Dès que deux d'entre eux combattent ensemble, critiques et jauge BB augmentent ; à quatre : critiques +15 %, jauge +25 %, et chaque BB donne 3 de jauge aux autres.", crit: 0.15, bc: 0.25, echo: 3 },
@@ -674,8 +676,15 @@ function applyLiens() {
       a.atk *= 1 + P.atk * k; a.def *= 1 + P.def * k; a.lk.crit += P.crit * k; a.lk.bc += P.bc * k; a.lk.stp += P.stp * k;
       if (L.echo && (!L.echoFrom || L.echoFrom === pid)) for (const to of L.ids) if (to !== pid && here.has(to)) a.lk.echo.push({ n: Math.round(L.echo * (L.grp ? k : 1)) || 1, to });
     }
+    let duoOn = false;
+    if (L.duo && L.duo.ids.every(i => here.has(i))) { duoOn = true; const D = L.duo, tk = new Set();
+      for (const a of B.allies) { const pid = key(a.u.id); if (!D.ids.includes(pid) || tk.has(pid)) continue; tk.add(pid);
+        a.lkn.push(D.n); const P = Object.assign({ atk: 0, def: 0, crit: 0, bc: 0, stp: 0 }, D.per[pid] || {});
+        a.atk *= 1 + P.atk; a.def *= 1 + P.def; a.lk.crit += P.crit; a.lk.bc += P.bc; a.lk.stp += P.stp;
+        if (D.echo && D.echoFrom === pid) for (const to of D.ids) if (to !== pid) a.lk.echo.push({ n: D.echo, to });
+      } }
     const first = !S.liens[L.n]; S.liens[L.n] = 1; save();
-    later((first ? 1600 : 1200) + 1400 * nb++, () => bannerTxt((first ? "Lien caché découvert : " : "Lien : ") + L.n + (L.grp ? " (" + Math.min(cnt, L.full || 99) + "/" + (L.full || L.ids.length) + ")" : ""), "#5ee6d0", L.txt));
+    later((first ? 1600 : 1200) + 1400 * nb++, () => bannerTxt((first ? "Lien caché découvert : " : "Lien : ") + L.n + (L.grp ? " (" + Math.min(cnt, L.full || 99) + "/" + (L.full || L.ids.length) + ")" : "") + (duoOn ? " · " + L.duo.n : ""), "#5ee6d0", L.txt));
   }
 }
 function lienHTML(d) {
