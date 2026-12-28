@@ -2087,7 +2087,7 @@ function fxCut(a, sb) {
 // EFK[id] = { f: fichier .efk, s: échelle (× hauteur de la cible), y: hauteur (0 = pieds, 1 = tête), c: teinte, on: "tgt" | "self" }
 const EFK = {
   1: { f: "Laser02", s: 0.11, y: 0.55, c: [255, 140, 60] },
-  2: { f: "block", s: 0.07, y: 0.9 },
+  2: { f: "Laser02", s: 0.1, y: 0.55, c: [255, 225, 130] },
   7: { f: "Laser02", s: 0.12, y: 0.55 },
   13: { f: "Laser01", s: 0.15, y: 0.5 }
 };
