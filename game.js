@@ -2094,16 +2094,17 @@ const EFK = {
 const EF = { st: 0, ctx: null, gl: null, cv: null, fx: {}, last: 0 };
 function efkLoad() {
   if (EF.st) return; EF.st = 1;
-  const sc = document.createElement("script"); sc.src = "fx/efk/effekseer.min.js";
-  sc.onerror = () => { EF.st = -1; };
-  sc.onload = () => { try { effekseer.initRuntime("fx/efk/effekseer.wasm", () => {
+  // les .efk/.efkmodel sont dans efkdata.js (base64) : l'artefact public ne sert pas ces extensions
+  const js = src => new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  const redir = u => { const k = u.replace(/^.*fx\/efk\//, "").replace(/^\.?\//, ""), b = (window.EFKDATA || {})[k]; return b ? "data:application/octet-stream;base64," + b : /^(data:|https?:|fx\/)/.test(u) ? u : "fx/efk/" + k; };
+  const buf = k => { const b = atob(EFKDATA[k]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+  Promise.all([js("fx/efk/effekseer.min.js"), js("fx/efk/efkdata.js")]).catch(() => { EF.st = -1; }).then(() => { if (EF.st < 0) return; try { effekseer.initRuntime("fx/efk/effekseer.wasm", () => {
     const cv = document.createElement("canvas"); cv.id = "efk"; const gl = cv.getContext("webgl", { alpha: true, antialias: false });
     if (!gl) { EF.st = -1; return; }
     const ctx = effekseer.createContext(); ctx.init(gl); EF.cv = cv; EF.gl = gl; EF.ctx = ctx;
-    for (const id in EFK) { const f = EFK[id].f; if (!EF.fx[f]) EF.fx[f] = ctx.loadEffect("fx/efk/" + f + ".efk", 1); }
+    for (const id in EFK) { const f = EFK[id].f; if (!EF.fx[f]) EF.fx[f] = ctx.loadEffect(buf(f + ".efk"), 1, null, null, redir); }
     EF.st = 2;
-  }, () => { EF.st = -1; }); } catch (e) { EF.st = -1; } };
-  document.head.appendChild(sc);
+  }, () => { EF.st = -1; }); } catch (e) { EF.st = -1; } });
 }
 function efkPlay(a, e) {
   const P = EFK[a.u.id]; if (!P || EF.st !== 2 || !e) return false; const f = EF.fx[P.f]; if (!f || !f.isLoaded) return false;
