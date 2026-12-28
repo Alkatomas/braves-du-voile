@@ -47,6 +47,10 @@ const RAID_PAL = [[25e3, 2, 5000], [75e3, 3, 10000], [150e3, 4, 20000], [300e3, 
 // zones : la dernière zone d'un monde est son boss. Niveaux répartis jusqu'au monde suivant.
 // ---- Notes de mise à jour : la plus récente en premier. Ajouter une entrée à chaque mise à jour. ----
 const PATCH = [
+  { v: "2026-12-28a", d: "28 décembre 2026", t: "Étincelles d'essai", l: [
+    "Essai de nouveaux effets visuels (moteur Effekseer) sur le BB de quatre héros : Kael, Mira, Nari et Sam. Dis-nous ce que tu en penses !",
+    "Les effets se chargent seulement au premier combat qui en a besoin, et restent coupés avec « Effets de combat : légers »."
+  ] },
   { v: "2026-12-20f", d: "20 décembre 2026", t: "La reine des murmures", l: [
     "Lena peut maintenant monter jusqu'à 6★ : deux nouvelles formes, « la toile des murmures » (5★) et « Reine des murmures » (6★). Leurs illustrations arrivent bientôt.",
     "Lyss s'arrête désormais à 5★. Si tu l'as déjà en 6★, elle reste en 6★."
@@ -1613,6 +1617,7 @@ function startBattle(wid, zi, friend) {
   const ls = [lsOf(DEF[party[0].id], party[0].s)]; if (friend) ls.push(lsOf(DEF[friend.id], friend.s));
   BID++; const LOOT = lootMul([...party, friend]);
   B = { id: BID, W, wid, zi, lv, wave: 0, turn: 1, phase: "player", allies: [], enemies: [], pops: [], parts: [], proj: [], slashes: [], busy: 0, auto: false, tgt: null, flash: null, ls, zel: 0, drops: [], sparks: 0, friend, boss: null, loot: LOOT, xpm: xpMul([...party, friend]) };
+  if (S.fx !== "lite" && party.some(u => u && EFK[u.id])) efkLoad();
   B.lsSpark = ls.reduce((t, l) => t + (l.spark || 0), 0); B.lsBc = Math.min(LSK.bcCap, ls.reduce((t, l) => t + (l.bc || 0), 0)); B.lsRegen = ls.reduce((t, l) => t + (l.regen || 0), 0);
   B.lsOvh = Math.max(0, ...ls.map(l => l.ovh || 0)); B.lsTbc = ls.reduce((t, l) => t + (l.tbc || 0), 0);
   party.forEach((u, i) => B.allies.push(mkAlly(u, false, ls, i)));
@@ -1714,7 +1719,7 @@ function act(a, mode) {
     let end = 700 + CD;
     if (fx.dmg) {
       const targets = fx.dmg.aoe ? alive(B.enemies) : [B.tgt && !B.tgt.dead ? B.tgt : alive(B.enemies).sort((p, q) => (q.boss - p.boss) || (q.hp - p.hp))[0] || tg];
-      for (let h = 0; h < fx.dmg.h; h++) later(700 + CD + h * 140, () => { for (const e of targets) { if (fxOn(a) && !e.dead) fxHit(a, e, h === fx.dmg.h - 1); hitEnemy(a, e, fx.dmg.m / fx.dmg.h, true, h === 0 ? fx.deb : null); } });
+      for (let h = 0; h < fx.dmg.h; h++) later(700 + CD + h * 140, () => { for (const e of targets) { if (h === 0 && fxOn(a) && !e.dead) efkPlay(a, e); if (fxOn(a) && !e.dead) fxHit(a, e, h === fx.dmg.h - 1); hitEnemy(a, e, fx.dmg.m / fx.dmg.h, true, h === 0 ? fx.deb : null); } });
       end = 700 + CD + fx.dmg.h * 140;
       if (fx.encore) { const before = targets.filter(e => !e.dead); later(end + 80, () => { const k = before.filter(e => e.dead).length; if (k && !a.dead) { gainBC(a, fx.encore * k); B.pops.push({ x: a.x, y: a.y - a.h - 14, txt: "Encore une partie ! +" + fx.encore * k + " BC", c: "#ff7ad9", t0: now(), big: 1 }); } }); }
     }
@@ -2076,6 +2081,47 @@ function fxCut(a, sb) {
   if (!sb && P.bbCut) { B.cut = { a, t0: now(), dur: 900 / SPEED, title: a.d.bb, sub: "BRAVE BURST " + ROMAN[a.u.s], small: 1 }; return 0; }
   return -1;
 }
+// ================= Effekseer (essai sur quelques héros) =================
+// Lecteur EffekseerForWebGL (MIT) chargé à la demande au premier BB d'un héros listé dans EFK.
+// Un canevas WebGL transparent par-dessus le combat, fusion « screen » : le noir disparaît.
+// EFK[id] = { f: fichier .efk, s: échelle (× hauteur de la cible), y: hauteur (0 = pieds, 1 = tête), c: teinte, on: "tgt" | "self" }
+const EFK = {
+  1: { f: "Laser02", s: 0.11, y: 0.55, c: [255, 140, 60] },
+  2: { f: "block", s: 0.07, y: 0.9 },
+  7: { f: "Laser02", s: 0.12, y: 0.55 },
+  13: { f: "Laser01", s: 0.15, y: 0.5 }
+};
+const EF = { st: 0, ctx: null, gl: null, cv: null, fx: {}, last: 0 };
+function efkLoad() {
+  if (EF.st) return; EF.st = 1;
+  const sc = document.createElement("script"); sc.src = "fx/efk/effekseer.min.js";
+  sc.onerror = () => { EF.st = -1; };
+  sc.onload = () => { try { effekseer.initRuntime("fx/efk/effekseer.wasm", () => {
+    const cv = document.createElement("canvas"); cv.id = "efk"; const gl = cv.getContext("webgl", { alpha: true, antialias: false });
+    if (!gl) { EF.st = -1; return; }
+    const ctx = effekseer.createContext(); ctx.init(gl); EF.cv = cv; EF.gl = gl; EF.ctx = ctx;
+    for (const id in EFK) { const f = EFK[id].f; if (!EF.fx[f]) EF.fx[f] = ctx.loadEffect("fx/efk/" + f + ".efk", 1); }
+    EF.st = 2;
+  }, () => { EF.st = -1; }); } catch (e) { EF.st = -1; } };
+  document.head.appendChild(sc);
+}
+function efkPlay(a, e) {
+  const P = EFK[a.u.id]; if (!P || EF.st !== 2 || !e) return false; const f = EF.fx[P.f]; if (!f || !f.isLoaded) return false;
+  const fw = $("#fldw"); if (EF.cv.parentNode !== fw) fw.insertBefore(EF.cv, $("#bhud"));
+  const W = fw.clientWidth, H = fw.clientHeight, x = e.x - W / 2, y = H / 2 - (e.y - e.h * (P.y || 0.5));
+  const h = EF.ctx.play(f, x, y, 0), k = (P.s || 0.1) * Math.max(60, e.h);
+  h.setScale(k, k, k); if (P.c) h.setAllColor(P.c[0], P.c[1], P.c[2], 255); if (SPEED > 1) h.setSpeed(SPEED);
+  return true;
+}
+function efkFrame(t) {
+  if (EF.st !== 2 || !EF.cv.parentNode) return; const fw = EF.cv.parentNode, dpr = Math.min(2, devicePixelRatio || 1), W = fw.clientWidth, H = fw.clientHeight;
+  if (EF.cv.width !== Math.round(W * dpr) || EF.cv.height !== Math.round(H * dpr)) { EF.cv.width = Math.round(W * dpr); EF.cv.height = Math.round(H * dpr); }
+  const gl = EF.gl, dt = EF.last ? Math.min(4, (t - EF.last) / 16.67) : 1; EF.last = t;
+  gl.viewport(0, 0, EF.cv.width, EF.cv.height); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  EF.ctx.setProjectionOrthographic(W, H, -2000, 2000); EF.ctx.setCameraLookAt(0, 0, 1000, 0, 0, 0, 0, 1, 0);
+  if (!PAUSED) EF.ctx.update(dt); EF.ctx.draw();
+}
+function efkStop() { if (EF.st === 2) { EF.ctx.stopAll(); if (EF.cv.parentNode) EF.cv.remove(); } }
 const CUTIMG = {};
 function cutImg(a) { const p = hdPath(a.u.id, a.u.s) || portrait(a.u.id, a.u.s); if (!p) return null; if (!CUTIMG[p]) { const im = new Image(); im.src = p; CUTIMG[p] = im; } const im = CUTIMG[p]; return im.complete && im.naturalWidth ? im : null; }
 function shake(amp, ms) { if (!B) return; if (!B.shk || amp >= B.shk.amp * (1 - (now() - B.shk.t0) / B.shk.ms)) B.shk = { amp, ms, t0: now() }; }
@@ -2319,7 +2365,7 @@ function fieldTap(e) {
 // ================= Boucle =================
 function loop(t) {
   try {
-    if (B) drawBattle($("#fld"), t);
+    if (B) { drawBattle($("#fld"), t); efkFrame(t); } else if (EF.cv && EF.cv.parentNode) efkStop();
     else { const h = document.getElementById("heroc"); if (h) drawHero(h, t); const p = document.getElementById("portc"); if (p) drawPortal(p, t); }
   } catch (e) { console.error(e); }
   requestAnimationFrame(loop);
